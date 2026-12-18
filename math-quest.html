@@ -1,0 +1,998 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>数学クエスト 中1・中2</title>
+  <style>
+    :root {
+      --bg: #f6c93b;
+      --ink: #0f172a;
+      --card: #ffffff;
+      --shadow: 0 6px 0 #0f172a;
+      --shadow-sm: 0 4px 0 #0f172a;
+      --border: 4px solid #0f172a;
+      --accent-green: #22c55e;
+      --accent-blue: #3b82f6;
+      --accent-red: #ef4444;
+      --accent-amber: #f59e0b;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Hiragino Maru Gothic ProN", "Yu Gothic UI", "Meiryo", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      min-height: 100vh;
+      padding: 20px 16px 48px;
+    }
+
+    .wrap {
+      max-width: 1040px;
+      margin: 0 auto;
+    }
+
+    /* Header */
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(28px, 4.5vw, 44px);
+      font-weight: 900;
+      letter-spacing: 0.02em;
+      line-height: 1.1;
+    }
+
+    .grade-switch {
+      display: inline-flex;
+      background: #fff;
+      border: var(--border);
+      border-radius: 999px;
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+
+    .grade-btn {
+      border: 0;
+      background: transparent;
+      padding: 8px 16px;
+      font-weight: 900;
+      font-size: 15px;
+      cursor: pointer;
+      color: var(--ink);
+    }
+
+    .grade-btn.active {
+      background: var(--ink);
+      color: #fff;
+    }
+
+    .stats-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      background: var(--card);
+      border: var(--border);
+      border-radius: 999px;
+      box-shadow: var(--shadow-sm);
+      padding: 8px 16px;
+      font-weight: 800;
+      font-size: 15px;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      white-space: nowrap;
+    }
+
+    .xp-bar {
+      width: 96px;
+      height: 12px;
+      border: 3px solid var(--ink);
+      border-radius: 999px;
+      background: #e2e8f0;
+      overflow: hidden;
+    }
+
+    .xp-fill {
+      height: 100%;
+      background: var(--accent-blue);
+      width: 0%;
+      transition: width 0.25s ease;
+    }
+
+    /* Mission Banner */
+    .mission {
+      background: var(--card);
+      border: var(--border);
+      border-radius: 22px;
+      box-shadow: var(--shadow);
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 22px;
+      flex-wrap: wrap;
+    }
+
+    .mission-title {
+      font-weight: 900;
+      font-size: 17px;
+      white-space: nowrap;
+    }
+
+    .mission-sub {
+      font-weight: 700;
+      color: #475569;
+      font-size: 14px;
+    }
+
+    .mission-bar {
+      flex: 1;
+      min-width: 180px;
+      height: 18px;
+      border: 3px solid var(--ink);
+      border-radius: 999px;
+      background: #f1f5f9;
+      overflow: hidden;
+    }
+
+    .mission-fill {
+      height: 100%;
+      background: var(--accent-green);
+      width: 0%;
+      transition: width 0.25s ease;
+    }
+
+    .mission-count {
+      font-weight: 900;
+      font-size: 18px;
+      white-space: nowrap;
+    }
+
+    /* Units Grid */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    @media (max-width: 860px) {
+      .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 560px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+
+    .unit-card {
+      background: var(--card);
+      border: var(--border);
+      border-radius: 26px;
+      box-shadow: var(--shadow);
+      padding: 18px 20px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      cursor: pointer;
+      text-align: left;
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+      color: var(--ink);
+    }
+
+    .unit-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 0 var(--ink);
+    }
+
+    .unit-card:active {
+      transform: translateY(3px);
+      box-shadow: 0 3px 0 var(--ink);
+    }
+
+    .monster-box {
+      width: 78px;
+      height: 86px;
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+    }
+
+    .unit-name {
+      font-size: 22px;
+      font-weight: 900;
+      margin: 0 0 4px;
+    }
+
+    .unit-desc {
+      font-size: 13px;
+      font-weight: 700;
+      color: #475569;
+      line-height: 1.35;
+      margin: 0 0 8px;
+    }
+
+    .stars {
+      font-size: 20px;
+      letter-spacing: 2px;
+      margin-bottom: 4px;
+    }
+    .star-on { color: #facc15; text-shadow: 0 0 0 #0f172a, -1px -1px 0 #0f172a, 1px -1px 0 #0f172a, -1px 1px 0 #0f172a, 1px 1px 0 #0f172a; }
+    .star-off { color: #e2e8f0; }
+
+    .boss-label {
+      font-size: 13px;
+      font-weight: 800;
+      color: #334155;
+    }
+
+    .footer-note {
+      margin-top: 22px;
+      font-size: 14px;
+      font-weight: 700;
+      color: #1e293b;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .btn-link {
+      background: rgba(255,255,255,0.75);
+      border: 3px solid var(--ink);
+      border-radius: 12px;
+      padding: 6px 12px;
+      font-weight: 800;
+      font-size: 13px;
+      cursor: pointer;
+      color: var(--ink);
+    }
+
+    /* Quest / Battle Screen */
+    .battle {
+      display: none;
+      background: var(--card);
+      border: var(--border);
+      border-radius: 28px;
+      box-shadow: var(--shadow);
+      padding: 24px;
+    }
+
+    .battle.active { display: block; }
+
+    .battle-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+
+    .btn {
+      border: var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow-sm);
+      background: #fff;
+      color: var(--ink);
+      font-weight: 900;
+      font-size: 15px;
+      padding: 10px 16px;
+      cursor: pointer;
+    }
+    .btn:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--ink); }
+    .btn-primary { background: var(--accent-blue); color: #fff; }
+    .btn-success { background: var(--accent-green); color: #fff; }
+    .btn-warn { background: #fef08a; color: var(--ink); }
+
+    .stage-pill {
+      background: #f1f5f9;
+      border: 3px solid var(--ink);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-weight: 900;
+    }
+
+    .boss-badge {
+      background: #fee2e2;
+      color: #991b1b;
+      border: 3px solid #991b1b;
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-weight: 900;
+      font-size: 13px;
+    }
+
+    .arena {
+      display: grid;
+      grid-template-columns: 180px 1fr;
+      gap: 20px;
+      align-items: center;
+      background: #fef9c3;
+      border: 3px solid var(--ink);
+      border-radius: 22px;
+      padding: 18px;
+      margin-bottom: 20px;
+    }
+
+    @media (max-width: 640px) {
+      .arena { grid-template-columns: 1fr; text-align: center; }
+    }
+
+    .hp-bar {
+      height: 16px;
+      border: 3px solid var(--ink);
+      border-radius: 999px;
+      background: #fff;
+      overflow: hidden;
+      margin-top: 8px;
+    }
+
+    .hp-fill {
+      height: 100%;
+      background: var(--accent-red);
+      width: 100%;
+      transition: width 0.25s ease;
+    }
+
+    .question-text {
+      font-size: clamp(20px, 3vw, 28px);
+      font-weight: 900;
+      line-height: 1.45;
+      margin: 0 0 16px;
+    }
+
+    .answer-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .answer-input {
+      flex: 1;
+      min-width: 220px;
+      font-size: 22px;
+      font-weight: 900;
+      padding: 12px 16px;
+      border: var(--border);
+      border-radius: 16px;
+      background: #fff;
+      color: var(--ink);
+    }
+
+    .choices {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    @media (max-width: 560px) {
+      .choices { grid-template-columns: 1fr; }
+    }
+
+    .choice-btn {
+      border: var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow-sm);
+      background: #fff;
+      padding: 14px 16px;
+      font-size: 18px;
+      font-weight: 900;
+      cursor: pointer;
+      text-align: left;
+      color: var(--ink);
+    }
+
+    .choice-btn:hover { background: #f8fafc; }
+
+    .feedback {
+      border: 3px solid var(--ink);
+      border-radius: 18px;
+      padding: 14px 18px;
+      font-weight: 800;
+      line-height: 1.55;
+      display: none;
+      margin-top: 12px;
+    }
+
+    .feedback.ok { display: block; background: #dcfce7; }
+    .feedback.ng { display: block; background: #fee2e2; }
+
+    .shake { animation: shake 0.3s ease; }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-8px); }
+      75% { transform: translateX(8px); }
+    }
+
+    .result-box {
+      text-align: center;
+      padding: 18px 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <div class="brand-row">
+        <h1 id="mainTitle">数学クエスト 中2</h1>
+        <div class="grade-switch" role="tablist" aria-label="学年切り替え">
+          <button class="grade-btn" data-grade="1" role="tab">中1</button>
+          <button class="grade-btn active" data-grade="2" role="tab">中2</button>
+        </div>
+      </div>
+
+      <div class="stats-row">
+        <div class="pill">
+          <span id="levelLabel">Lv.1 見習い</span>
+          <div class="xp-bar"><div class="xp-fill" id="xpFill"></div></div>
+        </div>
+        <div class="pill" id="streakLabel">連続 0日</div>
+      </div>
+    </div>
+
+    <div class="mission">
+      <div class="mission-title">今日のミッション</div>
+      <div class="mission-sub">15問 正解しよう</div>
+      <div class="mission-bar"><div class="mission-fill" id="missionFill"></div></div>
+      <div class="mission-count" id="missionCount">0 / 15</div>
+    </div>
+
+    <div id="homeView">
+      <div class="grid" id="unitGrid"></div>
+      <div class="footer-note">
+        <div>問題は毎回ちがう数字で作られます。進み具合はこの端末に保存されます。</div>
+        <button class="btn-link" id="resetBtn" type="button">記録をリセット</button>
+      </div>
+    </div>
+
+    <div class="battle" id="battleView">
+      <div class="battle-top">
+        <button class="btn" id="backBtn" type="button">← 単元にもどる</button>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+          <span class="boss-badge" id="bossBadge" style="display:none;">BOSS BATTLE</span>
+          <span class="stage-pill" id="stagePill">第 1 / 5 問</span>
+        </div>
+      </div>
+
+      <div class="arena" id="arena">
+        <div style="display:grid;place-items:center;">
+          <div id="battleMonster" style="width:120px;height:126px;"></div>
+        </div>
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;">
+            <strong style="font-size:20px;" id="enemyName">ボス：モジモジン</strong>
+            <span style="font-weight:800;" id="enemyHpText">HP 5 / 5</span>
+          </div>
+          <div class="hp-bar"><div class="hp-fill" id="enemyHpFill"></div></div>
+          <div style="margin-top:10px;font-size:14px;font-weight:800;color:#475569;" id="comboText">コンボ 0</div>
+        </div>
+      </div>
+
+      <div id="questionArea">
+        <p class="question-text" id="questionText"></p>
+        <div id="inputMode" class="answer-row">
+          <input class="answer-input" id="answerInput" type="text" placeholder="答えを入力（例: 5x, x=2, 1/6）" autocomplete="off" />
+          <button class="btn btn-primary" id="submitBtn" type="button">こうげき！</button>
+        </div>
+        <div id="choiceMode" class="choices" style="display:none;"></div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <button class="btn btn-warn" id="hintBtn" type="button">ヒントを見る</button>
+          <button class="btn btn-success" id="nextBtn" type="button" style="display:none;">つぎの問題へ →</button>
+        </div>
+        <div class="feedback" id="feedbackBox"></div>
+      </div>
+
+      <div id="resultArea" class="result-box" style="display:none;"></div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "math_quest_chu12_v1";
+    const DAILY_GOAL = 15;
+
+    const RANKS = [
+      "見習い", "計算チャレンジャー", "式マスター", "方程式ハンター",
+      "関数ナイト", "図形ウィザード", "確率ストラテジスト", "数学レジェンド"
+    ];
+
+    const UNITS = {
+      2: [
+        { id: "c2_expr", name: "式の計算", desc: "たし算・ひき算、かけ算・わり算、式の値", boss: "モジモジン", color: "#f472b6", shape: "x2" },
+        { id: "c2_sys", name: "連立方程式", desc: "加減法・代入法で x と y を求める", boss: "フタゴン", color: "#8b5cf6", shape: "horns" },
+        { id: "c2_func", name: "一次関数", desc: "傾き・切片・グラフ・変化の割合", boss: "グラフドン", color: "#3b82f6", shape: "antenna" },
+        { id: "c2_angle", name: "図形の角", desc: "多角形の角・三角形の外角・平行線", boss: "カクカクン", color: "#f97316", shape: "cone" },
+        { id: "c2_prob", name: "確率", desc: "さいころ・硬貨・玉の取り出し", boss: "サイコロン", color: "#22c55e", shape: "dice" }
+      ],
+      1: [
+        { id: "c1_posneg", name: "正負の数", desc: "加法・減法・乗法・除法・累乗", boss: "プラスマイン", color: "#fb7185", shape: "x2" },
+        { id: "c1_letter", name: "文字と式", desc: "文字式の表し方・代入・式の計算", boss: "モジキング", color: "#a855f7", shape: "horns" },
+        { id: "c1_eq", name: "方程式", desc: "移項・かっこ・分数を含む一次方程式", boss: "トクゾー", color: "#0ea5e9", shape: "antenna" },
+        { id: "c1_prop", name: "比例と反比例", desc: "式の決定・座標・グラフの読み取り", boss: "ヒレツドン", color: "#eab308", shape: "cone" },
+        { id: "c1_fig", name: "平面・空間図形", desc: "おうぎ形の弧と面積・柱とすいの体積", boss: "リッタイオー", color: "#10b981", shape: "dice" }
+      ]
+    };
+
+    function todayKey() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+    }
+
+    function yesterdayKey() {
+      const d = new Date(Date.now() - 86400000);
+      return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+    }
+
+    function defaultState() {
+      return {
+        grade: 2,
+        xp: 0,
+        streak: 0,
+        lastActiveDate: null,
+        dailyDate: todayKey(),
+        dailyCorrect: 0,
+        stars: {}
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+        const base = defaultState();
+        if (!raw) return base;
+        const st = { ...base, ...raw, stars: { ...(raw.stars || {}) } };
+        if (st.dailyDate !== todayKey()) {
+          st.dailyDate = todayKey();
+          st.dailyCorrect = 0;
+        }
+        return st;
+      } catch {
+        return defaultState();
+      }
+    }
+
+    let state = loadState();
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function randInt(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    function pick(arr) {
+      return arr[Math.floor(Math.random() * arr.length)];
+    }
+
+    function gcd(a, b) {
+      a = Math.abs(a); b = Math.abs(b);
+      while (b) [a, b] = [b, a % b];
+      return a || 1;
+    }
+
+    function normalizeAns(s) {
+      return String(s || "")
+        .replace(/[Ａ-Ｚａ-ｚ０-９]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xfee0))
+        .replace(/＝/g, "=")
+        .replace(/−|ー|‐/g, "-")
+        .replace(/×/g, "*")
+        .replace(/÷/g, "/")
+        .replace(/\s+/g, "")
+        .toLowerCase();
+    }
+
+    function monsterSVG(color, shape) {
+      const extra =
+        shape === "x2" ? `<text x="40" y="21" text-anchor="middle" font-size="13" font-weight="900" fill="#0f172a">x²</text>` :
+        shape === "horns" ? `<circle cx="20" cy="22" r="10" fill="${color}" stroke="#0f172a" stroke-width="4"/><circle cx="60" cy="22" r="10" fill="${color}" stroke="#0f172a" stroke-width="4"/>` :
+        shape === "antenna" ? `<line x1="40" y1="16" x2="62" y2="5" stroke="#0f172a" stroke-width="4" stroke-linecap="round"/><circle cx="63" cy="5" r="5" fill="#ef4444" stroke="#0f172a" stroke-width="2.5"/>` :
+        shape === "cone" ? `<polygon points="40,2 28,22 52,22" fill="${color}" stroke="#0f172a" stroke-width="4" stroke-linejoin="round"/>` :
+        `<rect x="30" y="3" width="20" height="20" rx="4" fill="#fff" stroke="#0f172a" stroke-width="3.5"/><circle cx="40" cy="13" r="3" fill="#0f172a"/>`;
+
+      return `
+        <svg viewBox="0 0 80 86" width="100%" height="100%" aria-hidden="true">
+          ${extra}
+          <path d="M14 46 C14 20, 66 20, 66 46 L66 76 L54 70 L40 78 L26 70 L14 76 Z"
+                fill="${color}" stroke="#0f172a" stroke-width="4.5" stroke-linejoin="round"/>
+          <circle cx="30" cy="46" r="5.5" fill="#0f172a"/>
+          <circle cx="50" cy="46" r="5.5" fill="#0f172a"/>
+          <circle cx="28.5" cy="44" r="2" fill="#fff"/>
+          <circle cx="48.5" cy="44" r="2" fill="#fff"/>
+          <path d="M31 59 Q40 67 49 59 Z" fill="#fff" stroke="#0f172a" stroke-width="3" stroke-linejoin="round"/>
+        </svg>`;
+    }
+
+    function generateQuestion(unitId, isBoss) {
+      if (unitId === "c2_expr") {
+        const a = randInt(2, 7) * pick([-1, 1]);
+        const b = randInt(2, 8) * pick([-1, 1]);
+        const c = randInt(1, 6);
+        const d = randInt(1, 6);
+        const ansA = a + c;
+        const ansB = b + d;
+        const signB = ansB >= 0 ? `+${ansB}` : `${ansB}`;
+        return {
+          type: "text",
+          text: `${a}x ${b >= 0 ? "+" : ""}${b}y ${c >= 0 ? "+" : ""}${c}x ${d >= 0 ? "+" : ""}${d}y を計算しよう。`,
+          answers: [`${ansA}x${signB}y`, `${ansB}y${ansA >= 0 ? "+" : ""}${ansA}x`],
+          hint: "x の項どうし、y の項どうしをまとめて計算しよう。",
+          explain: `(${a}${c >= 0 ? "+" : ""}${c})x + (${b}${d >= 0 ? "+" : ""}${d})y = ${ansA}x${signB}y`
+        };
+      }
+      if (unitId === "c2_sys") {
+        const x = randInt(1, 5) * pick([-1, 1]);
+        const y = randInt(1, 5) * pick([-1, 1]);
+        const a1 = randInt(1, 3), b1 = randInt(1, 3);
+        const a2 = randInt(1, 3), b2 = randInt(1, 3);
+        if (a1 * b2 === a2 * b1) return generateQuestion(unitId, isBoss);
+        const c1 = a1 * x + b1 * y;
+        const c2 = a2 * x + b2 * y;
+        return {
+          type: "text",
+          text: `連立方程式  ${a1 === 1 ? "" : a1}x + ${b1 === 1 ? "" : b1}y = ${c1}、${a2 === 1 ? "" : a2}x + ${b2 === 1 ? "" : b2}y = ${c2}  を解こう。`,
+          answers: [`x=${x},y=${y}`, `x=${x}y=${y}`, `(${x},${y})`],
+          hint: "x=□,y=□ の形で答えてみよう。加減法で1文字を消去すると速いよ。",
+          explain: `解は x = ${x}、y = ${y} です。`
+        };
+      }
+      if (unitId === "c2_func") {
+        const a = randInt(2, 5) * pick([-1, 1]);
+        const b = randInt(-6, 8);
+        const x = randInt(1, 4);
+        const y = a * x + b;
+        const choices = new Set([`${a}`, `${b}`, `${y}`, `${-a}`]);
+        return {
+          type: "choice",
+          text: `一次関数 y = ${a}x ${b >= 0 ? "+" : ""}${b} の変化の割合はいくつ？`,
+          choices: [...choices].slice(0, 4).sort(() => Math.random() - 0.5),
+          answers: [`${a}`],
+          hint: "一次関数 y = ax + b では、変化の割合はいつも a（傾き）と等しいよ。",
+          explain: `変化の割合は傾きと同じなので ${a} です。`
+        };
+      }
+      if (unitId === "c2_angle") {
+        const n = pick([5, 6, 8]);
+        const sum = (n - 2) * 180;
+        const a = randInt(35, 75);
+        const b = randInt(35, 70);
+        if (isBoss) {
+          return {
+            type: "text",
+            text: `正${n}角形の1つの内角の大きさは何度？`,
+            answers: [`${sum / n}`, `${sum / n}°`, `${sum / n}度`],
+            hint: `内角の和は 180×(${n}-2) = ${sum}°。それを ${n} で割ろう。`,
+            explain: `${sum}° ÷ ${n} = ${sum / n}°`
+          };
+        }
+        return {
+          type: "text",
+          text: `三角形の2つの内角が ${a}° と ${b}° のとき、残りの内角の反対側の外角は何度？`,
+          answers: [`${a + b}`, `${a + b}°`, `${a + b}度`],
+          hint: "三角形の外角は、それととならない2つの内角の和に等しいよ。",
+          explain: `${a}° + ${b}° = ${a + b}°`
+        };
+      }
+      if (unitId === "c2_prob") {
+        const target = randInt(1, 6);
+        const g = gcd(1, 6);
+        return {
+          type: "choice",
+          text: `1個のさいころを投げるとき、${target} の目が出る確率は？`,
+          choices: ["1/6", "1/3", "1/2", "5/6"].sort(() => Math.random() - 0.5),
+          answers: [`${1/g}/${6/g}`],
+          hint: "全部で6通り。そのうち条件に合うのは1通り。",
+          explain: `確率は 1/6 です。`
+        };
+      }
+      if (unitId === "c1_posneg") {
+        const a = randInt(-12, 12);
+        const b = randInt(-12, 12);
+        const ans = a - b;
+        return {
+          type: "text",
+          text: `(${a}) - (${b}) を計算しよう。`,
+          answers: [`${ans}`],
+          hint: "ひく数の符号を変えてたし算に直そう。",
+          explain: `(${a}) - (${b}) = ${ans}`
+        };
+      }
+      if (unitId === "c1_letter") {
+        const a = randInt(2, 6);
+        const b = randInt(1, 7);
+        const x = randInt(2, 5);
+        const ans = a * x + b;
+        return {
+          type: "text",
+          text: `x = ${x} のとき、${a}x + ${b} の値を求めよう。`,
+          answers: [`${ans}`],
+          hint: `${a} × ${x} + ${b} を計算しよう。`,
+          explain: `${a}×${x} + ${b} = ${ans}`
+        };
+      }
+      if (unitId === "c1_eq") {
+        const x = randInt(-6, 9);
+        const a = randInt(2, 5);
+        const b = randInt(1, 9);
+        const c = a * x + b;
+        return {
+          type: "text",
+          text: `方程式 ${a}x + ${b} = ${c} を解こう。`,
+          answers: [`${x}`, `x=${x}`],
+          hint: `${b} を右辺に移項してから ${a} で割ろう。`,
+          explain: `${a}x = ${c - b} より x = ${x}`
+        };
+      }
+      if (unitId === "c1_prop") {
+        const a = randInt(2, 7) * pick([-1, 1]);
+        const x = randInt(2, 6);
+        return {
+          type: "text",
+          text: `y は x に比例し、x = ${x} のとき y = ${a * x} です。y を x の式で表そう。`,
+          answers: [`y=${a}x`, `${a}x`],
+          hint: `比例の式は y = ax。a = y ÷ x で求められるよ。`,
+          explain: `a = ${a * x} ÷ ${x} = ${a} なので y = ${a}x`
+        };
+      }
+      const r = randInt(2, 6);
+      const h = randInt(3, 9);
+      const vol = r * r * h;
+      return {
+        type: "text",
+        text: `底面の半径が ${r} cm、高さが ${h} cm の円柱の体積は？（円周率は π とする）`,
+        answers: [`${vol}π`, `${vol}pi`],
+        hint: "柱の体積 ＝ 底面積 × 高さ。",
+        explain: `π × ${r}² × ${h} = ${vol}π cm³`
+      };
+    }
+
+    function renderHUD() {
+      const grade = state.grade;
+      document.getElementById("mainTitle").textContent = `数学クエスト 中${grade}`;
+      document.querySelectorAll(".grade-btn").forEach(btn => {
+        btn.classList.toggle("active", Number(btn.dataset.grade) === grade);
+      });
+
+      const level = Math.floor(state.xp / 100) + 1;
+      const rank = RANKS[Math.min(level - 1, RANKS.length - 1)];
+      document.getElementById("levelLabel").textContent = `Lv.${level} ${rank}`;
+      document.getElementById("xpFill").style.width = `${state.xp % 100}%`;
+      document.getElementById("streakLabel").textContent = `連続 ${state.streak}日`;
+
+      const done = Math.min(state.dailyCorrect, DAILY_GOAL);
+      document.getElementById("missionCount").textContent = `${done} / ${DAILY_GOAL}`;
+      document.getElementById("missionFill").style.width = `${(done / DAILY_GOAL) * 100}%`;
+    }
+
+    function renderUnits() {
+      const grid = document.getElementById("unitGrid");
+      grid.innerHTML = "";
+      UNITS[state.grade].forEach(unit => {
+        const stars = state.stars[unit.id] || 0;
+        const card = document.createElement("button");
+        card.className = "unit-card";
+        card.type = "button";
+        card.innerHTML = `
+          <div class="monster-box">${monsterSVG(unit.color, unit.shape)}</div>
+          <div>
+            <h2 class="unit-name">${unit.name}</h2>
+            <p class="unit-desc">${unit.desc}</p>
+            <div class="stars">
+              <span class="${stars >= 1 ? "star-on" : "star-off"}">★</span>
+              <span class="${stars >= 2 ? "star-on" : "star-off"}">★</span>
+              <span class="${stars >= 3 ? "star-on" : "star-off"}">★</span>
+            </div>
+            <div class="boss-label">ボス：${unit.boss}</div>
+          </div>`;
+        card.addEventListener("click", () => startQuest(unit));
+        grid.appendChild(card);
+      });
+    }
+
+    let currentSession = null;
+
+    function startQuest(unit) {
+      const total = 5;
+      const questions = Array.from({ length: total }, (_, idx) => ({
+        ...generateQuestion(unit.id, idx === total - 1),
+        isBoss: idx === total - 1
+      }));
+      currentSession = { unit, index: 0, correct: 0, combo: 0, answered: false, questions };
+      document.getElementById("homeView").style.display = "none";
+      document.getElementById("battleView").classList.add("active");
+      document.getElementById("questionArea").style.display = "block";
+      document.getElementById("resultArea").style.display = "none";
+      renderQuestion();
+    }
+
+    function renderQuestion() {
+      const s = currentSession;
+      const q = s.questions[s.index];
+      const total = s.questions.length;
+      s.answered = false;
+
+      document.getElementById("stagePill").textContent = `第 ${s.index + 1} / ${total} 問`;
+      document.getElementById("bossBadge").style.display = q.isBoss ? "inline-block" : "none";
+      document.getElementById("enemyName").textContent = `${q.isBoss ? "ボス" : "モンスター"}：${s.unit.boss}`;
+      document.getElementById("battleMonster").innerHTML = monsterSVG(s.unit.color, s.unit.shape);
+
+      const remHp = total - s.index;
+      document.getElementById("enemyHpText").textContent = `HP ${remHp} / ${total}`;
+      document.getElementById("enemyHpFill").style.width = `${(remHp / total) * 100}%`;
+      document.getElementById("comboText").textContent = `コンボ ${s.combo}`;
+      document.getElementById("questionText").textContent = q.text;
+
+      const fb = document.getElementById("feedbackBox");
+      fb.className = "feedback";
+      fb.style.display = "none";
+      document.getElementById("nextBtn").style.display = "none";
+
+      if (q.type === "choice") {
+        document.getElementById("inputMode").style.display = "none";
+        const cm = document.getElementById("choiceMode");
+        cm.style.display = "grid";
+        cm.innerHTML = "";
+        q.choices.forEach(ch => {
+          const btn = document.createElement("button");
+          btn.className = "choice-btn";
+          btn.type = "button";
+          btn.textContent = ch;
+          btn.addEventListener("click", () => checkAnswer(ch));
+          cm.appendChild(btn);
+        });
+      } else {
+        document.getElementById("choiceMode").style.display = "none";
+        document.getElementById("inputMode").style.display = "flex";
+        const input = document.getElementById("answerInput");
+        input.value = "";
+        input.focus();
+      }
+    }
+
+    function markDailyActivity() {
+      const today = todayKey();
+      if (state.lastActiveDate !== today) {
+        state.streak = state.lastActiveDate === yesterdayKey() ? state.streak + 1 : 1;
+        state.lastActiveDate = today;
+      }
+      if (state.dailyDate !== today) {
+        state.dailyDate = today;
+        state.dailyCorrect = 0;
+      }
+    }
+
+    function checkAnswer(rawVal) {
+      const s = currentSession;
+      if (!s || s.answered) return;
+      const q = s.questions[s.index];
+      const norm = normalizeAns(rawVal);
+      if (!norm) return;
+
+      s.answered = true;
+      const ok = q.answers.map(normalizeAns).includes(norm);
+      const fb = document.getElementById("feedbackBox");
+
+      if (ok) {
+        s.correct += 1;
+        s.combo += 1;
+        markDailyActivity();
+        state.dailyCorrect += 1;
+        state.xp += q.isBoss ? 45 : 25;
+        saveState();
+        renderHUD();
+        fb.className = "feedback ok";
+        fb.innerHTML = `<strong>せいかい！</strong> ダメージを与えた！<br>${q.explain}`;
+      } else {
+        s.combo = 0;
+        const arena = document.getElementById("arena");
+        arena.classList.remove("shake");
+        void arena.offsetWidth;
+        arena.classList.add("shake");
+        fb.className = "feedback ng";
+        fb.innerHTML = `<strong>ざんねん…</strong> 正解は <strong>${q.answers[0]}</strong><br>${q.explain}`;
+      }
+
+      document.getElementById("comboText").textContent = `コンボ ${s.combo}`;
+      document.getElementById("nextBtn").style.display = "inline-block";
+    }
+
+    function showResult() {
+      const s = currentSession;
+      const earnedStars = s.correct === 5 ? 3 : s.correct >= 3 ? 2 : s.correct >= 1 ? 1 : 0;
+      const prev = state.stars[s.unit.id] || 0;
+      if (earnedStars > prev) {
+        state.stars[s.unit.id] = earnedStars;
+        saveState();
+      }
+      renderUnits();
+
+      document.getElementById("questionArea").style.display = "none";
+      const ra = document.getElementById("resultArea");
+      ra.style.display = "block";
+      ra.innerHTML = `
+        <h2 style="font-size:30px;margin:0 0 10px;">クエストクリア！</h2>
+        <p style="font-size:20px;font-weight:900;margin:0 0 12px;">${s.unit.name}：${s.correct} / ${s.questions.length} 問正解</p>
+        <div class="stars" style="font-size:34px;margin-bottom:18px;">
+          ${[1,2,3].map(i => `<span class="${earnedStars >= i ? "star-on" : "star-off"}">★</span>`).join("")}
+        </div>
+        <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
+          <button class="btn btn-primary" id="retryBtn" type="button">もういちど挑戦</button>
+          <button class="btn" id="homeBtn2" type="button">単元一覧へ</button>
+        </div>`;
+      document.getElementById("retryBtn").addEventListener("click", () => startQuest(s.unit));
+      document.getElementById("homeBtn2").addEventListener("click", backToHome);
+    }
+
+    function backToHome() {
+      currentSession = null;
+      document.getElementById("battleView").classList.remove("active");
+      document.getElementById("homeView").style.display = "block";
+      renderHUD();
+      renderUnits();
+    }
+
+    document.querySelectorAll(".grade-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.grade = Number(btn.dataset.grade);
+        saveState();
+        renderHUD();
+        renderUnits();
+      });
+    });
+
+    document.getElementById("backBtn").addEventListener("click", backToHome);
+    document.getElementById("submitBtn").addEventListener("click", () => checkAnswer(document.getElementById("answerInput").value));
+    document.getElementById("answerInput").addEventListener("keydown", e => {
+      if (e.key === "Enter") checkAnswer(e.target.value);
+    });
+    document.getElementById("hintBtn").addEventListener("click", () => {
+      if (!currentSession) return;
+      const q = currentSession.questions[currentSession.index];
+      const fb = document.getElementById("feedbackBox");
+      fb.className = "feedback ok";
+      fb.style.display = "block";
+      fb.innerHTML = `<strong>ヒント：</strong>${q.hint}`;
+    });
+    document.getElementById("nextBtn").addEventListener("click", () => {
+      const s = currentSession;
+      if (!s) return;
+      if (s.index + 1 < s.questions.length) {
+        s.index += 1;
+        renderQuestion();
+      } else {
+        showResult();
+      }
+    });
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      if (!confirm("レベル・連続日数・星の記録をすべてリセットしますか？")) return;
+      state = defaultState();
+      saveState();
+      renderHUD();
+      renderUnits();
+    });
+
+    renderHUD();
+    renderUnits();
+  </script>
+</body>
+</html>
