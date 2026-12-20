@@ -40,11 +40,10 @@ for(let n=1;n<=9;n++){const b=document.createElement("button");b.textContent=n;b
 const erase=document.createElement("button");erase.textContent="消す";erase.onclick=()=>{if(sel){board[sel[0]][sel[1]]=0;render()}};pad.appendChild(erase);
 function valid(){const ok=a=>[...a].sort().join("")==="123456789";for(let i=0;i<9;i++){if(!ok(board[i]))return false;if(!ok(board.map(r=>r[i])))return false}
 for(let br=0;br<9;br+=3)for(let bc=0;bc<9;bc+=3){const a=[];for(let r=0;r<3;r++)for(let c=0;c<3;c++)a.push(board[br+r][bc+c]);if(!ok(a))return false}return true}
-function recordTopic(correct){try{const s=JSON.parse(localStorage.getItem("questTopicStats")||"{}");s["数独"]=s["数独"]||{};const t=s["数独"]["数独"]||{correct:0,total:0};t.total++;if(correct)t.correct++;t.lastDate=dk;s["数独"]["数独"]=t;localStorage.setItem("questTopicStats",JSON.stringify(s))}catch(_){}}
 document.getElementById("check").onclick=()=>{if(done)return;if(board.flat().includes(0)){msg.textContent="まだ空いているマスがあるよ。";return}
 if(valid()){done=true;const score=Math.max(1,10-mistakes-hints);msg.textContent="🎉 クリア！ ミス"+mistakes+"回・ヒント"+hints+"回 スコア "+score+"/10";
 try{const h=JSON.parse(localStorage.getItem("sudokuDailyHistory")||"{}");h[dk]={score,total:10};localStorage.setItem("sudokuDailyHistory",JSON.stringify(h));localStorage.setItem("sudokuDailyLastResult",JSON.stringify({date:dk,score,total:10}))}catch(_){}
-recordTopic(mistakes+hints<=3);}else{mistakes++;msg.textContent="どこか重なっているよ。ミス "+mistakes+"回。もう一度見直そう！";recordTopic(false);}};
+}else{mistakes++;msg.textContent="どこか重なっているよ。ミス "+mistakes+"回。もう一度見直そう！";}};
 document.getElementById("hint").onclick=()=>{if(done)return;const empty=[];board.forEach((r,i)=>r.forEach((v,j)=>{if(!v)empty.push([i,j])}));if(!empty.length)return;const[r,c]=empty[Math.floor(Math.random()*empty.length)];board[r][c]=solution[r][c];hints++;sel=[r,c];msg.textContent="ヒントを使ったよ（"+hints+"回）";render()};
 document.getElementById("reset").onclick=()=>{board=puzzle.map(r=>[...r]);done=false;msg.textContent="";render()};
 render();
