@@ -348,13 +348,25 @@ function renderQuestion() {
   if (!q.englishToJapanese) setTimeout(() => $("answerInput").focus(), 50);
 }
 
+function recordTopicStats(subject, topic, correct) {
+  try {
+    const all = JSON.parse(localStorage.getItem("questTopicStats") || "{}") || {};
+    all[subject] = all[subject] || {};
+    const e = all[subject][topic] || { correct: 0, total: 0 };
+    e.total += 1; if (correct) e.correct += 1;
+    e.lastDate = new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Tokyo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+    all[subject][topic] = e;
+    localStorage.setItem("questTopicStats", JSON.stringify(all));
+  } catch (_) {}
+}
+
 function answer(choice, button) {
   if (answered) return;
   answered = true;
   const q = questions[current];
   const correct = choice === q.answer;
-  if (correct) score++;
-  else missed.push(q);
+  if (correct) score++; recordTopicStats("英単語", q.category, correct);
+  if (!correct) missed.push(q);
 
   [...$("choices").children].forEach((b) => {
     b.disabled = true;
@@ -389,8 +401,8 @@ function answerTyped() {
   }
   answered = true;
   const correct = value === q.word.toLowerCase();
-  if (correct) score++;
-  else missed.push(q);
+  if (correct) score++; recordTopicStats("英単語", q.category, correct);
+  if (!correct) missed.push(q);
   feedback.className = `feedback ${correct ? "ok" : "ng"}`;
   feedback.textContent = `${correct ? "正解です。" : "惜しいです。"} ${q.word} ＝ ${q.meaning}`;
   speak(q.word);
