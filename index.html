@@ -338,6 +338,23 @@ petState.fed = petState.fed || 0;
 petState.lastFed = petState.lastFed || "";
 petState.lastPet = petState.lastPet || "";
 petState.petCount = petState.petCount || 0;
+if (!petState.eggColor) {
+  petState.eggColor = Math.random() < 0.01 ? "gold" : "white";
+}
+const SPECIES = {
+  chick: { label: "ひよこ", hatch: "ぴよっ！生まれたぴよ！よろしくぴよ！", feed: "ぴよぴよ！おいしいぴよ！", hungry: "ぴよ…おなかすいたぴよ。ごはんほしいぴよ。", study: "ぴよっ！今日も勉強してくれてうれしいぴよ！", idle: "ぴよ？今日のクエストはまだぴよ？", pet: ["ぴよぴよ！くすぐったいぴよ！", "ぴよ〜、なでなで大好きぴよ！"] },
+  slime: { label: "スライム", hatch: "ぷるん♪生まれたよ！よろしくね♪", feed: "もぐもぐ、ぷるん♪おいしい！", hungry: "ぷるぷる…おなかすいたよ。ごはんちょうだい♪", study: "ぷるん♪今日も勉強してくれてありがとう！", idle: "ぷるん？今日のクエスト、まだかな？", pet: ["えへへ、ぷるん♪くすぐったい！", "なでなで、うれしいぷるん♪"] },
+  girl: { label: "女の子", hatch: "わあ、生まれたよっ☆ よろしくねっ☆", feed: "わーい、おいしいよっ☆ ありがとう！", hungry: "おなかすいちゃったよ…ごはんほしいなっ☆", study: "今日も勉強してくれてありがとうだよっ☆", idle: "今日のクエスト、まだかな？一緒にがんばろうよっ☆", pet: ["えへへ、なでなでうれしいよっ☆", "もっとなでてほしいなっ☆"] },
+  boy: { label: "男の子", hatch: "よっしゃ、生まれたぜ！よろしくな！", feed: "うまい！ありがとうだぜ！", hungry: "腹減ったぜ…クエストクリアして飯くれよ！", study: "今日も勉強したな！その調子だぜ！", idle: "今日のクエストはまだか？一緒にやろうぜ！", pet: ["へへ、なでるなよ…うれしいけどな！", "おう、なでなでサンキューだぜ！"] },
+  ojisan: { label: "おじさん", hatch: "フフフ…ついに目覚めたぞ。世界征服の始まりだ！", feed: "フフフ、うまい…力がみなぎってくるぞ！", hungry: "貴様、腹が減ったぞ。さっさとクエストをクリアして飯を持ってこい！", study: "フフフ、計画通りだ。今日も勉強とは感心だな。", idle: "貴様、今日のクエストはどうした？サボると痛い目を見るぞ…フフフ。", pet: ["や、やめろ貴様…！くすぐったいではないか！", "フフフ、なでるとは生意気な…まあ、悪くない。"] },
+  angel: { label: "天使", hatch: "光あれ。生まれましたわ。よろしくお願いします。", feed: "まあ、おいしいですわ。感謝いたします。", hungry: "お腹が空きましたわ…ごはんをいただけますか。", study: "今日も学びの光をありがとうございます。", idle: "今日のクエストも、光とともにまいりましょう。", pet: ["ふふ、やさしい手ですわ。", "なでていただいて、幸せですわ。"] }
+};
+if (petState.fed >= 1 && !petState.species) {
+  const keys = Object.keys(SPECIES);
+  petState.species = petState.eggColor === "gold" ? "angel" : keys[Math.floor(Math.random() * keys.length)];
+}
+function savePetInit() { try { localStorage.setItem("questPet", JSON.stringify(petState)); } catch (_) {} }
+savePetInit();
 
 function savePet() {
   try { localStorage.setItem("questPet", JSON.stringify(petState)); } catch (_) {}
@@ -355,29 +372,82 @@ function daysBetween(fromKey, toKey) {
 }
 
 const STAGES = [
-  { min: 200, label: "王様スライム", color: "#ffd43b", scale: 1.12, mark: "♛", next: null },
-  { min: 90, label: "大人スライム", color: "#69db7c", scale: 1.05, mark: "★", next: 200 },
-  { min: 30, label: "子どもスライム", color: "#4dabf7", scale: 0.95, mark: "♪", next: 90 },
-  { min: 0, label: "赤ちゃんスライム", color: "#ff7fab", scale: 0.82, mark: "♥", next: 30 }
+  { min: 200, label: "王様", color: "#ffd43b", scale: 1.12, mark: "♛", next: null },
+  { min: 90, label: "大人", color: "#69db7c", scale: 1.05, mark: "★", next: 200 },
+  { min: 30, label: "子ども", color: "#4dabf7", scale: 0.95, mark: "♪", next: 90 },
+  { min: 0, label: "赤ちゃん", color: "#ff7fab", scale: 0.82, mark: "♥", next: 30 }
 ];
 
 function petSVG(stage, hatched) {
   if (!hatched) {
-    return `<svg class="petSvg" viewBox="0 0 160 160" role="img" aria-label="たまご">
+    const gold = petState.eggColor === "gold";
+    return `<svg class="petSvg" viewBox="0 0 160 160" role="img" aria-label="${gold ? "ゴールドのたまご" : "白いたまご"}">
       <ellipse cx="80" cy="140" rx="46" ry="10" fill="rgba(23,32,51,.16)"/>
-      <path d="M80 18 Q122 58 122 102 Q122 138 80 138 Q38 138 38 102 Q38 58 80 18Z" fill="#fffaf0" stroke="#172033" stroke-width="7"/>
-      <circle cx="62" cy="74" r="11" fill="#ffd0df"/>
-      <circle cx="98" cy="96" r="13" fill="#d0ebff"/>
-      <circle cx="82" cy="52" r="8" fill="#b8f3dc"/>
+      ${gold ? '<text x="34" y="44" font-size="22">✦</text><text x="116" y="66" font-size="18">✦</text><text x="104" y="30" font-size="15">✦</text>' : ""}
+      <path d="M80 18 Q122 58 122 102 Q122 138 80 138 Q38 138 38 102 Q38 58 80 18Z" fill="${gold ? "#ffd43b" : "#fffaf0"}" stroke="#172033" stroke-width="7"/>
+      <circle cx="62" cy="74" r="11" fill="${gold ? "#fff3bf" : "#ffd0df"}"/>
+      <circle cx="98" cy="96" r="13" fill="${gold ? "#ffe066" : "#d0ebff"}"/>
+      <circle cx="82" cy="52" r="8" fill="${gold ? "#fab005" : "#b8f3dc"}"/>
       <path d="M48 112 L64 102 L78 114 L94 102 L110 112" fill="none" stroke="#172033" stroke-width="5" stroke-linejoin="round"/>
     </svg>`;
   }
-  const hat = studyDays >= 3 && stage.label !== "王様スライム"
+  const hat = studyDays >= 3 && stage.min < 200
     ? `<path d="M52 40 Q80 8 108 40 L116 40 Q118 50 108 50 L52 50 Q42 50 44 40Z" fill="#3b82f6" stroke="#172033" stroke-width="5" stroke-linejoin="round"/>` : "";
   const glasses = studyDays >= 7
     ? `<circle cx="58" cy="90" r="20" fill="none" stroke="#172033" stroke-width="5"/><circle cx="102" cy="90" r="20" fill="none" stroke="#172033" stroke-width="5"/><path d="M78 90 L82 90" stroke="#172033" stroke-width="5"/>` : "";
-  const crown = stage.label === "王様スライム"
+  const crown = stage.min >= 200
     ? `<path d="M52 42 L60 18 L76 36 L88 14 L100 36 L112 20 L110 46 L54 46Z" fill="#ffd43b" stroke="#172033" stroke-width="5" stroke-linejoin="round"/>` : "";
+  const sp = petState.species || "slime";
+  const face = `
+    <circle cx="60" cy="88" r="7" fill="#172033"/>
+    <circle cx="100" cy="88" r="7" fill="#172033"/>
+    <circle cx="46" cy="104" r="8" fill="#ffb3c7"/>
+    <circle cx="114" cy="104" r="8" fill="#ffb3c7"/>
+    <path d="M68 106 Q80 116 92 106" fill="none" stroke="#172033" stroke-width="5" stroke-linecap="round"/>`;
+  const bodies = {
+    chick: `<ellipse cx="80" cy="142" rx="46" ry="10" fill="rgba(23,32,51,.16)"/>
+      <circle cx="80" cy="88" r="54" fill="#ffe066" stroke="#172033" stroke-width="7"/>
+      <path d="M68 38 Q74 18 84 34 Q92 16 98 38" fill="none" stroke="#172033" stroke-width="6" stroke-linecap="round"/>
+      <ellipse cx="30" cy="96" rx="14" ry="22" fill="#ffd43b" stroke="#172033" stroke-width="5" transform="rotate(20 30 96)"/>
+      <ellipse cx="130" cy="96" rx="14" ry="22" fill="#ffd43b" stroke="#172033" stroke-width="5" transform="rotate(-20 130 96)"/>
+      <circle cx="60" cy="80" r="7" fill="#172033"/><circle cx="100" cy="80" r="7" fill="#172033"/>
+      <path d="M68 94 L92 94 L80 108Z" fill="#ff922b" stroke="#172033" stroke-width="5" stroke-linejoin="round"/>
+      <circle cx="46" cy="98" r="8" fill="#ffb3c7"/><circle cx="114" cy="98" r="8" fill="#ffb3c7"/>`,
+    girl: `<ellipse cx="80" cy="144" rx="46" ry="9" fill="rgba(23,32,51,.16)"/>
+      <path d="M34 130 Q28 44 80 36 Q132 44 126 130 L106 130 Q112 78 80 72 Q48 78 54 130Z" fill="#8a5a3b" stroke="#172033" stroke-width="6" stroke-linejoin="round"/>
+      <circle cx="80" cy="88" r="42" fill="#ffe3d3" stroke="#172033" stroke-width="6"/>
+      <path d="M38 82 Q44 40 80 40 Q116 40 122 82 Q100 56 80 62 Q58 56 38 82Z" fill="#8a5a3b" stroke="#172033" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M104 34 L126 22 L124 46Z M104 34 L84 20 L88 46Z" fill="#ff5d8f" stroke="#172033" stroke-width="5" stroke-linejoin="round"/>
+      <circle cx="104" cy="34" r="7" fill="#ff87ab" stroke="#172033" stroke-width="4"/>
+      ${face}
+      <path d="M56 140 Q80 122 104 140 L108 150 L52 150Z" fill="#ff87ab" stroke="#172033" stroke-width="5" stroke-linejoin="round"/>`,
+    boy: `<ellipse cx="80" cy="144" rx="46" ry="9" fill="rgba(23,32,51,.16)"/>
+      <circle cx="80" cy="88" r="42" fill="#ffe3d3" stroke="#172033" stroke-width="6"/>
+      <path d="M38 78 Q42 38 80 38 Q118 38 122 78 L38 78Z" fill="#3b82f6" stroke="#172033" stroke-width="6" stroke-linejoin="round"/>
+      <path d="M104 70 Q138 66 142 80 Q118 88 102 82Z" fill="#2563eb" stroke="#172033" stroke-width="5" stroke-linejoin="round"/>
+      ${face}
+      <path d="M56 140 Q80 122 104 140 L108 150 L52 150Z" fill="#4dabf7" stroke="#172033" stroke-width="5" stroke-linejoin="round"/>`,
+    ojisan: `<ellipse cx="80" cy="144" rx="48" ry="9" fill="rgba(23,32,51,.2)"/>
+      <path d="M30 150 L44 96 L64 118 L80 104 L96 118 L116 96 L130 150Z" fill="#3b2d5c" stroke="#172033" stroke-width="6" stroke-linejoin="round"/>
+      <circle cx="80" cy="82" r="42" fill="#ffd8b8" stroke="#172033" stroke-width="6"/>
+      <path d="M40 74 Q34 44 58 40 Q46 58 48 76Z M120 74 Q126 44 102 40 Q114 58 112 76Z" fill="#868e96" stroke="#172033" stroke-width="4"/>
+      <path d="M48 72 L70 80 M112 72 L90 80" stroke="#172033" stroke-width="6" stroke-linecap="round"/>
+      <circle cx="60" cy="90" r="6" fill="#172033"/><circle cx="100" cy="90" r="6" fill="#172033"/>
+      <circle cx="60" cy="90" r="15" fill="none" stroke="#172033" stroke-width="4"/><circle cx="100" cy="90" r="15" fill="none" stroke="#172033" stroke-width="4"/>
+      <path d="M56 112 Q80 100 104 112 Q92 126 80 118 Q68 126 56 112Z" fill="#868e96" stroke="#172033" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M70 128 Q80 122 92 128" fill="none" stroke="#172033" stroke-width="5" stroke-linecap="round"/>`,
+    angel: `<ellipse cx="80" cy="144" rx="46" ry="9" fill="rgba(23,32,51,.14)"/>
+      <ellipse cx="28" cy="88" rx="20" ry="34" fill="white" stroke="#172033" stroke-width="5" transform="rotate(24 28 88)"/>
+      <ellipse cx="132" cy="88" rx="20" ry="34" fill="white" stroke="#172033" stroke-width="5" transform="rotate(-24 132 88)"/>
+      <ellipse cx="80" cy="30" rx="26" ry="9" fill="none" stroke="#fab005" stroke-width="7"/>
+      <circle cx="80" cy="86" r="40" fill="#ffe3d3" stroke="#172033" stroke-width="6"/>
+      <path d="M42 80 Q46 44 80 44 Q114 44 118 80 Q98 58 80 62 Q60 58 42 80Z" fill="#ffe066" stroke="#172033" stroke-width="5" stroke-linejoin="round"/>
+      ${face}
+      <path d="M52 150 Q58 118 80 116 Q102 118 108 150Z" fill="white" stroke="#172033" stroke-width="5" stroke-linejoin="round"/>`
+  };
+  if (bodies[sp]) {
+    return `<svg class="petSvg" viewBox="0 0 160 160" role="img" aria-label="${SPECIES[sp].label}" style="transform:scale(${stage.scale})">${bodies[sp]}${stage.min >= 200 ? '<path d="M56 34 L62 14 L76 28 L86 10 L96 28 L106 16 L104 38 L58 38Z" fill="#ffd43b" stroke="#172033" stroke-width="4" stroke-linejoin="round"/>' : ""}</svg>`;
+  }
   return `<svg class="petSvg" viewBox="0 0 160 160" role="img" aria-label="${stage.label}" style="transform:scale(${stage.scale})">
     <ellipse cx="80" cy="142" rx="48" ry="10" fill="rgba(23,32,51,.16)"/>
     <path d="M28 124 Q20 58 80 28 Q140 58 132 124 Q118 110 104 126 Q90 112 80 126 Q68 112 54 126 Q42 110 28 124Z" fill="${stage.color}" stroke="#172033" stroke-width="7" stroke-linejoin="round"/>
@@ -409,9 +479,9 @@ function renderPet() {
   mood = Math.max(10, Math.min(100, mood));
 
   $("petImage").innerHTML = petSVG(stage, hatched);
-  $("petStageBadge").textContent = hatched ? stage.label : "たまご";
+  $("petStageBadge").textContent = hatched ? `${SPECIES[petState.species || "slime"].label}（${stage.label}）` : (petState.eggColor === "gold" ? "ゴールドのたまご（1%！）" : "白いたまご");
   $("petFoodBadge").textContent = `ごはん × ${availableFood}`;
-  $("petNameLabel").textContent = petState.name || (hatched ? "名前はまだないよ" : "たまご");
+  $("petNameLabel").textContent = petState.name || (hatched ? "名前はまだないよ" : (petState.eggColor === "gold" ? "ゴールドのたまご" : "たまご"));
   $("petNameInput").value = petState.name;
   $("hungerValue").textContent = hatched ? `${hunger}%` : "-";
   $("hungerFill").style.width = `${hunger}%`;
@@ -430,7 +500,7 @@ function renderPet() {
   const items = [];
   if (studyDays >= 3) items.push("ぼうし");
   if (studyDays >= 7) items.push("めがね");
-  if (stage.label === "王様スライム") items.push("王冠");
+  if (stage.min >= 200) items.push("王冠");
   $("petItems").textContent = items.length ? `アイテム：${items.join("、")}` : "アイテム：勉強を続けると増えるよ";
   $("feedButton").disabled = availableFood <= 0;
   $("feedButton").textContent = availableFood > 0 ? `ごはんをあげる（残り${availableFood}）` : "ごはんがないよ";
@@ -439,14 +509,14 @@ function renderPet() {
     $("petSpeech").textContent = petMessage;
   } else if (!hatched) {
     $("petSpeech").textContent = availableFood > 0
-      ? "たまごが動いてる…！「ごはんをあげる」を押してみて。"
+      ? (petState.eggColor === "gold" ? "ゴールドのたまごが光ってる…！「ごはんをあげる」を押してみて。" : "たまごが動いてる…！「ごはんをあげる」を押してみて。")
       : "クエストをクリアして、ごはんをもらおう。";
   } else if (hunger <= 40) {
-    $("petSpeech").textContent = "おなかすいたよ…クエストをクリアしてごはんちょうだい。";
+    $("petSpeech").textContent = SPECIES[petState.species || "slime"].hungry;
   } else if (lastStudyDate === dateKey) {
-    $("petSpeech").textContent = "今日も勉強してくれてありがとう！";
+    $("petSpeech").textContent = SPECIES[petState.species || "slime"].study;
   } else {
-    $("petSpeech").textContent = "今日のクエスト、まだかな？一緒にがんばろう。";
+    $("petSpeech").textContent = SPECIES[petState.species || "slime"].idle;
   }
 }
 
@@ -461,10 +531,14 @@ function bouncePet() {
 $("feedButton").addEventListener("click", () => {
   if (Math.max(0, earnedFood - petState.fed) <= 0) return;
   const wasEgg = petState.fed < 1;
+  if (wasEgg && !petState.species) {
+    const keys = Object.keys(SPECIES);
+    petState.species = petState.eggColor === "gold" ? "angel" : keys[Math.floor(Math.random() * keys.length)];
+  }
   petState.fed += 1;
   petState.lastFed = dateKey;
   savePet();
-  petMessage = wasEgg ? "パカッ！生まれたよ！よろしくね！" : "もぐもぐ…おいしい！ありがとう！";
+  petMessage = wasEgg ? SPECIES[petState.species].hatch : SPECIES[petState.species || "slime"].feed;
   renderPet();
   bouncePet();
 });
@@ -475,7 +549,7 @@ $("petButton").addEventListener("click", () => {
   savePet();
   const lines = petState.fed < 1
     ? ["コンコン…中から音がする！", "あたたかいね。早く会いたいな。"]
-    : ["えへへ、くすぐったい！", "なでなで、うれしい！", "もっとなでて〜！"];
+    : SPECIES[petState.species || "slime"].pet;
   petMessage = lines[petState.petCount % lines.length];
   renderPet();
   bouncePet();
