@@ -13,7 +13,7 @@ button:active{transform:translate(2px,2px);box-shadow:2px 2px 0 #172033}.primary
 .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}.row button{flex:1}#msg{font-weight:900;min-height:1.5em}a{font-weight:900;color:#172033}
 </style></head><body><main><div class="card">
 <span class="badge">🔢 毎日変わる</span><h1>毎日数独クエスト</h1>
-<p>縦・横・2×2のブロックに、1〜4を1回ずつ入れよう。今日の問題は毎日変わります。</p>
+<p>縦・横・2×2のブロックに、1〜4を1回ずつ入れよう。1日何問でも解けます。「次の問題へ」で新しい問題が出ます。</p>
 <p id="info"></p><div id="board"></div><div id="pad"></div>
 <p id="msg"></p>
 <div class="row"><button id="check" class="primary">答え合わせ</button><button id="hint">ヒント</button><button id="reset">最初から</button><button id="next">次の問題へ ▶</button></div>
@@ -42,7 +42,7 @@ function valid(){const ok=a=>[...a].sort().join("")==="1234";for(let i=0;i<4;i++
 for(let br=0;br<4;br+=2)for(let bc=0;bc<4;bc+=2){const a=[];for(let r=0;r<2;r++)for(let c=0;c<2;c++)a.push(board[br+r][bc+c]);if(!ok(a))return false}return true}
 document.getElementById("check").onclick=()=>{if(done)return;if(board.flat().includes(0)){msg.textContent="まだ空いているマスがあるよ。";return}
 if(valid()){done=true;const score=Math.max(1,10-mistakes-hints);msg.textContent="🎉 クリア！ ミス"+mistakes+"回・ヒント"+hints+"回 スコア "+score+"/10";
-try{const h=JSON.parse(localStorage.getItem("sudokuDailyHistory")||"{}");h[dk]={score,total:10};localStorage.setItem("sudokuDailyHistory",JSON.stringify(h));localStorage.setItem("sudokuDailyLastResult",JSON.stringify({date:dk,score,total:10}))}catch(_){}
+try{const h=JSON.parse(localStorage.getItem("sudokuDailyHistory")||"{}");const prev=h[dk]||{score:0,total:0};h[dk]={score:prev.score+score,total:prev.total+10};localStorage.setItem("sudokuDailyHistory",JSON.stringify(h));localStorage.setItem("sudokuDailyLastResult",JSON.stringify({date:dk,score:h[dk].score,total:h[dk].total}))}catch(_){}
 }else{mistakes++;msg.textContent="どこか重なっているよ。ミス "+mistakes+"回。もう一度見直そう！";}};
 document.getElementById("hint").onclick=()=>{if(done)return;const empty=[];board.forEach((r,i)=>r.forEach((v,j)=>{if(!v)empty.push([i,j])}));if(!empty.length)return;const[r,c]=empty[Math.floor(Math.random()*empty.length)];board[r][c]=solution[r][c];hints++;sel=[r,c];msg.textContent="ヒントを使ったよ（"+hints+"回）";render()};
 document.getElementById("reset").onclick=()=>{board=puzzle.map(r=>[...r]);done=false;msg.textContent="";render()};
