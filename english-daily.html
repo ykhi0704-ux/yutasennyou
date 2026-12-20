@@ -82,6 +82,7 @@
     </div>
     <button id="startButton" type="button">今日の問題を始める</button>
     <p id="lastResult" class="muted small"></p>
+    <p class="small"><a href="index.html">← トップ画面へ戻る</a></p>
   </section>
 
   <section id="quizScreen" class="card hidden" aria-live="polite">
@@ -421,6 +422,11 @@ function finish() {
   localStorage.setItem("englishDailyLastResult", JSON.stringify({
     date: dateKey, score, total: questions.length
   }));
+  try {
+    const history = JSON.parse(localStorage.getItem("englishDailyHistory") || "{}");
+    history[dateKey] = { score, total: questions.length };
+    localStorage.setItem("englishDailyHistory", JSON.stringify(history));
+  } catch (_) {}
 }
 
 $("startButton").addEventListener("click", () => {
