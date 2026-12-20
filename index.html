@@ -36,6 +36,28 @@
     .go.blue { background:#3b82f6; }
     .status { margin-top:14px; font-weight:900; }
     .small { font-size:14px; }
+    .grades { margin-top:22px; background:#fff; border:4px solid var(--border); border-radius:26px; padding:22px; box-shadow:0 8px 0 var(--border); }
+    .grades h2 { margin:0 0 6px; font-size:26px; font-weight:900; }
+    .summary { display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px; margin:16px 0; }
+    .summaryBox { border:3px solid var(--border); border-radius:18px; padding:14px; text-align:center; background:var(--card); box-shadow:0 4px 0 var(--border); }
+    .summaryLabel { font-weight:900; font-size:13px; color:var(--muted); }
+    .summaryValue { font-size:30px; font-weight:900; margin-top:4px; }
+    .chart { display:grid; grid-template-columns:repeat(7,1fr); gap:8px; align-items:end; height:170px; margin:18px 0 6px; padding:14px 10px 0; border:3px solid var(--border); border-radius:18px; background:var(--card); }
+    .dayCol { display:flex; flex-direction:column; align-items:center; justify-content:flex-end; height:100%; gap:6px; }
+    .bars { display:flex; align-items:flex-end; gap:4px; height:110px; }
+    .bar { width:16px; border:3px solid var(--border); border-radius:8px 8px 0 0; min-height:4px; }
+    .bar.math { background:#ff7fab; }
+    .bar.english { background:#4dabf7; }
+    .bar.none { background:#e9e4d8; }
+    .dayLabel { font-weight:900; font-size:12px; }
+    .legend { display:flex; gap:16px; flex-wrap:wrap; font-weight:900; font-size:14px; margin:8px 0 16px; }
+    .legend span::before { content:""; display:inline-block; width:14px; height:14px; border:3px solid var(--border); border-radius:4px; margin-right:6px; vertical-align:-2px; }
+    .legend .lMath::before { background:#ff7fab; }
+    .legend .lEnglish::before { background:#4dabf7; }
+    table { width:100%; border-collapse:collapse; font-weight:800; }
+    th, td { border:3px solid var(--border); padding:10px 8px; text-align:center; background:#fff; }
+    th { background:#fff3bf; }
+    @media (max-width:620px) { .summary{grid-template-columns:1fr} .bar{width:11px} th,td{padding:8px 4px;font-size:14px} }
     @media (max-width:620px) { .card{padding:20px;border-radius:24px} .apps{grid-template-columns:1fr} .hero{align-items:flex-start} .boss{width:104px;height:104px} }
   </style>
 </head>
@@ -81,6 +103,22 @@
       </a>
     </div>
 
+    <section class="grades" aria-label="成績">
+      <h2>成績（過去7日）</h2>
+      <p class="muted small" style="margin:0">この端末・このブラウザで解いた記録から、正解率を表示します。</p>
+      <div class="summary">
+        <div class="summaryBox"><div class="summaryLabel">数学 平均正解率</div><div id="mathAverage" class="summaryValue">-</div></div>
+        <div class="summaryBox"><div class="summaryLabel">英単語 平均正解率</div><div id="englishAverage" class="summaryValue">-</div></div>
+        <div class="summaryBox"><div class="summaryLabel">連続クリア日数</div><div id="streak" class="summaryValue">-</div></div>
+      </div>
+      <div id="chart" class="chart"></div>
+      <div class="legend"><span class="lMath">数学</span><span class="lEnglish">英単語</span></div>
+      <table>
+        <thead><tr><th>日付</th><th>数学</th><th>英単語</th></tr></thead>
+        <tbody id="gradeRows"></tbody>
+      </table>
+      <p id="noGrades" class="muted small"></p>
+    </section>
     <p class="muted small" style="margin-top:20px">このページをブックマークしておくと、ここから両方のクエストに行けます。</p>
   </section>
 </main>
@@ -126,6 +164,95 @@ function showStatus(elementId, storageKey) {
 }
 showStatus("mathStatus", "mathDailyLastResult");
 showStatus("englishStatus", "englishDailyLastResult");
+function loadHistory(historyKey, lastKey) {
+  let history = {};
+  try { history = JSON.parse(localStorage.getItem(historyKey) || "{}") || {}; } catch (_) {}
+  try {
+    const last = JSON.parse(localStorage.getItem(lastKey) || "null");
+    if (last && last.date && !history[last.date]) {
+      history[last.date] = { score: last.score, total: last.total };
+    }
+  } catch (_) {}
+  return history;
+}
+
+const mathHistory = loadHistory("mathDailyHistory", "mathDailyLastResult");
+const englishHistory = loadHistory("englishDailyHistory", "englishDailyLastResult");
+
+function dateKeyOffset(daysAgo) {
+  const base = new Date(dateKey + "T12:00:00+09:00");
+  base.setDate(base.getDate() - daysAgo);
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Tokyo", year: "numeric", month: "2-digit", day: "2-digit"
+  }).format(base);
+}
+
+const last7 = [];
+for (let i = 6; i >= 0; i--) last7.push(dateKeyOffset(i));
+
+function rateOf(entry) {
+  return entry && entry.total ? Math.round(entry.score / entry.total * 100) : null;
+}
+function cellText(entry) {
+  const rate = rateOf(entry);
+  return rate === null ? "－" : `${entry.score}/${entry.total}問（${rate}%）`;
+}
+function averageText(history) {
+  let score = 0, total = 0;
+  last7.forEach((d) => { const e = history[d]; if (e) { score += e.score; total += e.total; } });
+  return total ? `${Math.round(score / total * 100)}%` : "-";
+}
+
+$("mathAverage").textContent = averageText(mathHistory);
+$("englishAverage").textContent = averageText(englishHistory);
+
+let streakDays = 0;
+for (let i = 0; ; i++) {
+  const d = dateKeyOffset(i);
+  if (mathHistory[d] || englishHistory[d]) streakDays++;
+  else if (i === 0) continue;
+  else break;
+  if (i > 365) break;
+}
+$("streak").textContent = `${streakDays}日`;
+
+const chart = $("chart");
+last7.forEach((d) => {
+  const col = document.createElement("div");
+  col.className = "dayCol";
+  const bars = document.createElement("div");
+  bars.className = "bars";
+  [["math", mathHistory[d]], ["english", englishHistory[d]]].forEach(([cls, entry]) => {
+    const bar = document.createElement("div");
+    const rate = rateOf(entry);
+    bar.className = `bar ${rate === null ? "none" : cls}`;
+    bar.style.height = `${rate === null ? 4 : Math.max(8, rate)}%`;
+    bar.title = rate === null ? "記録なし" : `${rate}%`;
+    bars.appendChild(bar);
+  });
+  const label = document.createElement("div");
+  label.className = "dayLabel";
+  label.textContent = d.slice(5).replace("-", "/");
+  col.appendChild(bars);
+  col.appendChild(label);
+  chart.appendChild(col);
+});
+
+const rows = $("gradeRows");
+[...last7].reverse().forEach((d) => {
+  const tr = document.createElement("tr");
+  [d.slice(5).replace("-", "/"), cellText(mathHistory[d]), cellText(englishHistory[d])].forEach((text) => {
+    const td = document.createElement("td");
+    td.textContent = text;
+    tr.appendChild(td);
+  });
+  rows.appendChild(tr);
+});
+
+if (!last7.some((d) => mathHistory[d] || englishHistory[d])) {
+  $("noGrades").textContent = "まだ記録がありません。クエストを1回クリアすると、ここに成績が出ます。";
+}
+
 </script>
 </body>
 </html>
