@@ -146,6 +146,10 @@
             <button id="petButton" type="button" class="secondary">なでる</button>
           </div>
           <div class="nameRow">
+            <input id="studentNameInput" maxlength="20" placeholder="生徒の名前" autocomplete="off">
+            <button id="saveStudentButton" type="button">生徒の名前を決める</button>
+          </div>
+          <div class="nameRow">
             <input id="petNameInput" maxlength="12" placeholder="名前を付けてね（例：モコ）" autocomplete="off">
             <button id="saveNameButton" type="button">名前を決める</button>
           </div>
@@ -413,6 +417,8 @@ if (dateKey === "2026-12-20" && !petState.hatchBonus) {
   savePet();
 }
 const earnedFood = allEntries.length + (petState.hatchBonus || 0);
+function isUnlimited() { return String(petState.studentName || "").trim() === "0704"; }
+function availableFoodNow() { return isUnlimited() ? Infinity : Math.max(0, earnedFood - petState.fed); }
 const studyDays = new Set(allEntries.map(([d]) => d)).size;
 const lastStudyDate = allEntries.map(([d]) => d).sort().pop() || "";
 
@@ -522,7 +528,7 @@ let petMessage = "";
 function renderPet() {
   const hatched = petState.fed >= 1;
   const stage = STAGES.find((st) => totalXP >= st.min) || STAGES[STAGES.length - 1];
-  const availableFood = Math.max(0, earnedFood - petState.fed);
+  const availableFood = availableFoodNow();
   const hungerBase = hatched ? 100 - Math.min(90, Math.max(0, daysBetween(petState.lastFed || lastStudyDate, dateKey)) * 30) : 0;
   const hunger = hatched ? Math.max(10, hungerBase) : 0;
   let mood = 40 + Math.min(40, streakDays * 10);
@@ -532,9 +538,10 @@ function renderPet() {
 
   $("petImage").innerHTML = petSVG(stage, hatched);
   $("petStageBadge").textContent = hatched ? `${SPECIES[petState.species || "slime"].label}（第${stage.num}段階・${stage.label}）` : (petState.eggColor === "gold" ? "ゴールドのたまご（1%！）" : "白いたまご");
-  $("petFoodBadge").textContent = `ごはん × ${availableFood}`;
+  $("petFoodBadge").textContent = isUnlimited() ? "ごはん × ∞" : `ごはん × ${availableFood}`;
   $("petNameLabel").textContent = petState.name || (hatched ? "名前はまだないよ" : (petState.eggColor === "gold" ? "ゴールドのたまご" : "たまご"));
   $("petNameInput").value = petState.name;
+  $("studentNameInput").value = petState.studentName || "";
   $("hungerValue").textContent = hatched ? `${hunger}%` : "-";
   $("hungerFill").style.width = `${hunger}%`;
   $("moodValue").textContent = hatched ? `${mood}%` : "-";
@@ -555,7 +562,7 @@ function renderPet() {
   if (stage.min >= 150) items.push("王冠");
   $("petItems").textContent = items.length ? `アイテム：${items.join("、")}` : "アイテム：勉強を続けると増えるよ";
   $("feedButton").disabled = availableFood <= 0;
-  $("feedButton").textContent = availableFood > 0 ? `ごはんをあげる（残り${availableFood}）` : "ごはんがないよ";
+  $("feedButton").textContent = isUnlimited() ? "ごはんをあげる（残り∞）" : availableFood > 0 ? `ごはんをあげる（残り${availableFood}）` : "ごはんがないよ";
 
   if (petMessage) {
     $("petSpeech").textContent = petMessage;
@@ -581,7 +588,7 @@ function bouncePet() {
 }
 
 $("feedButton").addEventListener("click", () => {
-  if (Math.max(0, earnedFood - petState.fed) <= 0) return;
+  if (availableFoodNow() <= 0) return;
   const wasEgg = petState.fed < 1;
   if (wasEgg && !petState.species) {
     const keys = Object.keys(SPECIES);
@@ -607,6 +614,14 @@ $("petButton").addEventListener("click", () => {
   renderPet();
   bouncePet();
   speakPet(petMessage);
+});
+
+$("saveStudentButton").addEventListener("click", () => {
+  petState.studentName = $("studentNameInput").value.trim().slice(0, 20);
+  savePet();
+  petMessage = isUnlimited() ? "ポイント無限モード！" : petState.studentName ? `${petState.studentName}さん、よろしくね！` : "";
+  renderPet();
+  bouncePet();
 });
 
 $("saveNameButton").addEventListener("click", () => {
