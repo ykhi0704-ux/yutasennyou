@@ -318,6 +318,18 @@ function makeQuestions(dateKey) {
   return questions;
 }
 
+function recordTopicStats(subject, topic, correct) {
+  try {
+    const all = JSON.parse(localStorage.getItem("questTopicStats") || "{}") || {};
+    all[subject] = all[subject] || {};
+    const e = all[subject][topic] || { correct: 0, total: 0 };
+    e.total += 1; if (correct) e.correct += 1;
+    e.lastDate = new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Tokyo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+    all[subject][topic] = e;
+    localStorage.setItem("questTopicStats", JSON.stringify(all));
+  } catch (_) {}
+}
+
 function parseAnswer(raw) {
   const normalized = String(raw)
     .replace(/[０-９]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0))
@@ -476,7 +488,7 @@ $("checkButton").addEventListener("click", () => {
   }
   answered = true;
   const correct = Math.abs(value - q.answer) < 1e-9;
-  if (correct) score++;
+  if (correct) score++; recordTopicStats("数学", q.topic, correct);
   feedback.className = `feedback ${correct ? "ok" : "ng"}`;
   feedback.textContent = `${correct ? "正解です。" : "惜しいです。"} ${q.explanation}`;
   $("answerInput").disabled = true;
