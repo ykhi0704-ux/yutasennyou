@@ -791,11 +791,12 @@ function speakPet(text) {
 $("voiceToggleButton").addEventListener("click", () => {
   petState.voice = !petState.voice;
   savePet();
-  updateVoiceButton();var vb=document.createElement("button");vb.id="voice-test-btn";vb.textContent="🔊 声テスト";vb.style.cssText="position:fixed;left:12px;top:12px;z-index:99;font-weight:900;border:3px solid #172033;border-radius:999px;padding:8px 12px;background:#fff";vb.onclick=function(){petState.voice=true;savePet();updateVoiceButton();speakPet("こんにちは、声が聞こえるかな")};document.body.appendChild(vb);
+  updateVoiceButton();
   if (petState.voice) speakPet(petState.fed < 1 ? "コンコン" : "声が出るようになったよ");
   else { try { speechSynthesis.cancel(); } catch (_) {} }
 });
 updateVoiceButton();
+if(!document.getElementById("voice-test-btn")){var vb=document.createElement("button");vb.id="voice-test-btn";vb.textContent="🔊 声テスト";vb.style.cssText="position:fixed;left:12px;top:12px;z-index:99;font-weight:900;border:3px solid #172033;border-radius:999px;padding:8px 12px;background:#fff";vb.onclick=function(){petState.voice=true;savePet();updateVoiceButton();speakPet("こんにちは、声が聞こえるかな")};document.body.appendChild(vb);}
 
 // --- かんたん会話 ---
 const CHAT_LINES = {
