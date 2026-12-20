@@ -101,9 +101,13 @@
     .chatRow button { border:3px solid var(--border); border-radius:16px; padding:12px 16px; font:inherit; font-weight:900; cursor:pointer; background:#20b486; color:#fff; box-shadow:0 4px 0 var(--border); }
     @media (max-width:620px) { .summary{grid-template-columns:1fr 1fr} .bar{width:11px} th,td{padding:8px 4px;font-size:14px} }
     @media (max-width:620px) { .card{padding:20px;border-radius:24px} .apps{grid-template-columns:1fr} .hero{align-items:flex-start} .boss{width:104px;height:104px} }
-  </style>
+  .petFloat{position:fixed;top:12px;right:12px;z-index:999;width:92px;padding:6px;border:4px solid var(--border);border-radius:20px;background:#fffaf0;box-shadow:4px 4px 0 var(--border);cursor:pointer;font:inherit;text-align:center}
+.petFloat .petSvg,.petFloat img{width:64px;height:64px;object-fit:cover}
+.petFloatLabel{font-size:11px;font-weight:900;line-height:1.2}
+</style>
 </head>
 <body>
+<button id="petFloat" class="petFloat" type="button" aria-label="そだてるへ移動"><span id="petFloatImage"></span><div id="petFloatLabel" class="petFloatLabel"></div></button>
 <main>
   <section class="card">
     <div class="hero">
@@ -537,6 +541,8 @@ function renderPet() {
   mood = Math.max(10, Math.min(100, mood));
 
   $("petImage").innerHTML = petSVG(stage, hatched);
+  $("petFloatImage").innerHTML = petSVG(stage, hatched);
+  $("petFloatLabel").textContent = hatched ? `${petState.name || SPECIES[petState.species || "slime"].label}・第${stage.num}段階` : "たまご";
   $("petStageBadge").textContent = hatched ? `${SPECIES[petState.species || "slime"].label}（第${stage.num}段階・${stage.label}）` : (petState.eggColor === "gold" ? "ゴールドのたまご（1%！）" : "白いたまご");
   $("petFoodBadge").textContent = isUnlimited() ? "ごはん × ∞" : `ごはん × ${availableFood}`;
   $("petNameLabel").textContent = petState.name || (hatched ? "名前はまだないよ" : (petState.eggColor === "gold" ? "ゴールドのたまご" : "たまご"));
