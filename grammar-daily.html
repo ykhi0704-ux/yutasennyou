@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>毎日英文法クエスト</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M18 72 Q14 34 50 16 Q86 34 82 72 Q72 64 62 74 Q50 64 38 74 Q28 64 18 72Z' fill='%23ff7fab' stroke='%23172033' stroke-width='6'/%3E%3Ccircle cx='38' cy='48' r='8' fill='white'/%3E%3Ccircle cx='62' cy='48' r='8' fill='white'/%3E%3Ccircle cx='39' cy='50' r='4' fill='%23172033'/%3E%3Ccircle cx='63' cy='50' r='4' fill='%23172033'/%3E%3C/svg%3E">
+  <style>
+    :root { color-scheme: light; --bg:#ffd83d; --card:#fffaf0; --text:#172033; --muted:#6b6480; --accent:#ff5d8f; --accent2:#20b486; --border:#172033; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family:"Hiragino Maru Gothic ProN","Yu Gothic UI","Noto Sans JP",system-ui,sans-serif; background:radial-gradient(circle at 18px 18px, rgba(255,255,255,.45) 0 5px, transparent 6px) 0 0/46px 46px, var(--bg); color:var(--text); }
+    main { width:min(780px, calc(100% - 28px)); margin:26px auto 48px; }
+    .card { background:var(--card); border:4px solid var(--border); border-radius:28px; padding:26px; box-shadow:0 10px 0 var(--border); }
+    h1 { margin:0 0 8px; font-size:clamp(32px,7vw,52px); line-height:1.15; letter-spacing:.02em; font-weight:900; }
+    h2 { margin:0 0 14px; font-size:28px; font-weight:900; }
+    p { line-height:1.75; }
+    .muted { color:var(--muted); }
+    .badge { display:inline-block; padding:6px 12px; border:3px solid var(--border); border-radius:999px; background:#fff; color:var(--text); font-weight:900; font-size:13px; box-shadow:0 3px 0 var(--border); }
+    .badge.green { background:#b8f3dc; }
+    .badge.pink { background:#ffd0df; }
+    .row { display:flex; gap:12px; flex-wrap:wrap; align-items:center; }
+    .spacer { flex:1; }
+    button { border:3px solid var(--border); border-radius:18px; padding:14px 20px; font:inherit; font-weight:900; cursor:pointer; background:var(--accent); color:white; box-shadow:0 6px 0 var(--border); transition:transform .08s ease, box-shadow .08s ease; }
+    button:active { transform:translateY(4px); box-shadow:0 2px 0 var(--border); }
+    button.secondary { background:#fff; color:var(--text); }
+    button:disabled { cursor:default; }
+    .progressWrap { height:22px; background:#fff; border:3px solid var(--border); border-radius:999px; overflow:hidden; margin:18px 0 24px; box-shadow:0 3px 0 var(--border); }
+    .progress { height:100%; width:0; background:repeating-linear-gradient(45deg,#20b486 0 14px,#35d0a5 14px 28px); transition:width .25s ease; }
+    .question { font-size:clamp(28px,6.5vw,44px); font-weight:900; line-height:1.3; margin:18px 0 6px; overflow-wrap:anywhere; }
+    .questionSub { font-weight:800; color:var(--muted); margin:0 0 18px; }
+    input { width:100%; font:inherit; font-size:26px; font-weight:900; padding:16px; border:3px solid var(--border); border-radius:18px; outline:none; background:white; color:var(--text); box-shadow:inset 0 3px 0 rgba(23,32,51,.08); }
+    input:focus { border-color:#2563eb; }
+    label { display:block; font-weight:900; margin:18px 0 8px; }
+    .choices { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:10px; }
+    .choice { background:#fff; color:var(--text); text-align:left; font-size:20px; padding:18px; min-height:74px; }
+    .choice.correct { background:#b8f3dc; }
+    .choice.wrong { background:#ffc9c9; }
+    .choice.dim { opacity:.55; }
+    .feedback { border:3px solid var(--border); border-radius:18px; padding:16px; margin-top:18px; line-height:1.7; display:none; font-weight:800; box-shadow:0 5px 0 var(--border); font-size:20px; }
+    .feedback.ok { display:block; background:#d9fbe9; }
+    .feedback.ng { display:block; background:#ffe1e0; }
+    .score { font-size:56px; font-weight:900; margin:10px 0; }
+    .hidden { display:none !important; }
+    .small { font-size:14px; }
+    .hero { display:flex; gap:18px; align-items:center; }
+    .heroText { flex:1; min-width:0; }
+    .boss { width:150px; height:150px; flex:0 0 auto; filter:drop-shadow(0 8px 0 rgba(23,32,51,.18)); animation:floaty 2.4s ease-in-out infinite; }
+    .boss.smallBoss { width:96px; height:96px; }
+    @keyframes floaty { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)} }
+    .mission { margin:20px 0; padding:16px 18px; background:#fff; border:3px solid var(--border); border-radius:22px; box-shadow:0 6px 0 var(--border); }
+    .missionTitle { font-size:22px; font-weight:900; }
+    .stars { color:#f5b301; font-size:24px; letter-spacing:3px; text-shadow:1px 1px 0 var(--border); }
+    .bossRow { display:flex; gap:16px; align-items:center; margin:8px 0 4px; }
+    .bossName { font-size:20px; font-weight:900; }
+    .levelBar { height:18px; background:#fff; border:3px solid var(--border); border-radius:999px; overflow:hidden; flex:1; min-width:120px; }
+    .levelFill { height:100%; width:18%; background:#ffdf6b; }
+    .review { margin:18px 0; padding:16px 18px; background:#fff; border:3px solid var(--border); border-radius:22px; box-shadow:0 6px 0 var(--border); }
+    .review ul { margin:8px 0 0; padding-left:22px; line-height:1.9; font-weight:800; font-size:18px; }
+    @media (max-width:560px) { .card{padding:20px;border-radius:24px} .choices{grid-template-columns:1fr} .hero{align-items:flex-start} .boss{width:104px;height:104px} .boss.smallBoss{width:78px;height:78px} }
+  </style>
+</head>
+<body>
+<main>
+  <section id="startScreen" class="card">
+    <div class="hero">
+      <div id="heroBoss" aria-hidden="true"></div>
+      <div class="heroText">
+        <span class="badge pink">中学英文法クエスト</span>
+        <h1>毎日英文法クエスト</h1>
+        <p id="todayLabel" class="muted"></p>
+      </div>
+    </div>
+    <div class="row" style="margin-top:16px">
+      <span class="badge">Lv.1 見習い</span>
+      <div class="levelBar" aria-hidden="true"><div class="levelFill"></div></div>
+      <span class="badge green">毎日チャレンジ</span>
+    </div>
+    <div class="mission">
+      <div class="missionTitle">今日のミッション　10問クリアしよう</div>
+      <div class="stars" aria-hidden="true">★★★</div>
+      <p class="muted" style="margin:6px 0 0">日付が変わると、出る問題も変わります。前半5問は4択、後半5問は記述です。</p>
+    </div>
+    <button id="startButton" type="button">今日の問題を始める</button>
+    <p id="lastResult" class="muted small"></p>
+    <p class="small"><a href="index.html">← トップ画面へ戻る</a></p>
+  </section>
+
+  <section id="quizScreen" class="card hidden" aria-live="polite">
+    <div class="row">
+      <span id="categoryBadge" class="badge"></span>
+      <span id="typeBadge" class="badge green"></span>
+      <span class="spacer"></span>
+      <strong id="counter"></strong>
+    </div>
+    <div class="progressWrap"><div id="progress" class="progress"></div></div>
+    <div class="bossRow">
+      <div id="quizBoss" aria-hidden="true"></div>
+      <div>
+        <div id="bossName" class="bossName"></div>
+        <div class="stars" aria-hidden="true">★★★</div>
+        <div class="muted small">ボスをたおすには、正しい文法を選ぼう。</div>
+      </div>
+    </div>
+    <div id="questionText" class="question"></div>
+    <p id="questionSub" class="questionSub"></p>
+    <div class="row">
+      <button id="speakButton" type="button" class="secondary">発音を聞く</button>
+    </div>
+    <div id="choices" class="choices"></div>
+    <div id="typingArea" class="hidden">
+      <label for="answerInput">空欄に入る英語を入力</label>
+      <input id="answerInput" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="例：goes">
+      <div class="row" style="margin-top:16px">
+        <button id="checkButton" type="button">答え合わせ</button>
+      </div>
+    </div>
+    <div id="feedback" class="feedback"></div>
+    <div class="row" style="margin-top:16px">
+      <button id="nextButton" type="button" class="hidden">次の問題へ</button>
+    </div>
+  </section>
+
+  <section id="resultScreen" class="card hidden">
+    <div class="hero">
+      <div id="resultBoss" aria-hidden="true"></div>
+      <div class="heroText">
+        <span class="badge green">クエスト完了</span>
+        <h2>今日のチャレンジ結果</h2>
+        <div class="stars" aria-hidden="true">★★★</div>
+      </div>
+    </div>
+    <div id="scoreText" class="score"></div>
+    <p id="resultMessage"></p>
+    <div id="reviewBox" class="review hidden">
+      <strong>もう一度見直そう</strong>
+      <ul id="reviewList"></ul>
+    </div>
+    <div class="row">
+      <button id="retryButton" type="button" class="secondary">トップへ戻る</button>
+    </div>
+  </section>
+</main>
+
+<script>
+"use strict";
+
+// DATA_START
+const CHOICE = [["be動詞", "I ___ a student.", "am", ["am", "is", "are", "be"], "私は生徒です。", "I のあとは am。"], ["be動詞", "She ___ my sister.", "is", ["am", "is", "are", "be"], "彼女は私の妹です。", "She のあとは is。"], ["be動詞", "They ___ in the park.", "are", ["am", "is", "are", "was"], "彼らは公園にいます。", "They のあとは are。"], ["一般動詞", "I ___ soccer every day.", "play", ["play", "plays", "playing", "played"], "私は毎日サッカーをします。", "I のあとは動詞の原形。"], ["三単現", "He ___ tennis on Sundays.", "plays", ["play", "plays", "playing", "to play"], "彼は日曜日にテニスをします。", "He のあとは動詞に s。"], ["三単現", "She ___ English very well.", "speaks", ["speak", "speaks", "speaking", "to speak"], "彼女は英語をとても上手に話します。", "She のあとは動詞に s。"], ["否定文", "I ___ like natto.", "don't", ["don't", "doesn't", "isn't", "aren't"], "私は納豆が好きではありません。", "I の否定は don't。"], ["否定文", "He ___ watch TV.", "doesn't", ["don't", "doesn't", "isn't", "aren't"], "彼はテレビを見ません。", "He の否定は doesn't＋原形。"], ["疑問文", "___ you like music?", "Do", ["Do", "Does", "Is", "Are"], "あなたは音楽が好きですか。", "一般動詞の疑問文は Do で始める。"], ["疑問文", "___ she play the piano?", "Does", ["Do", "Does", "Is", "Are"], "彼女はピアノを弾きますか。", "She の疑問文は Does＋原形。"], ["過去形", "I ___ to school yesterday.", "went", ["go", "goes", "went", "gone"], "私は昨日学校へ行きました。", "go の過去形は went。"], ["過去形", "She ___ a letter last night.", "wrote", ["write", "writes", "wrote", "written"], "彼女は昨夜手紙を書きました。", "write の過去形は wrote。"], ["過去形", "We ___ soccer yesterday.", "played", ["play", "plays", "played", "playing"], "私たちは昨日サッカーをしました。", "yesterday があるので過去形。"], ["過去形", "He ___ busy yesterday.", "was", ["is", "are", "was", "were"], "彼は昨日忙しかったです。", "He の過去は was。"], ["過去形", "They ___ at home last night.", "were", ["is", "are", "was", "were"], "彼らは昨夜家にいました。", "They の過去は were。"], ["進行形", "I ___ studying now.", "am", ["am", "is", "are", "be"], "私は今勉強しています。", "now は進行形 am＋ing。"], ["進行形", "She is ___ a book.", "reading", ["read", "reads", "reading", "to read"], "彼女は本を読んでいます。", "is のあとは ing 形。"], ["進行形", "They ___ playing baseball.", "are", ["am", "is", "are", "was"], "彼らは野球をしています。", "They の進行形は are＋ing。"], ["未来", "I ___ visit Kyoto tomorrow.", "will", ["will", "am", "does", "did"], "私は明日京都を訪れます。", "tomorrow は will＋原形。"], ["未来", "She is ___ to study tonight.", "going", ["go", "goes", "going", "went"], "彼女は今夜勉強するつもりです。", "be going to で未来。"], ["助動詞", "I ___ swim very fast.", "can", ["can", "am", "does", "did"], "私はとても速く泳げます。", "can のあとは原形。"], ["助動詞", "You ___ be quiet in the library.", "must", ["must", "are", "does", "did"], "図書館では静かにしなければなりません。", "must のあとは原形。"], ["助動詞", "___ I open the window?", "May", ["May", "Am", "Does", "Did"], "窓を開けてもいいですか。", "許可は May I 〜?"], ["疑問詞", "___ is your name?", "What", ["What", "Where", "When", "Who"], "あなたの名前は何ですか。", "名前を聞くのは What。"], ["疑問詞", "___ do you live?", "Where", ["What", "Where", "When", "Why"], "あなたはどこに住んでいますか。", "場所は Where。"], ["疑問詞", "___ is your birthday?", "When", ["What", "Where", "When", "How"], "あなたの誕生日はいつですか。", "時は When。"], ["疑問詞", "___ is that girl?", "Who", ["What", "Where", "Who", "How"], "あの女の子は誰ですか。", "人は Who。"], ["疑問詞", "___ do you go to school? — By bus.", "How", ["What", "Where", "When", "How"], "どうやって学校へ行きますか。", "手段は How。"], ["代名詞", "This is ___ book.", "my", ["I", "my", "me", "mine"], "これは私の本です。", "名詞の前は my。"], ["代名詞", "I like ___.", "him", ["he", "his", "him", "himself"], "私は彼が好きです。", "動詞のあとは him。"], ["代名詞", "That bag is ___.", "hers", ["she", "her", "hers", "herself"], "あのバッグは彼女のものです。", "〜のものは hers。"], ["前置詞", "The cat is ___ the table.", "under", ["under", "between", "before", "after"], "猫はテーブルの下にいます。", "下は under。"], ["前置詞", "I get up ___ seven.", "at", ["at", "on", "in", "to"], "私は7時に起きます。", "時刻の前は at。"], ["前置詞", "My birthday is ___ May.", "in", ["at", "on", "in", "to"], "私の誕生日は5月です。", "月の前は in。"], ["前置詞", "We have a test ___ Monday.", "on", ["at", "on", "in", "to"], "月曜日にテストがあります。", "曜日の前は on。"], ["比較", "This book is ___ than that one.", "more interesting", ["interesting", "more interesting", "most interesting", "interestinger"], "この本はあの本より面白いです。", "長い形容詞は more。"], ["比較", "He is the ___ in our class.", "tallest", ["tall", "taller", "tallest", "more tall"], "彼はクラスで一番背が高いです。", "the＋最上級。"], ["比較", "I am ___ than my brother.", "younger", ["young", "younger", "youngest", "more young"], "私は兄より若いです。", "than の前は比較級。"], ["不定詞", "I want ___ a doctor.", "to be", ["be", "to be", "being", "am"], "私は医者になりたいです。", "want to＋原形。"], ["不定詞", "She went to the library ___ books.", "to read", ["read", "reads", "to read", "reading"], "彼女は本を読むために図書館へ行きました。", "目的は to＋原形。"], ["動名詞", "I enjoy ___ music.", "listening to", ["listen", "listens", "listening to", "to listen"], "私は音楽を聞くのが好きです。", "enjoy のあとは ing。"], ["接続詞", "I was tired, ___ I went to bed early.", "so", ["so", "but", "or", "if"], "疲れていたので早く寝ました。", "理由→結果は so。"], ["there is", "___ a park near my house.", "There is", ["There is", "There are", "It is", "They are"], "私の家の近くに公園があります。", "単数なので There is。"], ["受動態", "This house ___ built in 1990.", "was", ["is", "was", "are", "were"], "この家は1990年に建てられました。", "過去の受動態は was＋過去分詞。"], ["現在完了", "I have ___ finished my homework.", "already", ["already", "yet", "ever", "never"], "私はすでに宿題を終えました。", "肯定文では already。"], ["現在完了", "Have you ___ been to Hokkaido?", "ever", ["already", "ever", "yet", "just"], "北海道へ行ったことがありますか。", "経験の疑問文は ever。"]];
+const TYPED = [["be動詞", "You ___ a good singer.", "are", [], "あなたは歌が上手です。", "You のあとは are。"], ["三単現", "My father ___ to work by train.", "goes", [], "父は電車で仕事へ行きます。", "My father は三単現、go→goes。"], ["三単現", "She ___ her homework after dinner.", "does", [], "彼女は夕食後に宿題をします。", "do→does。"], ["一般動詞", "We ___ English at school.", "study", [], "私たちは学校で英語を勉強します。", "We のあとは原形。"], ["否定文", "She ___ like coffee.", "doesn't", ["does not"], "彼女はコーヒーが好きではありません。", "She の否定は doesn't。"], ["疑問文", "___ he speak Japanese?", "Does", [], "彼は日本語を話しますか。", "He の疑問文は Does。"], ["過去形", "I ___ a movie yesterday.", "saw", [], "私は昨日映画を見ました。", "see の過去形は saw。"], ["過去形", "They ___ to the zoo last Sunday.", "went", [], "彼らは先週の日曜日、動物園へ行きました。", "go の過去形は went。"], ["過去形", "She ___ breakfast at seven yesterday.", "ate", [], "彼女は昨日7時に朝食を食べました。", "eat の過去形は ate。"], ["過去形", "We ___ very happy then.", "were", [], "私たちはそのときとても幸せでした。", "We の過去は were。"], ["進行形", "He is ___ in the river.", "swimming", [], "彼は川で泳いでいます。", "swim→swimming。"], ["進行形", "I ___ reading a comic now.", "am", [], "私は今マンガを読んでいます。", "I の進行形は am＋ing。"], ["未来", "We ___ have a party tomorrow.", "will", [], "私たちは明日パーティーをします。", "tomorrow は will。"], ["未来", "I am going ___ buy a new bag.", "to", [], "私は新しいバッグを買うつもりです。", "be going to。"], ["助動詞", "She ___ speak English well.", "can", [], "彼女は英語を上手に話せます。", "できるは can。"], ["助動詞", "You ___ not run in the hall.", "must", [], "廊下を走ってはいけません。", "禁止は must not。"], ["疑問詞", "___ are you late? — Because I missed the bus.", "Why", [], "なぜ遅れたのですか。", "理由は Why。"], ["疑問詞", "___ old are you?", "How", [], "あなたは何歳ですか。", "How old で年齢。"], ["疑問詞", "___ book is this?", "Whose", [], "これは誰の本ですか。", "誰のものかは Whose。"], ["代名詞", "___ is my best friend.", "He", ["She"], "彼は私の親友です。", "主語は He。"], ["代名詞", "Please give ___ some water.", "me", [], "私に水をください。", "give のあとは me。"], ["代名詞", "This pen is ___.", "mine", [], "このペンは私のものです。", "私のものは mine。"], ["前置詞", "The station is ___ front of the park.", "in", [], "駅は公園の前にあります。", "in front of で〜の前に。"], ["前置詞", "I was born ___ 2012.", "in", [], "私は2012年に生まれました。", "年の前は in。"], ["前置詞", "She goes to school ___ foot.", "on", [], "彼女は歩いて学校へ行きます。", "on foot で歩いて。"], ["前置詞", "Thank you ___ your help.", "for", [], "助けてくれてありがとう。", "thank you for 〜。"], ["比較", "Tokyo is ___ than Osaka.", "bigger", [], "東京は大阪より大きいです。", "big→bigger。"], ["比較", "This is the ___ movie of all.", "best", [], "これは全部の中で一番いい映画です。", "good の最上級は best。"], ["比較", "He runs as ___ as me.", "fast", [], "彼は私と同じくらい速く走ります。", "as＋原級＋as。"], ["不定詞", "I like ___ play soccer.", "to", [], "私はサッカーをするのが好きです。", "like to＋原形。"], ["不定詞", "It is important ___ study every day.", "to", [], "毎日勉強することは大切です。", "It is 〜 to。"], ["動名詞", "___ English is fun.", "Studying", ["Learning"], "英語を勉強することは楽しいです。", "主語は ing 形。"], ["動名詞", "He finished ___ the room.", "cleaning", [], "彼は部屋の掃除を終えました。", "finish のあとは ing。"], ["接続詞", "Study hard, ___ you will pass the test.", "and", [], "一生懸命勉強しなさい、そうすれば合格します。", "命令文＋and。"], ["接続詞", "Hurry up, ___ you will be late.", "or", [], "急ぎなさい、さもないと遅れます。", "命令文＋or。"], ["there is", "There ___ two cats in the garden.", "are", [], "庭に猫が2匹います。", "複数なので There are。"], ["受動態", "English is ___ in many countries.", "spoken", [], "英語は多くの国で話されています。", "speak の過去分詞は spoken。"], ["現在完了", "I have lived here ___ 2020.", "since", [], "私は2020年からここに住んでいます。", "起点は since。"], ["現在完了", "She has been sick ___ three days.", "for", [], "彼女は3日間病気です。", "期間は for。"], ["現在完了", "I have not finished ___ .", "yet", [], "私はまだ終えていません。", "否定文では yet。"]];
+function hashSeed(text) {
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+function mulberry32(seed) {
+  return function() {
+    let t = seed += 0x6D2B79F5;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+
+function makeQuestions(dateKey) {
+  const rng = mulberry32(hashSeed("grammar-daily:" + dateKey));
+  const shuffle = (arr) => { const a = arr.slice(); for (let i=a.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; };
+  const choiceQs = shuffle(CHOICE).slice(0,5).map(([topic,prompt,answer,choices,jp,exp]) => ({topic,prompt,answer,choices:shuffle(choices),jp,exp,choice:true,sentence:prompt.replace("___",answer)}));
+  const typedQs = shuffle(TYPED).slice(0,5).map(([topic,prompt,answer,variants,jp,exp]) => ({topic,prompt,answer,variants,jp,exp,choice:false,sentence:prompt.replace("___",answer)}));
+  return [...choiceQs, ...typedQs];
+}
+// DATA_END
+
+const $ = (id) => document.getElementById(id);
+
+function todayInJapan() {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Tokyo", year: "numeric", month: "2-digit", day: "2-digit"
+  }).format(new Date());
+}
+
+const dateKey = todayInJapan();
+const questions = makeQuestions(dateKey);
+let current = 0;
+let score = 0;
+let answered = false;
+let missed = [];
+
+$("todayLabel").textContent = `${dateKey} の問題です。全${CHOICE.length + TYPED.length}問の中から10問出ます。`;
+
+function bossSVG(color, mark, small = false) {
+  return `<svg class="boss${small ? " smallBoss" : ""}" viewBox="0 0 160 160" role="img" aria-label="英文法ボス">
+    <ellipse cx="80" cy="140" rx="48" ry="10" fill="rgba(23,32,51,.16)"/>
+    <path d="M28 122 Q20 58 80 28 Q140 58 132 122 Q118 108 104 124 Q90 110 80 124 Q68 110 54 124 Q42 108 28 122Z" fill="${color}" stroke="#172033" stroke-width="7" stroke-linejoin="round"/>
+    <text x="80" y="58" text-anchor="middle" font-size="24" font-weight="900" fill="#172033">${mark}</text>
+    <circle cx="58" cy="88" r="15" fill="white" stroke="#172033" stroke-width="5"/>
+    <circle cx="102" cy="88" r="15" fill="white" stroke="#172033" stroke-width="5"/>
+    <circle cx="61" cy="92" r="7" fill="#172033"/>
+    <circle cx="105" cy="92" r="7" fill="#172033"/>
+    <circle cx="42" cy="108" r="8" fill="#ffb3c7"/>
+    <circle cx="118" cy="108" r="8" fill="#ffb3c7"/>
+    <path d="M68 112 Q80 122 92 112" fill="none" stroke="#172033" stroke-width="5" stroke-linecap="round"/>
+    <path d="M74 117 L79 117 L76 126Z" fill="white" stroke="#172033" stroke-width="3" stroke-linejoin="round"/>
+  </svg>`;
+}
+
+const BOSS_BY_CATEGORY = {
+  "be動詞": ["ビードウシモン", "#ff7fab", "am"], "一般動詞": ["ドウシモン", "#b388ff", "go"],
+  "三単現": ["サンタンゲンモン", "#ffa94d", "goes"], "否定文": ["ヒテイモン", "#868e96", "not"],
+  "疑問文": ["ギモンモン", "#4dabf7", "?"], "過去形": ["カコモモン", "#9775fa", "went"],
+  "進行形": ["シンンコウモン", "#69db7c", "ing"], "未来": ["ミライモン", "#ffd43b", "will"],
+  "助動詞": ["ジョドウシモン", "#63e6be", "can"], "疑問詞": ["ギモンシモン", "#74c0fc", "Why"],
+  "代名詞": ["ダイメイシモン", "#f783ac", "my"], "前置詞": ["ゼンチシモン", "#a9e34b", "in"],
+  "比較": ["ヒカクモン", "#ffa8a8", "er"], "不定詞": ["フテイシモン", "#91a7ff", "to"],
+  "動名詞": ["ドウメイシモン", "#66d9e8", "ing"], "接続詞": ["セツゾクモン", "#e599f7", "and"],
+  "there is": ["ゼアモン", "#ffd8a8", "There"], "受動態": ["ジュドウモモン", "#ced4da", "was"],
+  "現在完了": ["カンリョウモン", "#b2f2bb", "have"]
+};
+
+$("heroBoss").innerHTML = bossSVG("#ff7fab", "文法");
+$("resultBoss").innerHTML = bossSVG("#69db7c", "★");
+
+function showLastResult() {
+  try {
+    const saved = JSON.parse(localStorage.getItem("grammarDailyLastResult") || "null");
+    if (saved) $("lastResult").textContent = `前回の記録：${saved.date} に ${saved.score}/${saved.total} 問正解`;
+  } catch (_) {}
+}
+showLastResult();
+
+function speak(word) {
+  try {
+    const utterance = new SpeechSynthesisUtterance(word);
+    utterance.lang = "en-US";
+    utterance.rate = 0.85;
+    speechSynthesis.cancel();
+    speechSynthesis.speak(utterance);
+  } catch (_) {}
+}
+
+function renderQuestion() {
+  const q = questions[current];
+  answered = false;
+  $("categoryBadge").textContent = q.topic;
+  $("typeBadge").textContent = q.choice ? "4択" : "記述";
+  $("counter").textContent = `${current + 1} / ${questions.length} 問`;
+  $("progress").style.width = `${(current / questions.length) * 100}%`;
+  const boss = BOSS_BY_CATEGORY[q.topic] || ["ブンポウモン", "#ff7fab", "文法"];
+  $("quizBoss").innerHTML = bossSVG(boss[1], boss[2], true);
+  $("bossName").textContent = `ボス：${boss[0]}`;
+  $("questionText").textContent = q.prompt;
+  $("questionSub").textContent = (q.choice ? "空欄に入るものを選ぼう（4択）" : "空欄に入る英語を書こう（記述）") + "　意味：" + q.jp;
+  $("choices").classList.toggle("hidden", !q.choice);
+  $("typingArea").classList.toggle("hidden", q.choice);
+  $("answerInput").value = "";
+  $("answerInput").disabled = false;
+  $("checkButton").classList.remove("hidden");
+  $("speakButton").classList.toggle("hidden", false);
+  $("feedback").className = "feedback";
+  $("feedback").textContent = "";
+  $("nextButton").classList.add("hidden");
+  $("nextButton").textContent = current === questions.length - 1 ? "結果を見る" : "次の問題へ";
+
+  const box = $("choices");
+  box.innerHTML = "";
+  q.choices.forEach((choice) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "choice";
+    button.textContent = choice;
+    button.addEventListener("click", () => answer(choice, button));
+    box.appendChild(button);
+  });
+  if (!q.choice) setTimeout(() => $("answerInput").focus(), 50);
+}
+
+function answer(choice, button) {
+  if (answered) return;
+  answered = true;
+  const q = questions[current];
+  const correct = choice === q.answer;
+  if (correct) score++;
+  else missed.push(q);
+
+  [...$("choices").children].forEach((b) => {
+    b.disabled = true;
+    if (b.textContent === q.answer) b.classList.add("correct");
+    else if (b === button) b.classList.add("wrong");
+    else b.classList.add("dim");
+  });
+
+  const feedback = $("feedback");
+  feedback.className = `feedback ${correct ? "ok" : "ng"}`;
+  feedback.textContent = `${correct ? "正解です。" : "惜しいです。"} ${q.sentence}（${q.jp}） ${q.exp}`;
+  speak(q.sentence);
+  $("progress").style.width = `${((current + 1) / questions.length) * 100}%`;
+  $("nextButton").classList.remove("hidden");
+}
+
+function normalizeWord(raw) {
+  return String(raw)
+    .replace(/[Ａ-Ｚａ-ｚ]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0))
+    .trim().toLowerCase().replace(/\s+/g, " ");
+}
+
+function answerTyped() {
+  if (answered) return;
+  const q = questions[current];
+  const value = normalizeWord($("answerInput").value);
+  const feedback = $("feedback");
+  if (!value) {
+    feedback.className = "feedback ng";
+    feedback.textContent = "空欄に入る英語を入力してください。";
+    return;
+  }
+  answered = true;
+  const correct = value === q.answer.toLowerCase() || (q.variants || []).some(v => value === v.toLowerCase());
+  if (correct) score++;
+  else missed.push(q);
+  feedback.className = `feedback ${correct ? "ok" : "ng"}`;
+  feedback.textContent = `${correct ? "正解です。" : "惜しいです。"} ${q.sentence}（${q.jp}） ${q.exp}`;
+  speak(q.sentence);
+  $("answerInput").disabled = true;
+  $("checkButton").classList.add("hidden");
+  $("progress").style.width = `${((current + 1) / questions.length) * 100}%`;
+  $("nextButton").classList.remove("hidden");
+}
+
+function finish() {
+  $("quizScreen").classList.add("hidden");
+  $("resultScreen").classList.remove("hidden");
+  $("scoreText").textContent = `${score} / ${questions.length} 問`;
+  $("resultMessage").textContent = score === questions.length
+    ? "全問正解です。すばらしい！"
+    : score >= 8
+      ? "よくできました。間違えた問題だけ見直そう。"
+      : score >= 5
+        ? "おつかれさま。下の問題を見直すと、次はもっと取れるよ。"
+        : "おつかれさま。下の文を声に出して読んでみよう。";
+  const list = $("reviewList");
+  list.innerHTML = "";
+  missed.forEach((q) => {
+    const li = document.createElement("li");
+    li.textContent = `${q.sentence}（${q.jp}） ${q.exp}`;
+    list.appendChild(li);
+  });
+  $("reviewBox").classList.toggle("hidden", missed.length === 0);
+  localStorage.setItem("grammarDailyLastResult", JSON.stringify({
+    date: dateKey, score, total: questions.length
+  }));
+  try {
+    const history = JSON.parse(localStorage.getItem("grammarDailyHistory") || "{}");
+    history[dateKey] = { score, total: questions.length };
+    localStorage.setItem("grammarDailyHistory", JSON.stringify(history));
+  } catch (_) {}
+}
+
+$("startButton").addEventListener("click", () => {
+  current = 0;
+  score = 0;
+  missed = [];
+  $("startScreen").classList.add("hidden");
+  $("resultScreen").classList.add("hidden");
+  $("quizScreen").classList.remove("hidden");
+  renderQuestion();
+});
+
+$("speakButton").addEventListener("click", () => speak(questions[current].sentence));
+$("checkButton").addEventListener("click", answerTyped);
+$("answerInput").addEventListener("keydown", (event) => {
+  if (event.key !== "Enter") return;
+  if (!answered) answerTyped();
+  else $("nextButton").click();
+});
+
+$("nextButton").addEventListener("click", () => {
+  if (current < questions.length - 1) {
+    current++;
+    renderQuestion();
+  } else {
+    finish();
+  }
+});
+
+$("retryButton").addEventListener("click", () => {
+  $("resultScreen").classList.add("hidden");
+  $("startScreen").classList.remove("hidden");
+  showLastResult();
+});
+</script>
+</body>
+</html>
