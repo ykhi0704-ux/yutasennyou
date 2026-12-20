@@ -50,4 +50,25 @@ town.appendChild(el);return el;});
 function wander(){walkers.forEach(el=>{el.style.left=(2+Math.random()*86)+"%";el.style.top=(36+Math.random()*42)+"%";});}
 setTimeout(wander,600);setInterval(wander,3200);
 })();
-</script></body></html>
+</script>
+<script>
+(function(){
+const keys=["mathDailyHistory","englishDailyHistory","grammarDailyHistory","spanishDailyHistory","japaneseDailyHistory","sudokuDailyHistory"];
+let xp=0;keys.forEach(k=>{try{const h=JSON.parse(localStorage.getItem(k)||"{}");Object.values(h).forEach(v=>xp+=v.score||0)}catch(_){}});
+const levels=[{xp:0,name:"テント村"},{xp:50,name:"木の家と石の道"},{xp:150,name:"橋とお店"},{xp:300,name:"学校と灯台"},{xp:500,name:"お城のまち"},{xp:800,name:"夢の島"}];
+let lv=1;levels.forEach((l,i)=>{if(xp>=l.xp)lv=i+1});
+const town=document.getElementById("town")||document.querySelector(".town");if(!town)return;
+const items=[
+[2,"🏠","18%","34%",64],[2,"🪨","46%","52%",30],[2,"🌷","70%","44%",36],
+[3,"🌉","76%","70%",70],[3,"🏪","58%","30%",60],[3,"💡","36%","58%",34],
+[4,"🏫","24%","62%",72],[4,"🗼","86%","22%",72],[4,"⛲","50%","66%",54],
+[5,"🏰","44%","16%",96],[5,"🎡","78%","52%",76],
+[6,"🌈","50%","6%",90],[6,"⭐","18%","12%",44],[6,"⭐","82%","10%",44]];
+items.forEach(([need,emoji,left,top,size])=>{if(lv>=need){const d=document.createElement("div");d.textContent=emoji;d.style.cssText=`position:absolute;left:${left};top:${top};transform:translate(-50%,-50%);font-size:${size}px;z-index:3;filter:drop-shadow(0 4px 4px rgba(0,0,0,.25));pointer-events:none`;town.appendChild(d)}});
+const next=levels[lv];const bar=document.createElement("div");
+bar.innerHTML=`<b>🌴 島レベル ${lv}：${levels[lv-1].name}</b><br><small>${next?`次のレベルまで あと${next.xp-xp} XP（${next.name}）`:"最高レベル！"}</small><div style="height:10px;background:#fff;border:2px solid #263238;border-radius:99px;overflow:hidden;margin-top:4px"><div style="height:100%;width:${next?Math.min(100,Math.round((xp-levels[lv-1].xp)/(next.xp-levels[lv-1].xp)*100)):100}%;background:#ffca28"></div></div>`;
+bar.style.cssText="position:absolute;left:12px;top:52px;z-index:20;background:rgba(255,248,225,.94);border:3px solid #263238;border-radius:16px;padding:8px 12px;font-weight:700;max-width:260px";
+town.appendChild(bar);
+})();
+</script>
+</body></html>
