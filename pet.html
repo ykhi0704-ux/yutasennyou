@@ -929,7 +929,7 @@ const items=[
 items.forEach(([need,emoji,left,top,size])=>{if(lv>=need){const d=document.createElement("div");d.textContent=emoji;d.style.cssText=`position:absolute;left:${left};top:${top};transform:translate(-50%,-50%);font-size:${size}px;z-index:3;filter:drop-shadow(0 4px 4px rgba(0,0,0,.25));pointer-events:none`;town.appendChild(d)}});
 const next=levels[lv];const bar=document.createElement("div");
 bar.innerHTML=`<b>🌴 島レベル ${lv}：${levels[lv-1].name}</b><br><small>${next?`次のレベルまで あと${next.xp-xp} XP（${next.name}）`:"最高レベル！"}</small><div style="height:10px;background:#fff;border:2px solid #263238;border-radius:99px;overflow:hidden;margin-top:4px"><div style="height:100%;width:${next?Math.min(100,Math.round((xp-levels[lv-1].xp)/(next.xp-levels[lv-1].xp)*100)):100}%;background:#ffca28"></div></div>`;
-bar.style.cssText="position:absolute;left:12px;top:52px;z-index:20;background:rgba(255,248,225,.94);border:3px solid #263238;border-radius:16px;padding:8px 12px;font-weight:700;max-width:260px";
+bar.style.cssText="position:absolute;left:12px;top:52px;z-index:20;background:rgba(255,248,225,.94);border:3px solid #263238;border-radius:16px;padding:8px 12px;font-weight:700;width:120px;font-size:11px;line-height:1.25;padding:5px 7px";
 town.appendChild(bar);
 })();
 </script>
