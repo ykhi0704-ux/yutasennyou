@@ -458,9 +458,24 @@ const SPECIES = {
   gundam: { label: "ガンダム", hatch: "システム起動。出撃準備完了だ！", feed: "エネルギー補給完了。出力が上がったぞ！", hungry: "エネルギー残量低下…補給を頼む。", study: "作戦通りだ。今日の訓練も完了だな。", idle: "次のミッション（クエスト）はまだか？", pet: ["装甲をなでるな…まあ、悪くない。", "整備ありがとう。調子がいいぞ。"] },
   angel: { label: "天使", hatch: "光あれ。生まれましたわ。よろしくお願いします。", feed: "まあ、おいしいですわ。感謝いたします。", hungry: "お腹が空きましたわ…ごはんをいただけますか。", study: "今日も学びの光をありがとうございます。", idle: "今日のクエストも、光とともにまいりましょう。", pet: ["ふふ、やさしい手ですわ。", "なでていただいて、幸せですわ。"] }
 };
+
+function pickSpecies() {
+  if (petState.eggColor === "gold") return "angel";
+  let hadGundam = false;
+  try {
+    const col = JSON.parse(localStorage.getItem("questPetCollection") || "[]") || [];
+    hadGundam = col.some(c => c.species === "gundam") || localStorage.getItem("questGundamSeen") === "1";
+  } catch (_) {}
+  if (!hadGundam && Math.random() < 0.05) {
+    try { localStorage.setItem("questGundamSeen", "1"); } catch (_) {}
+    return "gundam";
+  }
+  const keys = Object.keys(SPECIES).filter(k => k !== "gundam");
+  return keys[Math.floor(Math.random() * keys.length)];
+}
 if (petState.fed >= 1 && !petState.species) {
   const keys = Object.keys(SPECIES);
-  petState.species = petState.eggColor === "gold" ? "angel" : keys[Math.floor(Math.random() * keys.length)];
+  petState.species = pickSpecies();
 }
 function savePetInit() { try { localStorage.setItem("questPet", JSON.stringify(petState)); } catch (_) {} }
 savePetInit();
@@ -698,7 +713,7 @@ $("feedButton").addEventListener("click", () => {
   const wasEgg = petState.fed < 1;
   if (wasEgg && !petState.species) {
     const keys = Object.keys(SPECIES);
-    petState.species = petState.eggColor === "gold" ? "angel" : keys[Math.floor(Math.random() * keys.length)];
+    petState.species = pickSpecies();
   }
   petState.fed += 1;
   petState.lastFed = dateKey;
