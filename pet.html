@@ -934,5 +934,5 @@ bar.style.cssText="position:absolute;left:12px;top:52px;z-index:20;background:rg
 town.appendChild(bar);
 })();
 </script>
-</body>
+<script>(function(){function show(){var pet={};try{pet=JSON.parse(localStorage.getItem("questPet")||"{}")}catch(e){}if(String(pet.studentName||"").trim()!=="0704")return;if(document.getElementById("speciesSelect"))return;var d=document.createElement("div");d.style.cssText="position:fixed;left:12px;bottom:12px;background:#fff;border:3px solid #172033;border-radius:14px;padding:10px;z-index:99;font-weight:900";d.innerHTML='たまごっち選択 <select id="speciesSelect"><option value="chick">ひよこ</option><option value="slime">スライム</option><option value="girl">女の子</option><option value="boy">男の子</option><option value="ojisan">おじさん</option><option value="angel">天使</option><option value="gundam">ガンダム</option><option value="corgi">コーギー</option></select>';document.body.appendChild(d);var sel=document.getElementById("speciesSelect");sel.value=pet.species||"slime";sel.onchange=function(){pet.species=sel.value;pet.fed=Math.max(1,pet.fed||0);localStorage.setItem("questPet",JSON.stringify(pet));location.reload()}}show();setInterval(show,1000)})();</script></body>
 </html>
