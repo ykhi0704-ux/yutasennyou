@@ -150,7 +150,7 @@
             <button id="saveNameButton" type="button">名前を決める</button>
           </div>
           <div class="chatBox">
-            <div style="font-weight:900;margin-bottom:10px">はなしかける</div>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px"><div style="font-weight:900">はなしかける</div><button id="voiceToggleButton" type="button" style="border:3px solid var(--border);border-radius:999px;padding:7px 13px;font:inherit;font-size:14px;font-weight:900;cursor:pointer;background:#fff;color:var(--text)"></button></div>
             <div id="chatLog" class="chatLog" aria-live="polite"></div>
             <div class="chatChips">
               <button type="button" data-chat="おはよう">おはよう</button>
@@ -589,6 +589,7 @@ $("feedButton").addEventListener("click", () => {
   petMessage = wasEgg ? SPECIES[petState.species].hatch : SPECIES[petState.species || "slime"].feed;
   renderPet();
   bouncePet();
+  speakPet(petMessage);
 });
 
 $("petButton").addEventListener("click", () => {
@@ -601,6 +602,7 @@ $("petButton").addEventListener("click", () => {
   petMessage = lines[petState.petCount % lines.length];
   renderPet();
   bouncePet();
+  speakPet(petMessage);
 });
 
 $("saveNameButton").addEventListener("click", () => {
@@ -612,6 +614,33 @@ $("saveNameButton").addEventListener("click", () => {
   bouncePet();
 });
 
+
+// --- 発話 ---
+petState.voice = petState.voice !== false;
+function updateVoiceButton() {
+  $("voiceToggleButton").textContent = petState.voice ? "声：ON" : "声：OFF";
+}
+function speakPet(text) {
+  if (!petState.voice || !text) return;
+  try {
+    const clean = String(text).replace(/[☆♪♛♥✦]/g, "");
+    const u = new SpeechSynthesisUtterance(clean);
+    u.lang = "ja-JP";
+    const voice = { chick:[1.8,1.15], slime:[1.4,1.0], girl:[1.5,1.05], boy:[1.1,1.05], ojisan:[0.5,0.9], angel:[1.3,0.9] }[petState.species || "slime"] || [1.2,1.0];
+    u.pitch = petState.fed < 1 ? 1.6 : voice[0];
+    u.rate = voice[1];
+    speechSynthesis.cancel();
+    speechSynthesis.speak(u);
+  } catch (_) {}
+}
+$("voiceToggleButton").addEventListener("click", () => {
+  petState.voice = !petState.voice;
+  savePet();
+  updateVoiceButton();
+  if (petState.voice) speakPet(petState.fed < 1 ? "コンコン" : "声が出るようになったよ");
+  else { try { speechSynthesis.cancel(); } catch (_) {} }
+});
+updateVoiceButton();
 
 // --- かんたん会話 ---
 const CHAT_LINES = {
@@ -650,7 +679,7 @@ function sendChat(raw) {
   if (!text) return;
   addChat(text, "me");
   const reply = petReply(text);
-  setTimeout(() => { addChat(reply, "pet"); petMessage = reply; renderPet(); bouncePet(); }, 350);
+  setTimeout(() => { addChat(reply, "pet"); petMessage = reply; renderPet(); bouncePet(); speakPet(reply); }, 350);
 }
 $("chatSendButton").addEventListener("click", () => { sendChat($("chatInput").value); $("chatInput").value = ""; });
 $("chatInput").addEventListener("keydown", (event) => {
