@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>毎日勉強クエスト</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M18 72 Q14 34 50 16 Q86 34 82 72 Q72 64 62 74 Q50 64 38 74 Q28 64 18 72Z' fill='%23ff7fab' stroke='%23172033' stroke-width='6'/%3E%3Ccircle cx='38' cy='48' r='8' fill='white'/%3E%3Ccircle cx='62' cy='48' r='8' fill='white'/%3E%3Ccircle cx='39' cy='50' r='4' fill='%23172033'/%3E%3Ccircle cx='63' cy='50' r='4' fill='%23172033'/%3E%3C/svg%3E">
+  <style>
+    :root { color-scheme: light; --bg:#ffd83d; --card:#fffaf0; --text:#172033; --muted:#6b6480; --accent:#ff5d8f; --border:#172033; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family:"Hiragino Maru Gothic ProN","Yu Gothic UI","Noto Sans JP",system-ui,sans-serif; background:radial-gradient(circle at 18px 18px, rgba(255,255,255,.45) 0 5px, transparent 6px) 0 0/46px 46px, var(--bg); color:var(--text); }
+    main { width:min(780px, calc(100% - 28px)); margin:26px auto 48px; }
+    .card { background:var(--card); border:4px solid var(--border); border-radius:28px; padding:26px; box-shadow:0 10px 0 var(--border); }
+    h1 { margin:0 0 8px; font-size:clamp(32px,7vw,52px); line-height:1.15; font-weight:900; }
+    p { line-height:1.75; }
+    .muted { color:var(--muted); }
+    .badge { display:inline-block; padding:6px 12px; border:3px solid var(--border); border-radius:999px; background:#fff; font-weight:900; font-size:13px; box-shadow:0 3px 0 var(--border); }
+    .badge.green { background:#b8f3dc; }
+    .badge.pink { background:#ffd0df; }
+    .badge.blue { background:#d0ebff; }
+    .row { display:flex; gap:12px; flex-wrap:wrap; align-items:center; }
+    .hero { display:flex; gap:18px; align-items:center; }
+    .heroText { flex:1; min-width:0; }
+    .boss { width:150px; height:150px; flex:0 0 auto; filter:drop-shadow(0 8px 0 rgba(23,32,51,.18)); animation:floaty 2.4s ease-in-out infinite; }
+    .boss.smallBoss { width:104px; height:104px; }
+    @keyframes floaty { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)} }
+    .stars { color:#f5b301; font-size:24px; letter-spacing:3px; text-shadow:1px 1px 0 var(--border); }
+    .levelBar { height:18px; background:#fff; border:3px solid var(--border); border-radius:999px; overflow:hidden; flex:1; min-width:120px; }
+    .levelFill { height:100%; width:18%; background:#ffdf6b; }
+    .apps { display:grid; grid-template-columns:1fr 1fr; gap:18px; margin-top:22px; }
+    a.app { display:block; text-decoration:none; color:var(--text); background:#fff; border:4px solid var(--border); border-radius:26px; padding:22px; box-shadow:0 8px 0 var(--border); transition:transform .08s ease, box-shadow .08s ease; }
+    a.app:active { transform:translateY(5px); box-shadow:0 3px 0 var(--border); }
+    .appTitle { font-size:28px; font-weight:900; margin:10px 0 6px; line-height:1.3; }
+    .appDesc { color:var(--muted); font-weight:700; line-height:1.7; margin:0 0 14px; }
+    .go { display:inline-block; border:3px solid var(--border); border-radius:16px; padding:12px 18px; font-weight:900; color:white; background:var(--accent); box-shadow:0 5px 0 var(--border); }
+    .go.blue { background:#3b82f6; }
+    .status { margin-top:14px; font-weight:900; }
+    .small { font-size:14px; }
+    @media (max-width:620px) { .card{padding:20px;border-radius:24px} .apps{grid-template-columns:1fr} .hero{align-items:flex-start} .boss{width:104px;height:104px} }
+  </style>
+</head>
+<body>
+<main>
+  <section class="card">
+    <div class="hero">
+      <div id="heroBoss" aria-hidden="true"></div>
+      <div class="heroText">
+        <span class="badge pink">中学 毎日チャレンジ</span>
+        <h1>毎日勉強クエスト</h1>
+        <p id="todayLabel" class="muted"></p>
+      </div>
+    </div>
+    <div class="row" style="margin-top:16px">
+      <span class="badge">Lv.1 見習い</span>
+      <div class="levelBar" aria-hidden="true"><div class="levelFill"></div></div>
+      <span class="badge green">毎日チャレンジ</span>
+    </div>
+    <p style="font-weight:800">今日はどちらのクエストに挑戦する？　日付が変わると、問題も変わります。</p>
+
+    <div class="apps">
+      <a class="app" href="math-daily.html">
+        <div id="mathBoss" aria-hidden="true"></div>
+        <div class="stars" aria-hidden="true">★★★</div>
+        <div class="appTitle">毎日数学クエスト</div>
+        <p class="appDesc">中1・中2の数学が毎日10問。ボスをたおしながら進もう。</p>
+        <span class="badge pink">10問</span>
+        <span class="badge">中1・中2</span>
+        <div id="mathStatus" class="status"></div>
+        <p style="margin:16px 0 0"><span class="go">数学を始める</span></p>
+      </a>
+
+      <a class="app" href="english-daily.html">
+        <div id="englishBoss" aria-hidden="true"></div>
+        <div class="stars" aria-hidden="true">★★★</div>
+        <div class="appTitle">毎日英単語クエスト</div>
+        <p class="appDesc">中学英単語が毎日20問。前半は4択、後半は記述だよ。</p>
+        <span class="badge blue">20問</span>
+        <span class="badge">4択＋記述</span>
+        <div id="englishStatus" class="status"></div>
+        <p style="margin:16px 0 0"><span class="go blue">英単語を始める</span></p>
+      </a>
+    </div>
+
+    <p class="muted small" style="margin-top:20px">このページをブックマークしておくと、ここから両方のクエストに行けます。</p>
+  </section>
+</main>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+
+function bossSVG(color, mark, small = false) {
+  return `<svg class="boss${small ? " smallBoss" : ""}" viewBox="0 0 160 160" role="img" aria-label="ボス">
+    <ellipse cx="80" cy="140" rx="48" ry="10" fill="rgba(23,32,51,.16)"/>
+    <path d="M28 122 Q20 58 80 28 Q140 58 132 122 Q118 108 104 124 Q90 110 80 124 Q68 110 54 124 Q42 108 28 122Z" fill="${color}" stroke="#172033" stroke-width="7" stroke-linejoin="round"/>
+    <text x="80" y="58" text-anchor="middle" font-size="24" font-weight="900" fill="#172033">${mark}</text>
+    <circle cx="58" cy="88" r="15" fill="white" stroke="#172033" stroke-width="5"/>
+    <circle cx="102" cy="88" r="15" fill="white" stroke="#172033" stroke-width="5"/>
+    <circle cx="61" cy="92" r="7" fill="#172033"/>
+    <circle cx="105" cy="92" r="7" fill="#172033"/>
+    <circle cx="42" cy="108" r="8" fill="#ffb3c7"/>
+    <circle cx="118" cy="108" r="8" fill="#ffb3c7"/>
+    <path d="M68 112 Q80 122 92 112" fill="none" stroke="#172033" stroke-width="5" stroke-linecap="round"/>
+    <path d="M74 117 L79 117 L76 126Z" fill="white" stroke="#172033" stroke-width="3" stroke-linejoin="round"/>
+  </svg>`;
+}
+
+$("heroBoss").innerHTML = bossSVG("#ff7fab", "★");
+$("mathBoss").innerHTML = bossSVG("#ff7fab", "x²", true);
+$("englishBoss").innerHTML = bossSVG("#4dabf7", "ABC", true);
+
+const dateKey = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "Asia/Tokyo", year: "numeric", month: "2-digit", day: "2-digit"
+}).format(new Date());
+$("todayLabel").textContent = `${dateKey} のクエストです。`;
+
+function showStatus(elementId, storageKey) {
+  try {
+    const saved = JSON.parse(localStorage.getItem(storageKey) || "null");
+    if (saved && saved.date === dateKey) {
+      $(elementId).textContent = `今日はクリア済み：${saved.score}/${saved.total}問`;
+    } else if (saved) {
+      $(elementId).textContent = `前回：${saved.date} に ${saved.score}/${saved.total}問`;
+    }
+  } catch (_) {}
+}
+showStatus("mathStatus", "mathDailyLastResult");
+showStatus("englishStatus", "englishDailyLastResult");
+</script>
+</body>
+</html>
