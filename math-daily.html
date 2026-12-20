@@ -78,6 +78,7 @@
     <p class="muted small">名前は入れなくて大丈夫です。家族で決めたコードを入れてください。</p>
     <button id="startButton" type="button">今日の問題を始める</button>
     <p id="lastResult" class="muted small"></p>
+    <p class="small"><a href="index.html">← トップ画面へ戻る</a></p>
   </section>
 
   <section id="quizScreen" class="card hidden" aria-live="polite">
@@ -407,6 +408,11 @@ function renderQuestion() {
 
 async function recordCompletion(payload) {
   localStorage.setItem("mathDailyLastResult", JSON.stringify(payload));
+  try {
+    const history = JSON.parse(localStorage.getItem("mathDailyHistory") || "{}");
+    history[payload.date] = { score: payload.score, total: payload.total };
+    localStorage.setItem("mathDailyHistory", JSON.stringify(history));
+  } catch (_) {}
   localStorage.setItem(`mathDailyResult:${payload.date}:${payload.learnerCode}`, JSON.stringify(payload));
   try {
     const body = new URLSearchParams();
