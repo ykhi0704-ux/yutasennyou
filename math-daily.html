@@ -77,18 +77,26 @@
     <p id="recordStatus" class="muted"></p>
     <div class="row">
       <button id="copyButton" type="button">完了メッセージをコピー</button>
+      <button id="recordFormButton" type="button" class="secondary">記録フォームを開く</button>
       <button id="retryButton" type="button" class="secondary">もう一度見る</button>
     </div>
-    <p class="muted small">完了メッセージを家族に送ると、やったことが伝わります。記録先を設定した場合は、完了時に自動で記録も送ります。</p>
+    <p class="muted small">完了記録は自動で送られます。うまく送れなかったときは、「記録フォームを開く」から送信してください。</p>
   </section>
 </main>
 
 <script>
 "use strict";
 
-// 完了記録を送るURL。未設定の間は、この端末内への保存とコピー用メッセージだけを使います。
-// 例: Google Apps Script / Firebase Functions / Supabase Edge Function などのPOST先
-const RECORD_ENDPOINT = "";
+// 完了記録はGoogleフォームへ送ります。
+const GOOGLE_FORM_ACTION = "https://docs.google.com/forms/d/e/1FAIpQLSe_cjpUzIdun6dUXR7p8np6BDi_GSdgN_Ck772R-gi3b_gC3Q/formResponse";
+const GOOGLE_FORM_VIEW = "https://docs.google.com/forms/d/e/1FAIpQLSe_cjpUzIdun6dUXR7p8np6BDi_GSdgN_Ck772R-gi3b_gC3Q/viewform";
+const GOOGLE_FORM_ENTRIES = {
+  date: "entry.850896811",
+  learnerCode: "entry.982838307",
+  score: "entry.1097526278",
+  total: "entry.74494349",
+  completedAt: "entry.883318303"
+};
 
 const $ = (id) => document.getElementById(id);
 
@@ -320,20 +328,21 @@ function renderQuestion() {
 async function recordCompletion(payload) {
   localStorage.setItem("mathDailyLastResult", JSON.stringify(payload));
   localStorage.setItem(`mathDailyResult:${payload.date}:${payload.learnerCode}`, JSON.stringify(payload));
-  if (!RECORD_ENDPOINT) {
-    $("recordStatus").textContent = "この端末に完了記録を保存しました。";
-    return;
-  }
   try {
-    const response = await fetch(RECORD_ENDPOINT, {
+    const body = new URLSearchParams();
+    body.set(GOOGLE_FORM_ENTRIES.date, payload.date);
+    body.set(GOOGLE_FORM_ENTRIES.learnerCode, payload.learnerCode);
+    body.set(GOOGLE_FORM_ENTRIES.score, String(payload.score));
+    body.set(GOOGLE_FORM_ENTRIES.total, String(payload.total));
+    body.set(GOOGLE_FORM_ENTRIES.completedAt, payload.completedAt);
+    await fetch(GOOGLE_FORM_ACTION, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload)
+      mode: "no-cors",
+      body
     });
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
     $("recordStatus").textContent = "完了記録を送信しました。";
   } catch (_) {
-    $("recordStatus").textContent = "完了記録の送信に失敗しました。完了メッセージをコピーして送ってください。";
+    $("recordStatus").textContent = "完了記録の自動送信に失敗しました。「記録フォームを開く」から送信してください。";
   }
 }
 
@@ -414,6 +423,17 @@ $("copyButton").addEventListener("click", async () => {
   } catch (_) {
     window.prompt("この文章をコピーしてください", text);
   }
+});
+
+$("recordFormButton").addEventListener("click", () => {
+  if (!completionPayload) return;
+  const params = new URLSearchParams({ usp: "pp_url" });
+  params.set(GOOGLE_FORM_ENTRIES.date, completionPayload.date);
+  params.set(GOOGLE_FORM_ENTRIES.learnerCode, completionPayload.learnerCode);
+  params.set(GOOGLE_FORM_ENTRIES.score, String(completionPayload.score));
+  params.set(GOOGLE_FORM_ENTRIES.total, String(completionPayload.total));
+  params.set(GOOGLE_FORM_ENTRIES.completedAt, completionPayload.completedAt);
+  window.open(`${GOOGLE_FORM_VIEW}?${params.toString()}`, "_blank", "noopener");
 });
 
 $("retryButton").addEventListener("click", () => {
