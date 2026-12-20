@@ -785,14 +785,13 @@ function speakPet(text) {
     const voice = { chick:[1.8,1.15], slime:[1.4,1.0], girl:[1.5,1.05], boy:[1.1,1.05], ojisan:[0.5,0.9], angel:[1.3,0.9], gundam:[0.7,0.95] }[petState.species || "slime"] || [1.2,1.0];
     u.pitch = petState.fed < 1 ? 1.6 : voice[0];
     u.rate = voice[1];
-    speechSynthesis.cancel();
-    speechSynthesis.speak(u);
+    speechSynthesis.resume();speechSynthesis.speak(u);
   } catch (_) {}
 }
 $("voiceToggleButton").addEventListener("click", () => {
   petState.voice = !petState.voice;
   savePet();
-  updateVoiceButton();
+  updateVoiceButton();var vb=document.createElement("button");vb.id="voice-test-btn";vb.textContent="🔊 声テスト";vb.style.cssText="position:fixed;left:12px;top:12px;z-index:99;font-weight:900;border:3px solid #172033;border-radius:999px;padding:8px 12px;background:#fff";vb.onclick=function(){petState.voice=true;savePet();updateVoiceButton();speakPet("こんにちは、声が聞こえるかな")};document.body.appendChild(vb);
   if (petState.voice) speakPet(petState.fed < 1 ? "コンコン" : "声が出るようになったよ");
   else { try { speechSynthesis.cancel(); } catch (_) {} }
 });
