@@ -16,13 +16,13 @@ button:active{transform:translate(2px,2px);box-shadow:2px 2px 0 #172033}.primary
 <p>縦・横・2×2のブロックに、1〜4を1回ずつ入れよう。今日の問題は毎日変わります。</p>
 <p id="info"></p><div id="board"></div><div id="pad"></div>
 <p id="msg"></p>
-<div class="row"><button id="check" class="primary">答え合わせ</button><button id="hint">ヒント</button><button id="reset">最初から</button></div>
+<div class="row"><button id="check" class="primary">答え合わせ</button><button id="hint">ヒント</button><button id="reset">最初から</button><button id="next">次の問題へ ▶</button></div>
 <p><a href="./">← トップ画面へ戻る</a></p>
 </div></main>
 <script>
 function dateKey(){return new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Tokyo"}).format(new Date())}
 function seedRand(s){let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return()=>{h=Math.imul(h^h>>>15,2246822507);h^=h>>>13;return(h>>>0)/4294967296}}
-const dk=dateKey(),rand=seedRand("sudoku"+dk);
+const dk=dateKey();const level=parseInt(new URLSearchParams(location.search).get("n")||"1",10)||1;const rand=seedRand("sudoku"+dk+"-"+level);
 function shuffle(a){a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(rand()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 const base=[0,1,2,3];
 const rows=shuffle([0,1]).flatMap(g=>shuffle([0,1]).map(r=>g*2+r));
@@ -34,7 +34,7 @@ const cells=shuffle(base.flatMap(r=>base.map(c=>[r,c])));
 let removed=0;for(const[r,c]of cells){if(removed>=8)break;puzzle[r][c]=0;removed++}
 let board=puzzle.map(r=>[...r]),sel=null,mistakes=0,hints=0,done=false;
 const boardEl=document.getElementById("board"),pad=document.getElementById("pad"),msg=document.getElementById("msg");
-document.getElementById("info").textContent=dk+" の問題（空き "+removed+"マス）";
+document.getElementById("info").textContent=dk+" の問題"+level+"（空き "+removed+"マス）";
 function render(){boardEl.innerHTML="";board.forEach((row,r)=>row.forEach((v,c)=>{const b=document.createElement("button");b.className="cell"+(puzzle[r][c]?" given":"")+(sel&&sel[0]===r&&sel[1]===c?" sel":"")+((c+1)%2===0&&c<3?" br":"")+((r+1)%2===0&&r<3?" bb":"");b.textContent=v||"";b.onclick=()=>{if(!puzzle[r][c]){sel=[r,c];render()}};boardEl.appendChild(b)}))}
 for(let n=1;n<=4;n++){const b=document.createElement("button");b.textContent=n;b.onclick=()=>{if(sel&&!done){board[sel[0]][sel[1]]=n;render()}};pad.appendChild(b)}
 const erase=document.createElement("button");erase.textContent="消す";erase.onclick=()=>{if(sel){board[sel[0]][sel[1]]=0;render()}};pad.appendChild(erase);
@@ -46,6 +46,7 @@ try{const h=JSON.parse(localStorage.getItem("sudokuDailyHistory")||"{}");h[dk]={
 }else{mistakes++;msg.textContent="どこか重なっているよ。ミス "+mistakes+"回。もう一度見直そう！";}};
 document.getElementById("hint").onclick=()=>{if(done)return;const empty=[];board.forEach((r,i)=>r.forEach((v,j)=>{if(!v)empty.push([i,j])}));if(!empty.length)return;const[r,c]=empty[Math.floor(Math.random()*empty.length)];board[r][c]=solution[r][c];hints++;sel=[r,c];msg.textContent="ヒントを使ったよ（"+hints+"回）";render()};
 document.getElementById("reset").onclick=()=>{board=puzzle.map(r=>[...r]);done=false;msg.textContent="";render()};
+document.getElementById("next").onclick=()=>{location.search="?n="+(level+1)};
 render();
 </script>
 <script>(function(){try{var pet=JSON.parse(localStorage.getItem("questPet")||"{}");if(pet.species!=="ojisan"||pet.fed<1)return;var lines=["フフフ…邪魔してやるぞ！","貴様、その問題は解けまい！","フハハハ！計画通りだ！"];var el=document.createElement("div");el.textContent="🧔 おじさん："+lines[0];el.style.cssText="position:fixed;right:12px;bottom:12px;background:#172033;color:#fff;font-weight:900;padding:10px 14px;border-radius:14px;z-index:99;pointer-events:none;transform:translateY(140%);transition:.3s";document.body.appendChild(el);var i=0;function show(){el.textContent="🧔 おじさん："+lines[i++%lines.length];el.style.transform="";setTimeout(()=>el.style.transform="translateY(140%)",3600)}setTimeout(show,2500);setInterval(show,18000)}catch(_){}})();</script>
