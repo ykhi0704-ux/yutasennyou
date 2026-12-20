@@ -89,6 +89,16 @@
     .nameRow input { flex:1; min-width:160px; font:inherit; font-weight:800; padding:12px 14px; border:3px solid var(--border); border-radius:16px; outline:none; }
     .nameRow button { border:3px solid var(--border); border-radius:16px; padding:12px 16px; font:inherit; font-weight:900; cursor:pointer; background:#fff; color:var(--text); box-shadow:0 4px 0 var(--border); }
     .items { margin-top:14px; font-weight:900; }
+    .chatBox { margin-top:18px; background:#fffaf0; border:3px solid var(--border); border-radius:20px; padding:14px; }
+    .chatLog { display:flex; flex-direction:column; gap:8px; max-height:220px; overflow-y:auto; margin-bottom:12px; }
+    .chatMsg { max-width:85%; padding:9px 13px; border:3px solid var(--border); border-radius:16px; font-weight:800; line-height:1.55; }
+    .chatMsg.me { align-self:flex-end; background:#d0ebff; border-bottom-right-radius:4px; }
+    .chatMsg.pet { align-self:flex-start; background:#fff3bf; border-bottom-left-radius:4px; }
+    .chatChips { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px; }
+    .chatChips button { border:3px solid var(--border); border-radius:999px; padding:7px 13px; font:inherit; font-size:14px; font-weight:900; cursor:pointer; background:#fff; color:var(--text); }
+    .chatRow { display:flex; gap:10px; flex-wrap:wrap; }
+    .chatRow input { flex:1; min-width:160px; font:inherit; font-weight:800; padding:12px 14px; border:3px solid var(--border); border-radius:16px; outline:none; }
+    .chatRow button { border:3px solid var(--border); border-radius:16px; padding:12px 16px; font:inherit; font-weight:900; cursor:pointer; background:#20b486; color:#fff; box-shadow:0 4px 0 var(--border); }
     @media (max-width:620px) { .summary{grid-template-columns:1fr 1fr} .bar{width:11px} th,td{padding:8px 4px;font-size:14px} }
     @media (max-width:620px) { .card{padding:20px;border-radius:24px} .apps{grid-template-columns:1fr} .hero{align-items:flex-start} .boss{width:104px;height:104px} }
   </style>
@@ -138,6 +148,21 @@
           <div class="nameRow">
             <input id="petNameInput" maxlength="12" placeholder="名前を付けてね（例：モコ）" autocomplete="off">
             <button id="saveNameButton" type="button">名前を決める</button>
+          </div>
+          <div class="chatBox">
+            <div style="font-weight:900;margin-bottom:10px">はなしかける</div>
+            <div id="chatLog" class="chatLog" aria-live="polite"></div>
+            <div class="chatChips">
+              <button type="button" data-chat="おはよう">おはよう</button>
+              <button type="button" data-chat="勉強したよ">勉強したよ</button>
+              <button type="button" data-chat="疲れた">疲れた</button>
+              <button type="button" data-chat="かわいい">かわいい</button>
+              <button type="button" data-chat="おやすみ">おやすみ</button>
+            </div>
+            <div class="chatRow">
+              <input id="chatInput" maxlength="60" placeholder="話しかけてみて（例：今日がんばったよ）" autocomplete="off">
+              <button id="chatSendButton" type="button">話す</button>
+            </div>
           </div>
         </div>
       </div>
@@ -586,6 +611,53 @@ $("saveNameButton").addEventListener("click", () => {
   renderPet();
   bouncePet();
 });
+
+
+// --- かんたん会話 ---
+const CHAT_LINES = {
+  chick: { greet:"おはようぴよ！今日も元気ぴよ！", tired:"ぴよ…おつかれさまぴよ。少し休んでぴよ。", study:"ぴよっ！勉強えらいぴよ！ごはん楽しみぴよ！", hungry:"ぴよぴよ！ぼくもおなかすいたぴよ！", praise:"ぴよ〜、照れるぴよ！ありがとうぴよ！", bye:"おやすみぴよ。いい夢見てぴよ。", name:"ぼくはひよこぴよ！よろしくぴよ！", def:["ぴよ？それでそれで？","ぴよぴよ！なるほどぴよ！","うんうん、聞いてるぴよ！"] },
+  slime: { greet:"おはよう、ぷるん♪ 今日もがんばろうね♪", tired:"ぷるぷる…おつかれさま。ゆっくり休んでね♪", study:"ぷるん♪勉強してくれてありがとう！", hungry:"ぷるん…ぼくもおなかすいたよ♪", praise:"えへへ、ぷるん♪ありがとう！", bye:"おやすみ、ぷるん♪また明日ね。", name:"ぼくはスライムだよ、ぷるん♪", def:["ぷるん？うんうん、それで？","なるほど、ぷるん♪","聞いてるよ、ぷるぷる♪"] },
+  girl: { greet:"おはようだよっ☆ 今日もいい日にしようねっ☆", tired:"おつかれさまっ☆ 無理しないでねっ☆", study:"勉強したんだね、えらいよっ☆", hungry:"わたしもおなかすいちゃったよっ☆", praise:"えへへ、ありがとうだよっ☆ うれしいなっ☆", bye:"おやすみだよっ☆ いい夢見てねっ☆", name:"わたしは女の子だよっ☆ よろしくねっ☆", def:["うんうん、それでどうなったのっ☆","へえ〜、すごいねっ☆","もっと聞かせてほしいなっ☆"] },
+  boy: { greet:"おはよう！今日も全力でいこうぜ！", tired:"おつかれさん！少し休んで、またがんばろうぜ！", study:"勉強したのか、やるな！その調子だぜ！", hungry:"俺も腹減ったぜ！飯にしようぜ！", praise:"へへ、照れるぜ！ありがとな！", bye:"おやすみ！明日もがんばろうぜ！", name:"俺は男の子だぜ！よろしくな！", def:["おう、それでどうなったんだ？","へえ、すげえな！","もっと聞かせてくれよ！"] },
+  ojisan: { greet:"フフフ、おはよう貴様。今日も勉強で世界を征服するぞ。", tired:"フフフ、疲れたか。少し休むのも作戦のうちだ。", study:"フフフ、計画通りだ。よく勉強したな、貴様。", hungry:"貴様、腹が減ったぞ。クエストをクリアして飯を持ってこい！", praise:"フフフ、貴様もなかなか見る目があるな。", bye:"フフフ、おやすみ貴様。夢の中で作戦を練るのだ。", name:"ワシは悪役おじさんだ。世界征服が目標だ、フフフ。", def:["フフフ、なるほどな、貴様。","ほう、それでどうするつもりだ？","フフフ、面白い話だ。続けろ。"] },
+  angel: { greet:"おはようございます。今日も光とともにまいりましょう。", tired:"お疲れさまですわ。ゆっくりお休みください。", study:"学びの光をありがとうございます。素晴らしいですわ。", hungry:"まあ、私も少しお腹が空きましたわ。", praise:"ふふ、ありがとうございます。うれしいですわ。", bye:"おやすみなさい。よい夢を、ですわ。", name:"私は天使ですわ。よろしくお願いします。", def:["まあ、それでどうなさいましたの？","ふふ、素敵なお話ですわ。","もっとお聞かせくださいませ。"] }
+};
+let chatTurn = 0;
+function petReply(text) {
+  if (petState.fed < 1) return "コンコン…（たまごの中から音がする）";
+  const lines = CHAT_LINES[petState.species || "slime"];
+  if (/おはよう|こんにちは|こんばんは|やあ|hello/i.test(text)) return lines.greet;
+  if (/疲れ|つかれ|眠い|ねむい|しんどい/.test(text)) return lines.tired;
+  if (/勉強|クエスト|宿題|がんばった|頑張った|クリア/.test(text)) return lines.study;
+  if (/おなか|お腹|腹|ごはん|ご飯|食べ/.test(text)) return lines.hungry;
+  if (/かわいい|可愛い|すごい|えらい|好き|大好き/.test(text)) return lines.praise;
+  if (/おやすみ|バイバイ|さようなら|またね/.test(text)) return lines.bye;
+  if (/名前|だれ|誰|何者/.test(text)) return petState.name ? `「${petState.name}」だよ。${lines.name}` : lines.name;
+  chatTurn += 1;
+  return lines.def[chatTurn % lines.def.length];
+}
+function addChat(text, who) {
+  const log = $("chatLog");
+  const div = document.createElement("div");
+  div.className = `chatMsg ${who}`;
+  div.textContent = text;
+  log.appendChild(div);
+  while (log.children.length > 8) log.removeChild(log.firstChild);
+  log.scrollTop = log.scrollHeight;
+}
+function sendChat(raw) {
+  const text = String(raw || "").trim().slice(0, 60);
+  if (!text) return;
+  addChat(text, "me");
+  const reply = petReply(text);
+  setTimeout(() => { addChat(reply, "pet"); petMessage = reply; renderPet(); bouncePet(); }, 350);
+}
+$("chatSendButton").addEventListener("click", () => { sendChat($("chatInput").value); $("chatInput").value = ""; });
+$("chatInput").addEventListener("keydown", (event) => {
+  if (event.key !== "Enter") return;
+  sendChat($("chatInput").value); $("chatInput").value = "";
+});
+document.querySelectorAll("[data-chat]").forEach((b) => b.addEventListener("click", () => sendChat(b.dataset.chat)));
 
 renderPet();
 
