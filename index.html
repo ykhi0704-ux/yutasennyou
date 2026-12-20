@@ -101,9 +101,9 @@
     .chatRow button { border:3px solid var(--border); border-radius:16px; padding:12px 16px; font:inherit; font-weight:900; cursor:pointer; background:#20b486; color:#fff; box-shadow:0 4px 0 var(--border); }
     @media (max-width:620px) { .summary{grid-template-columns:1fr 1fr} .bar{width:11px} th,td{padding:8px 4px;font-size:14px} }
     @media (max-width:620px) { .card{padding:20px;border-radius:24px} .apps{grid-template-columns:1fr} .hero{align-items:flex-start} .boss{width:104px;height:104px} }
-  .petFloat{position:fixed;top:12px;right:12px;z-index:999;width:92px;padding:6px;border:4px solid var(--border);border-radius:20px;background:#fffaf0;box-shadow:4px 4px 0 var(--border);cursor:pointer;font:inherit;text-align:center}
-.petFloat .petSvg,.petFloat img{width:64px;height:64px;object-fit:cover}
-.petFloatLabel{font-size:11px;font-weight:900;line-height:1.2}
+  .petFloat{position:fixed;top:8px;right:8px;z-index:999;width:46px;padding:3px;border:2px solid var(--border);border-radius:12px;background:#fffaf0;box-shadow:2px 2px 0 var(--border);cursor:pointer;font:inherit;text-align:center;overflow:hidden}
+.petFloat .petSvg,.petFloat img{width:32px!important;height:32px!important;object-fit:contain;display:block;margin:auto}
+.petFloatLabel{font-size:7px;font-weight:900;line-height:1.15;white-space:nowrap;overflow:hidden}
 .analysis{margin-top:22px}.topicRow{display:grid;grid-template-columns:1fr auto;gap:6px 12px;align-items:center;padding:10px 0;border-bottom:2px dashed rgba(23,32,51,.2)}
 .topicBar{grid-column:1/-1;height:16px;border:3px solid var(--border);border-radius:999px;background:#fff;overflow:hidden}.topicFill{height:100%}
 .tag{font-size:12px;font-weight:900;border:2px solid var(--border);border-radius:999px;padding:2px 8px;background:#fff}
