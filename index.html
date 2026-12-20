@@ -244,7 +244,7 @@
         <span class="badge">パズル</span>
         <div id="sudokuStatus" class="status"></div>
         <p style="margin:16px 0 0"><span class="go">数独を始める</span></p>
-      </a>
+      </a><a class="app" href="otsuri-daily.html"><span class="boss" style="background:#ffe082">¥</span><span><b>おつり検定クエスト</b><small>毎日10問・おつり計算</small><small class="today" data-app="otsuri"></small></span></a>
     </div>
 
     <section class="grades" aria-label="成績">
@@ -344,7 +344,7 @@ const englishHistory = loadHistory("englishDailyHistory", "englishDailyLastResul
 const grammarHistory = loadHistory("grammarDailyHistory", "grammarDailyLastResult");
 const spanishHistory = loadHistory("spanishDailyHistory", "spanishDailyLastResult");
 const japaneseHistory = loadHistory("japaneseDailyHistory", "japaneseDailyLastResult");
-const sudokuHistory = loadHistory("sudokuDailyHistory", "sudokuDailyLastResult");
+const sudokuHistory = loadHistory("sudokuDailyHistory","otsuriDailyHistory", "sudokuDailyLastResult");
 
 function dateKeyOffset(daysAgo) {
   const base = new Date(dateKey + "T12:00:00+09:00");
