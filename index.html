@@ -52,7 +52,7 @@
     .bar { width:16px; border:3px solid var(--border); border-radius:8px 8px 0 0; min-height:4px; }
     .bar.math { background:#ff7fab; }
     .bar.english { background:#4dabf7; }
-     .bar.japanese{background:#ff922b}.bar.spanish { background:#9775fa; }
+     .bar.japanese{background:#ff922b}.bar.sudoku{background:#4dabf7}.bar.spanish { background:#9775fa; }
     .bar.grammar { background:#20b486; }
     .bar.none { background:#e9e4d8; }
     .dayLabel { font-weight:900; font-size:11px; white-space:nowrap; }
@@ -245,13 +245,13 @@
         <div class="summaryBox"><div class="summaryLabel">英単語 平均正解率</div><div id="englishAverage" class="summaryValue">-</div></div>
         <div class="summaryBox"><div class="summaryLabel">英文法 平均正解率</div><div id="grammarAverage" class="summaryValue">-</div></div>
         <div class="summaryBox"><div class="summaryLabel">スペイン語 平均正解率</div><div id="spanishAverage" class="summaryValue">-</div></div>
-        <div class="summaryBox"><div class="summaryLabel">国語 平均正解率</div><div id="japaneseAverage" class="summaryValue">-</div></div>
+        <div class="summaryBox"><div class="summaryLabel">国語 平均正解率</div><div id="japaneseAverage" class="summaryValue">-</div></div><div class="summaryBox"><div class="summaryLabel">数独 平均正解率</div><div id="sudokuAverage" class="summaryValue">-</div></div>
         <div class="summaryBox"><div class="summaryLabel">連続クリア日数</div><div id="streak" class="summaryValue">-</div></div>
       </div>
       <div id="chart" class="chart"></div>
       <div class="legend"><span class="lMath">数学</span><span class="lEnglish">英単語</span><span class="lGrammar">英文法</span><span class="lSpanish">スペイン語</span><span class="lJapanese">国語</span></div>
       <table>
-        <thead><tr><th>日付</th><th>数学</th><th>英単語</th><th>英文法</th><th>スペイン語</th><th>国語</th></tr></thead>
+        <thead><tr><th>日付</th><th>数学</th><th>英単語</th><th>英文法</th><th>スペイン語</th><th>国語</th><th>数独</th></tr></thead>
         <tbody id="gradeRows"></tbody>
       </table>
       <p id="noGrades" class="muted small"></p>
@@ -294,6 +294,7 @@ $("englishBoss").innerHTML = bossSVG("#4dabf7", "ABC", true);
 $("grammarBoss").innerHTML = bossSVG("#20b486", "文法", true);
 $("spanishBoss").innerHTML = bossSVG("#9775fa", "¡Hola!", true);
 $("japaneseBoss").innerHTML = bossSVG("#ff922b", "国語", true);
+$("sudokuBoss").innerHTML = bossSVG("#4dabf7", "数独", true);
 
 const dateKey = new Intl.DateTimeFormat("en-CA", {
   timeZone: "Asia/Tokyo", year: "numeric", month: "2-digit", day: "2-digit"
@@ -315,6 +316,7 @@ showStatus("englishStatus", "englishDailyLastResult");
 showStatus("grammarStatus", "grammarDailyLastResult");
 showStatus("spanishStatus", "spanishDailyLastResult");
 showStatus("japaneseStatus", "japaneseDailyLastResult");
+showStatus("sudokuStatus", "sudokuDailyLastResult");
 function loadHistory(historyKey, lastKey) {
   let history = {};
   try { history = JSON.parse(localStorage.getItem(historyKey) || "{}") || {}; } catch (_) {}
@@ -332,6 +334,7 @@ const englishHistory = loadHistory("englishDailyHistory", "englishDailyLastResul
 const grammarHistory = loadHistory("grammarDailyHistory", "grammarDailyLastResult");
 const spanishHistory = loadHistory("spanishDailyHistory", "spanishDailyLastResult");
 const japaneseHistory = loadHistory("japaneseDailyHistory", "japaneseDailyLastResult");
+const sudokuHistory = loadHistory("sudokuDailyHistory", "sudokuDailyLastResult");
 
 function dateKeyOffset(daysAgo) {
   const base = new Date(dateKey + "T12:00:00+09:00");
@@ -362,11 +365,12 @@ $("englishAverage").textContent = averageText(englishHistory);
 $("grammarAverage").textContent = averageText(grammarHistory);
 $("spanishAverage").textContent = averageText(spanishHistory);
 $("japaneseAverage").textContent = averageText(japaneseHistory);
+$("sudokuAverage").textContent = averageText(sudokuHistory);
 
 let streakDays = 0;
 for (let i = 0; ; i++) {
   const d = dateKeyOffset(i);
-  if (mathHistory[d] || englishHistory[d] || grammarHistory[d] || spanishHistory[d] || japaneseHistory[d]) streakDays++;
+  if (mathHistory[d] || englishHistory[d] || grammarHistory[d] || spanishHistory[d] || japaneseHistory[d] || sudokuHistory[d]) streakDays++;
   else if (i === 0) continue;
   else break;
   if (i > 365) break;
@@ -379,7 +383,7 @@ last7.forEach((d) => {
   col.className = "dayCol";
   const bars = document.createElement("div");
   bars.className = "bars";
-  [["math", mathHistory[d]], ["english", englishHistory[d]], ["grammar", grammarHistory[d]], ["spanish", spanishHistory[d]], ["japanese", japaneseHistory[d]]].forEach(([cls, entry]) => {
+  [["math", mathHistory[d]], ["english", englishHistory[d]], ["grammar", grammarHistory[d]], ["spanish", spanishHistory[d]], ["japanese", japaneseHistory[d]], ["sudoku", sudokuHistory[d]]].forEach(([cls, entry]) => {
     const bar = document.createElement("div");
     const rate = rateOf(entry);
     bar.className = `bar ${rate === null ? "none" : cls}`;
@@ -398,7 +402,7 @@ last7.forEach((d) => {
 const rows = $("gradeRows");
 [...last7].reverse().forEach((d) => {
   const tr = document.createElement("tr");
-  [d.slice(5).replace("-", "/"), cellText(mathHistory[d]), cellText(englishHistory[d]), cellText(grammarHistory[d]), cellText(spanishHistory[d]), cellText(japaneseHistory[d])].forEach((text) => {
+  [d.slice(5).replace("-", "/"), cellText(mathHistory[d]), cellText(englishHistory[d]), cellText(grammarHistory[d]), cellText(spanishHistory[d]), cellText(japaneseHistory[d]), cellText(sudokuHistory[d])].forEach((text) => {
     const td = document.createElement("td");
     td.textContent = text;
     tr.appendChild(td);
@@ -406,7 +410,7 @@ const rows = $("gradeRows");
   rows.appendChild(tr);
 });
 
-if (!last7.some((d) => mathHistory[d] || englishHistory[d] || grammarHistory[d] || spanishHistory[d] || japaneseHistory[d])) {
+if (!last7.some((d) => mathHistory[d] || englishHistory[d] || grammarHistory[d] || spanishHistory[d] || japaneseHistory[d] || sudokuHistory[d])) {
   $("noGrades").textContent = "まだ記録がありません。クエストを1回クリアすると、ここに成績が出ます。";
 }
 
@@ -494,7 +498,7 @@ function savePet() {
   try { localStorage.setItem("questPet", JSON.stringify(petState)); } catch (_) {}
 }
 
-const allEntries = [...Object.entries(mathHistory), ...Object.entries(englishHistory), ...Object.entries(grammarHistory), ...Object.entries(spanishHistory), ...Object.entries(japaneseHistory)];
+const allEntries = [...Object.entries(mathHistory), ...Object.entries(englishHistory), ...Object.entries(grammarHistory), ...Object.entries(spanishHistory), ...Object.entries(japaneseHistory), ...Object.entries(sudokuHistory)];
 const totalXP = allEntries.reduce((sum, [, e]) => sum + (e.score || 0), 0);
 // 今日（2026-12-20）だけ、孵化できる分のごはんをはじめから付与
 if (dateKey === "2026-12-20" && !petState.hatchBonus) {
