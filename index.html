@@ -672,7 +672,7 @@ function renderPet() {
 
   $("petImage").innerHTML = petSVG(stage, hatched);
   $("petFloatImage").innerHTML = petSVG(stage, hatched);
-  $("petFloatLabel").textContent = hatched ? `${petState.name || SPECIES[petState.species || "slime"].label}・第${stage.num}段階` : "たまご";
+  $("petFloatLabel").textContent = hatched ? `${petState.name || SPECIES[petState.species || "slime"].label}${["①","②","③"][stage.num-1]||""}` : "たまご";
   $("petStageBadge").textContent = hatched ? `${SPECIES[petState.species || "slime"].label}（第${stage.num}段階・${stage.label}）` : (petState.eggColor === "gold" ? "ゴールドのたまご（1%！）" : "白いたまご");
   $("petFoodBadge").textContent = isUnlimited() ? "ごはん × ∞" : `ごはん × ${availableFood}`;
   $("petNameLabel").textContent = petState.name || (hatched ? "名前はまだないよ" : (petState.eggColor === "gold" ? "ゴールドのたまご" : "たまご"));
