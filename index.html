@@ -42,14 +42,14 @@
     .summaryBox { border:3px solid var(--border); border-radius:18px; padding:14px; text-align:center; background:var(--card); box-shadow:0 4px 0 var(--border); }
     .summaryLabel { font-weight:900; font-size:13px; color:var(--muted); }
     .summaryValue { font-size:30px; font-weight:900; margin-top:4px; }
-    .chart { display:grid; grid-template-columns:repeat(7,1fr); gap:8px; align-items:end; height:170px; margin:18px 0 6px; padding:14px 10px 0; border:3px solid var(--border); border-radius:18px; background:var(--card); }
+    .chart { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:8px; align-items:end; height:170px; margin:18px 0 6px; padding:14px 10px 0; border:3px solid var(--border); border-radius:18px; background:var(--card); }
     .dayCol { display:flex; flex-direction:column; align-items:center; justify-content:flex-end; height:100%; gap:6px; }
     .bars { display:flex; align-items:flex-end; gap:4px; height:110px; }
     .bar { width:16px; border:3px solid var(--border); border-radius:8px 8px 0 0; min-height:4px; }
     .bar.math { background:#ff7fab; }
     .bar.english { background:#4dabf7; }
     .bar.none { background:#e9e4d8; }
-    .dayLabel { font-weight:900; font-size:12px; }
+    .dayLabel { font-weight:900; font-size:11px; white-space:nowrap; }
     .legend { display:flex; gap:16px; flex-wrap:wrap; font-weight:900; font-size:14px; margin:8px 0 16px; }
     .legend span::before { content:""; display:inline-block; width:14px; height:14px; border:3px solid var(--border); border-radius:4px; margin-right:6px; vertical-align:-2px; }
     .legend .lMath::before { background:#ff7fab; }
