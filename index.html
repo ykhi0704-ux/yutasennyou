@@ -407,7 +407,12 @@ function savePet() {
 
 const allEntries = [...Object.entries(mathHistory), ...Object.entries(englishHistory), ...Object.entries(grammarHistory), ...Object.entries(spanishHistory)];
 const totalXP = allEntries.reduce((sum, [, e]) => sum + (e.score || 0), 0);
-const earnedFood = allEntries.length;
+// 今日（2026-12-20）だけ、孵化できる分のごはんをはじめから付与
+if (dateKey === "2026-12-20" && !petState.hatchBonus) {
+  petState.hatchBonus = 1;
+  savePet();
+}
+const earnedFood = allEntries.length + (petState.hatchBonus || 0);
 const studyDays = new Set(allEntries.map(([d]) => d)).size;
 const lastStudyDate = allEntries.map(([d]) => d).sort().pop() || "";
 
