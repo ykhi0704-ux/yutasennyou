@@ -71,4 +71,8 @@ bar.style.cssText="position:absolute;left:12px;top:52px;z-index:20;background:rg
 town.appendChild(bar);
 })();
 </script>
+
+<script>
+(function(){const b=document.createElement("button");b.textContent="🔍 島全体を見る";b.style.cssText="position:fixed;right:12px;bottom:64px;z-index:99;padding:10px 14px;border:3px solid #263238;border-radius:99px;background:#fff8e1;font-weight:800;box-shadow:0 4px 0 #263238";let whole=false;b.onclick=()=>{const t=document.getElementById("town");whole=!whole;if(whole){t.style.setProperty("width","100vw","important");t.style.setProperty("height","100vh","important");t.style.setProperty("min-width","0","important");t.style.setProperty("min-height","0","important");b.textContent="🔎 アップで見る";window.scrollTo(0,0)}else{t.style.setProperty("width","200vw","important");t.style.setProperty("height","200vh","important");t.style.setProperty("min-width","1200px","important");t.style.setProperty("min-height","1600px","important");b.textContent="🔍 島全体を見る"}};document.body.appendChild(b)})();
+</script>
 </body></html>
