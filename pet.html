@@ -502,6 +502,7 @@ const SPECIES = {
   girl: { label: "女の子", hatch: "わあ、生まれたよっ☆ よろしくねっ☆", feed: "わーい、おいしいよっ☆ ありがとう！", hungry: "おなかすいちゃったよ…ごはんほしいなっ☆", study: "今日も勉強してくれてありがとうだよっ☆", idle: "今日のクエスト、まだかな？一緒にがんばろうよっ☆", pet: ["えへへ、なでなでうれしいよっ☆", "もっとなでてほしいなっ☆"] },
   boy: { label: "男の子", hatch: "よっしゃ、生まれたぜ！よろしくな！", feed: "うまい！ありがとうだぜ！", hungry: "腹減ったぜ…クエストクリアして飯くれよ！", study: "今日も勉強したな！その調子だぜ！", idle: "今日のクエストはまだか？一緒にやろうぜ！", pet: ["へへ、なでるなよ…うれしいけどな！", "おう、なでなでサンキューだぜ！"] },
   ojisan: { label: "おじさん", hatch: "フフフ…ついに目覚めたぞ。世界征服の始まりだ！", feed: "フフフ、うまい…力がみなぎってくるぞ！", hungry: "貴様、腹が減ったぞ。さっさとクエストをクリアして飯を持ってこい！", study: "フフフ、計画通りだ。今日も勉強とは感心だな。", idle: "貴様、今日のクエストはどうした？サボると痛い目を見るぞ…フフフ。", pet: ["や、やめろ貴様…！くすぐったいではないか！", "フフフ、なでるとは生意気な…まあ、悪くない。"] },
+  gundam: { label: "ガンダム", hatch: "システム起動。出撃準備完了だ！", feed: "エネルギー補給完了。出力が上がったぞ！", hungry: "エネルギー残量低下…補給を頼む。", study: "作戦通りだ。今日の訓練も完了だな。", idle: "次のミッション（クエスト）はまだか？", pet: ["装甲をなでるな…まあ、悪くない。", "整備ありがとう。調子がいいぞ。"] },
   angel: { label: "天使", hatch: "光あれ。生まれましたわ。よろしくお願いします。", feed: "まあ、おいしいですわ。感謝いたします。", hungry: "お腹が空きましたわ…ごはんをいただけますか。", study: "今日も学びの光をありがとうございます。", idle: "今日のクエストも、光とともにまいりましょう。", pet: ["ふふ、やさしい手ですわ。", "なでていただいて、幸せですわ。"] }
 };
 if (petState.fed >= 1 && !petState.species) {
@@ -625,6 +626,21 @@ function petSVG(stage, hatched) {
       <circle cx="60" cy="90" r="15" fill="none" stroke="#172033" stroke-width="4"/><circle cx="100" cy="90" r="15" fill="none" stroke="#172033" stroke-width="4"/>
       <path d="M56 112 Q80 100 104 112 Q92 126 80 118 Q68 126 56 112Z" fill="#868e96" stroke="#172033" stroke-width="5" stroke-linejoin="round"/>
       <path d="M70 128 Q80 122 92 128" fill="none" stroke="#172033" stroke-width="5" stroke-linecap="round"/>`,
+    gundam: `<ellipse cx="80" cy="206" rx="50" ry="9" fill="rgba(23,32,51,.2)"/>
+      <path d="M52 34 L30 8 L62 22 M108 34 L130 8 L98 22" fill="none" stroke="#ffd43b" stroke-width="8" stroke-linecap="round"/>
+      <rect x="44" y="30" width="72" height="58" rx="16" fill="#f1f3f5" stroke="#172033" stroke-width="6"/>
+      <rect x="44" y="30" width="72" height="20" rx="10" fill="#364fc7" stroke="#172033" stroke-width="5"/>
+      <rect x="72" y="44" width="16" height="10" fill="#e03131" stroke="#172033" stroke-width="3"/>
+      <path d="M54 66 L72 62 L72 72 L56 74Z M106 66 L88 62 L88 72 L104 74Z" fill="#ffe066" stroke="#172033" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M68 82 L92 82 L88 90 L72 90Z" fill="#e03131" stroke="#172033" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M40 104 L18 146 M120 104 L142 146" stroke="#f1f3f5" stroke-width="20" stroke-linecap="round"/>
+      <path d="M40 104 L18 146 M120 104 L142 146" stroke="#172033" stroke-width="22" stroke-linecap="round" opacity="0"/>
+      <circle cx="18" cy="150" r="11" fill="#364fc7" stroke="#172033" stroke-width="5"/><circle cx="142" cy="150" r="11" fill="#364fc7" stroke="#172033" stroke-width="5"/>
+      <path d="M48 94 L112 94 L104 140 L56 140Z" fill="#364fc7" stroke="#172033" stroke-width="6" stroke-linejoin="round"/>
+      <rect x="66" y="104" width="28" height="18" fill="#ffe066" stroke="#172033" stroke-width="4"/>
+      <rect x="54" y="140" width="52" height="16" fill="#e03131" stroke="#172033" stroke-width="5"/>
+      <path d="M62 156 L58 192 M98 156 L102 192" stroke="#f1f3f5" stroke-width="20" stroke-linecap="round"/>
+      <path d="M42 198 L76 198 L72 186 L48 186Z M84 198 L118 198 L112 186 L88 186Z" fill="#364fc7" stroke="#172033" stroke-width="5" stroke-linejoin="round"/>`,
     angel: `<ellipse cx="80" cy="144" rx="46" ry="9" fill="rgba(23,32,51,.14)"/>
       <ellipse cx="28" cy="88" rx="20" ry="34" fill="white" stroke="#172033" stroke-width="5" transform="rotate(24 28 88)"/>
       <ellipse cx="132" cy="88" rx="20" ry="34" fill="white" stroke="#172033" stroke-width="5" transform="rotate(-24 132 88)"/>
@@ -779,7 +795,7 @@ function speakPet(text) {
     const clean = String(text).replace(/[☆♪♛♥✦]/g, "");
     const u = new SpeechSynthesisUtterance(clean);
     u.lang = "ja-JP";
-    const voice = { chick:[1.8,1.15], slime:[1.4,1.0], girl:[1.5,1.05], boy:[1.1,1.05], ojisan:[0.5,0.9], angel:[1.3,0.9] }[petState.species || "slime"] || [1.2,1.0];
+    const voice = { chick:[1.8,1.15], slime:[1.4,1.0], girl:[1.5,1.05], boy:[1.1,1.05], ojisan:[0.5,0.9], angel:[1.3,0.9], gundam:[0.7,0.95] }[petState.species || "slime"] || [1.2,1.0];
     u.pitch = petState.fed < 1 ? 1.6 : voice[0];
     u.rate = voice[1];
     speechSynthesis.cancel();
@@ -802,6 +818,7 @@ const CHAT_LINES = {
   girl: { greet:"おはようだよっ☆ 今日もいい日にしようねっ☆", tired:"おつかれさまっ☆ 無理しないでねっ☆", study:"勉強したんだね、えらいよっ☆", hungry:"わたしもおなかすいちゃったよっ☆", praise:"えへへ、ありがとうだよっ☆ うれしいなっ☆", bye:"おやすみだよっ☆ いい夢見てねっ☆", name:"わたしは女の子だよっ☆ よろしくねっ☆", def:["うんうん、それでどうなったのっ☆","へえ〜、すごいねっ☆","もっと聞かせてほしいなっ☆"] },
   boy: { greet:"おはよう！今日も全力でいこうぜ！", tired:"おつかれさん！少し休んで、またがんばろうぜ！", study:"勉強したのか、やるな！その調子だぜ！", hungry:"俺も腹減ったぜ！飯にしようぜ！", praise:"へへ、照れるぜ！ありがとな！", bye:"おやすみ！明日もがんばろうぜ！", name:"俺は男の子だぜ！よろしくな！", def:["おう、それでどうなったんだ？","へえ、すげえな！","もっと聞かせてくれよ！"] },
   ojisan: { greet:"フフフ、おはよう貴様。今日も勉強で世界を征服するぞ。", tired:"フフフ、疲れたか。少し休むのも作戦のうちだ。", study:"フフフ、計画通りだ。よく勉強したな、貴様。", hungry:"貴様、腹が減ったぞ。クエストをクリアして飯を持ってこい！", praise:"フフフ、貴様もなかなか見る目があるな。", bye:"フフフ、おやすみ貴様。夢の中で作戦を練るのだ。", name:"ワシは悪役おじさんだ。世界征服が目標だ、フフフ。", def:["フフフ、なるほどな、貴様。","ほう、それでどうするつもりだ？","フフフ、面白い話だ。続けろ。"] },
+  gundam: { greet:"おはよう。システム正常、出撃できるぞ。", tired:"休息も作戦のうちだ。無理するな。", study:"訓練完了だな。よくやった。", hungry:"エネルギー補給が必要だ。", praise:"ふん、当然だ。…ありがとう。", bye:"おやすみ。警戒モードに移行する。", name:"俺はガンダム。勉強クエストの守護者だ。", def:["了解。","作戦を続けよう。","敵（問題）の弱点を見抜け。"] },
   angel: { greet:"おはようございます。今日も光とともにまいりましょう。", tired:"お疲れさまですわ。ゆっくりお休みください。", study:"学びの光をありがとうございます。素晴らしいですわ。", hungry:"まあ、私も少しお腹が空きましたわ。", praise:"ふふ、ありがとうございます。うれしいですわ。", bye:"おやすみなさい。よい夢を、ですわ。", name:"私は天使ですわ。よろしくお願いします。", def:["まあ、それでどうなさいましたの？","ふふ、素敵なお話ですわ。","もっとお聞かせくださいませ。"] }
 };
 let chatTurn = 0;
@@ -848,10 +865,10 @@ renderPet();
 <script>
 // たまごっちのまち：育てた子たちがうろうろする
 (function(){
-  const EMOJI={chick:"🐤",slime:"🟢",girl:"👧",boy:"👦",ojisan:"🧔",angel:"👼"};
-  const BODY={chick:"🐥",slime:"👕",girl:"👗",boy:"👕👖",ojisan:"🧥",angel:"👘"};
-  const LABEL={chick:"ひよこ",slime:"スライム",girl:"女の子",boy:"男の子",ojisan:"おじさん",angel:"天使"};
-  const LINES={chick:"ぴよぴよ！まちは楽しいぴよ！",slime:"ぷるん♪おさんぽだよ♪",girl:"まちをおさんぽだよっ☆",boy:"まちを探検するぜ！",ojisan:"フフフ…このまちはワシのものだ！",angel:"まちに光あれ、ですわ。"};
+  const EMOJI={chick:"🐤",slime:"🟢",girl:"👧",boy:"👦",ojisan:"🧔",angel:"👼",gundam:"🤖"};
+  const BODY={chick:"🐥",slime:"👕",girl:"👗",boy:"👕👖",ojisan:"🧥",angel:"👘",gundam:"🦾"};
+  const LABEL={chick:"ひよこ",slime:"スライム",girl:"女の子",boy:"男の子",ojisan:"おじさん",angel:"天使",gundam:"ガンダム"};
+  const LINES={chick:"ぴよぴよ！まちは楽しいぴよ！",slime:"ぷるん♪おさんぽだよ♪",girl:"まちをおさんぽだよっ☆",boy:"まちを探検するぜ！",ojisan:"フフフ…このまちはワシのものだ！",angel:"まちに光あれ、ですわ。",gundam:"島の平和は俺が守る！"};
   let col=[]; try{col=JSON.parse(localStorage.getItem("questPetCollection")||"[]")||[]}catch(_){}
   let pet={}; try{pet=JSON.parse(localStorage.getItem("questPet")||"{}")}catch(_){}
   if(pet.fed>=1&&pet.species&&!col.some(c=>c.species===pet.species)) col.push({species:pet.species,name:pet.name||""});
