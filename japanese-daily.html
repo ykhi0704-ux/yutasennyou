@@ -1,0 +1,428 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>毎日国語クエスト</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M18 72 Q14 34 50 16 Q86 34 82 72 Q72 64 62 74 Q50 64 38 74 Q28 64 18 72Z' fill='%23ff7fab' stroke='%23172033' stroke-width='6'/%3E%3Ccircle cx='38' cy='48' r='8' fill='white'/%3E%3Ccircle cx='62' cy='48' r='8' fill='white'/%3E%3Ccircle cx='39' cy='50' r='4' fill='%23172033'/%3E%3Ccircle cx='63' cy='50' r='4' fill='%23172033'/%3E%3C/svg%3E">
+  <style>
+    :root { color-scheme: light; --bg:#ffd83d; --card:#fffaf0; --text:#172033; --muted:#6b6480; --accent:#ff5d8f; --accent2:#20b486; --border:#172033; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family:"Hiragino Maru Gothic ProN","Yu Gothic UI","Noto Sans JP",system-ui,sans-serif; background:radial-gradient(circle at 18px 18px, rgba(255,255,255,.45) 0 5px, transparent 6px) 0 0/46px 46px, var(--bg); color:var(--text); }
+    main { width:min(780px, calc(100% - 28px)); margin:26px auto 48px; }
+    .card { background:var(--card); border:4px solid var(--border); border-radius:28px; padding:26px; box-shadow:0 10px 0 var(--border); }
+    h1 { margin:0 0 8px; font-size:clamp(32px,7vw,52px); line-height:1.15; letter-spacing:.02em; font-weight:900; }
+    h2 { margin:0 0 14px; font-size:28px; font-weight:900; }
+    p { line-height:1.75; }
+    .muted { color:var(--muted); }
+    .badge { display:inline-block; padding:6px 12px; border:3px solid var(--border); border-radius:999px; background:#fff; color:var(--text); font-weight:900; font-size:13px; box-shadow:0 3px 0 var(--border); }
+    .badge.green { background:#b8f3dc; }
+    .badge.pink { background:#ffd0df; }
+    .row { display:flex; gap:12px; flex-wrap:wrap; align-items:center; }
+    .spacer { flex:1; }
+    button { border:3px solid var(--border); border-radius:18px; padding:14px 20px; font:inherit; font-weight:900; cursor:pointer; background:var(--accent); color:white; box-shadow:0 6px 0 var(--border); transition:transform .08s ease, box-shadow .08s ease; }
+    button:active { transform:translateY(4px); box-shadow:0 2px 0 var(--border); }
+    button.secondary { background:#fff; color:var(--text); }
+    button:disabled { cursor:default; }
+    .progressWrap { height:22px; background:#fff; border:3px solid var(--border); border-radius:999px; overflow:hidden; margin:18px 0 24px; box-shadow:0 3px 0 var(--border); }
+    .progress { height:100%; width:0; background:repeating-linear-gradient(45deg,#20b486 0 14px,#35d0a5 14px 28px); transition:width .25s ease; }
+    .question { font-size:clamp(28px,6.5vw,44px); font-weight:900; line-height:1.3; margin:18px 0 6px; overflow-wrap:anywhere; }
+    .questionSub { font-weight:800; color:var(--muted); margin:0 0 18px; }
+    input { width:100%; font:inherit; font-size:26px; font-weight:900; padding:16px; border:3px solid var(--border); border-radius:18px; outline:none; background:white; color:var(--text); box-shadow:inset 0 3px 0 rgba(23,32,51,.08); }
+    input:focus { border-color:#2563eb; }
+    label { display:block; font-weight:900; margin:18px 0 8px; }
+    .choices { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:10px; }
+    .choice { background:#fff; color:var(--text); text-align:left; font-size:20px; padding:18px; min-height:74px; }
+    .choice.correct { background:#b8f3dc; }
+    .choice.wrong { background:#ffc9c9; }
+    .choice.dim { opacity:.55; }
+    .feedback { border:3px solid var(--border); border-radius:18px; padding:16px; margin-top:18px; line-height:1.7; display:none; font-weight:800; box-shadow:0 5px 0 var(--border); font-size:20px; }
+    .feedback.ok { display:block; background:#d9fbe9; }
+    .feedback.ng { display:block; background:#ffe1e0; }
+    .score { font-size:56px; font-weight:900; margin:10px 0; }
+    .hidden { display:none !important; }
+    .small { font-size:14px; }
+    .hero { display:flex; gap:18px; align-items:center; }
+    .heroText { flex:1; min-width:0; }
+    .boss { width:150px; height:150px; flex:0 0 auto; filter:drop-shadow(0 8px 0 rgba(23,32,51,.18)); animation:floaty 2.4s ease-in-out infinite; }
+    .boss.smallBoss { width:96px; height:96px; }
+    @keyframes floaty { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)} }
+    .mission { margin:20px 0; padding:16px 18px; background:#fff; border:3px solid var(--border); border-radius:22px; box-shadow:0 6px 0 var(--border); }
+    .missionTitle { font-size:22px; font-weight:900; }
+    .stars { color:#f5b301; font-size:24px; letter-spacing:3px; text-shadow:1px 1px 0 var(--border); }
+    .bossRow { display:flex; gap:16px; align-items:center; margin:8px 0 4px; }
+    .bossName { font-size:20px; font-weight:900; }
+    .levelBar { height:18px; background:#fff; border:3px solid var(--border); border-radius:999px; overflow:hidden; flex:1; min-width:120px; }
+    .levelFill { height:100%; width:18%; background:#ffdf6b; }
+    .review { margin:18px 0; padding:16px 18px; background:#fff; border:3px solid var(--border); border-radius:22px; box-shadow:0 6px 0 var(--border); }
+    .review ul { margin:8px 0 0; padding-left:22px; line-height:1.9; font-weight:800; font-size:18px; }
+    @media (max-width:560px) { .card{padding:20px;border-radius:24px} .choices{grid-template-columns:1fr} .hero{align-items:flex-start} .boss{width:104px;height:104px} .boss.smallBoss{width:78px;height:78px} }
+  </style>
+</head>
+<body>
+<main>
+  <section id="startScreen" class="card">
+    <div class="hero">
+      <div id="heroBoss" aria-hidden="true"></div>
+      <div class="heroText">
+        <span class="badge pink">中2国語クエスト</span>
+        <h1>毎日国語クエスト</h1>
+        <p id="todayLabel" class="muted"></p>
+      </div>
+    </div>
+    <div class="row" style="margin-top:16px">
+      <span class="badge">Lv.1 見習い</span>
+      <div class="levelBar" aria-hidden="true"><div class="levelFill"></div></div>
+      <span class="badge green">毎日チャレンジ</span>
+    </div>
+    <div class="mission">
+      <div class="missionTitle">今日のミッション　10問クリアしよう</div>
+      <div class="stars" aria-hidden="true">★★★</div>
+      <p class="muted" style="margin:6px 0 0">日付が変わると、出る問題も変わります。前半5問は4択、後半5問は記述です。</p>
+    </div>
+    <button id="startButton" type="button">今日の問題を始める</button>
+    <p id="lastResult" class="muted small"></p>
+    <p class="small"><a href="index.html">← トップ画面へ戻る</a></p>
+  </section>
+
+  <section id="quizScreen" class="card hidden" aria-live="polite">
+    <div class="row">
+      <span id="categoryBadge" class="badge"></span>
+      <span id="typeBadge" class="badge green"></span>
+      <span class="spacer"></span>
+      <strong id="counter"></strong>
+    </div>
+    <div class="progressWrap"><div id="progress" class="progress"></div></div>
+    <div class="bossRow">
+      <div id="quizBoss" aria-hidden="true"></div>
+      <div>
+        <div id="bossName" class="bossName"></div>
+        <div class="stars" aria-hidden="true">★★★</div>
+        <div class="muted small">ボスをたおすには、正しい文法を選ぼう。</div>
+      </div>
+    </div>
+    <div id="questionText" class="question"></div>
+    <p id="questionSub" class="questionSub"></p>
+    <div class="row">
+      <button id="speakButton" type="button" class="secondary">発音を聞く</button>
+    </div>
+    <div id="choices" class="choices"></div>
+    <div id="typingArea" class="hidden">
+      <label for="answerInput">答えを入力</label>
+      <input id="answerInput" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="例：goes">
+      <div class="row" style="margin-top:16px">
+        <button id="checkButton" type="button">答え合わせ</button>
+      </div>
+    </div>
+    <div id="feedback" class="feedback"></div>
+    <div class="row" style="margin-top:16px">
+      <button id="nextButton" type="button" class="hidden">次の問題へ</button>
+    </div>
+  </section>
+
+  <section id="resultScreen" class="card hidden">
+    <div class="hero">
+      <div id="resultBoss" aria-hidden="true"></div>
+      <div class="heroText">
+        <span class="badge green">クエスト完了</span>
+        <h2>今日のチャレンジ結果</h2>
+        <div class="stars" aria-hidden="true">★★★</div>
+      </div>
+    </div>
+    <div id="scoreText" class="score"></div>
+    <p id="resultMessage"></p>
+    <div id="reviewBox" class="review hidden">
+      <strong>もう一度見直そう</strong>
+      <ul id="reviewList"></ul>
+    </div>
+    <div class="row">
+      <button id="retryButton" type="button" class="secondary">トップへ戻る</button>
+    </div>
+  </section>
+</main>
+
+<script>
+"use strict";
+
+// DATA_START
+const CHOICE = [["漢字の読み", "「相殺」の読み方は？", "そうさい", ["そうさい", "あいさつ", "そうさつ", "しょうさい"], "相殺＝そうさい", "互いに差し引いて帳消しにすること。"], ["漢字の読み", "「早急」の読み方は？", "さっきゅう", ["そうきゅう", "さっきゅう", "はやきゅう", "さきゅう"], "早急＝さっきゅう", "急ぐこと。さっきゅうと読む。"], ["漢字の読み", "「依存」の読み方は？", "いぞん", ["いそん", "いぞん", "えぞん", "いじゅん"], "依存＝いぞん", "頼って存在すること。"], ["漢字の読み", "「出納」の読み方は？", "すいとう", ["しゅつのう", "すいとう", "しゅっとう", "すいのう"], "出納＝すいとう", "金銭の出し入れ。"], ["漢字の読み", "「貼付」の読み方は？", "ちょうふ", ["てんぷ", "ちょうふ", "はりつけ", "てんふ"], "貼付＝ちょうふ", "貼り付けること。"], ["漢字の読み", "「漸く」の読み方は？", "ようやく", ["ぜんく", "ようやく", "しばらく", "やっとく"], "漸く＝ようやく", "やっと、しだいに。"], ["漢字の読み", "「汎用」の読み方は？", "はんよう", ["ぼんよう", "はんよう", "ひろよう", "ばんよう"], "汎用＝はんよう", "広く使えること。"], ["漢字の読み", "「語彙」の読み方は？", "ごい", ["ごい", "ごき", "かたりい", "ごしゅう"], "語彙＝ごい", "言葉の集まり。"], ["四字熟語", "意味が「一つのことに心を集中すること」の四字熟語は？", "一心不乱", ["一心不乱", "二束三文", "三日坊主", "四苦八苦"], "一心不乱", "心を一つに集中する。"], ["四字熟語", "「自業自得」の意味は？", "自分の行いの結果を自分で受けること", ["自分の行いの結果を自分で受けること", "自由に仕事をすること", "自分で得をすること", "自然に得られること"], "自業自得", "自分の行いの報いを受ける。"], ["四字熟語", "意味が「何度失敗してもくじけないこと」の四字熟語は？", "七転八起", ["七転八起", "一石二鳥", "弱肉強食", "因果応報"], "七転八起", "何度転んでも起き上がる。"], ["四字熟語", "「一石二鳥」の意味は？", "一つのことで二つの利益を得ること", ["一つのことで二つの利益を得ること", "石で鳥を追うこと", "二つの石を投げること", "鳥が二羽いること"], "一石二鳥", "一挙両得。"], ["慣用句", "「腹を割る」の意味は？", "本心を打ち明ける", ["本心を打ち明ける", "怒る", "お腹が痛い", "決心する"], "腹を割る", "本心を隠さず話す。"], ["慣用句", "「目を丸くする」の意味は？", "驚く", ["驚く", "眠い", "よく見る", "怒る"], "目を丸くする", "驚いて目を見開く。"], ["慣用句", "「頭が下がる」の意味は？", "感心して尊敬する", ["感心して尊敬する", "疲れる", "謝る", "眠くなる"], "頭が下がる", "感心・尊敬の気持ち。"], ["慣用句", "「水に流す」の意味は？", "過去のことを許して忘れる", ["過去のことを許して忘れる", "洗う", "捨てる", "泳ぐ"], "水に流す", "なかったことにする。"], ["品詞", "「美しい花」の「美しい」の品詞は？", "形容詞", ["形容詞", "動詞", "名詞", "副詞"], "美しい＝形容詞", "言い切りが「い」。"], ["品詞", "「静かな部屋」の「静かな」の品詞は？", "形容動詞", ["形容詞", "形容動詞", "副詞", "連体詞"], "静かな＝形容動詞", "言い切りが「だ」。"], ["品詞", "「走る」の品詞は？", "動詞", ["動詞", "名詞", "形容詞", "助詞"], "走る＝動詞", "動作を表す。"], ["品詞", "「とても速い」の「とても」の品詞は？", "副詞", ["副詞", "形容詞", "接続詞", "助動詞"], "とても＝副詞", "用言を修飾する。"], ["品詞", "「この本」の「この」の品詞は？", "連体詞", ["連体詞", "代名詞", "副詞", "形容詞"], "この＝連体詞", "体言を修飾する。"], ["品詞", "「しかし」の品詞は？", "接続詞", ["接続詞", "副詞", "助詞", "感動詞"], "しかし＝接続詞", "文と文をつなぐ。"], ["活用", "「書く」の未然形は？", "書か", ["書か", "書き", "書く", "書け"], "書く→書か", "五段活用。"], ["活用", "「食べる」の連用形は？", "食べ", ["食べ", "食べる", "食べれ", "食べよ"], "食べる→食べ", "下一段活用。"], ["活用", "「来る」の活用の種類は？", "カ行変格活用", ["五段活用", "上一段活用", "カ行変格活用", "サ行変格活用"], "来る＝カ変", "来るだけの活用。"], ["活用", "「する」の活用の種類は？", "サ行変格活用", ["五段活用", "下一段活用", "カ行変格活用", "サ行変格活用"], "する＝サ変", "するだけの活用。"], ["活用", "「見る」の活用の種類は？", "上一段活用", ["五段活用", "上一段活用", "下一段活用", "カ行変格活用"], "見る＝上一段", "み・み・みる・みる・みれ・みよ。"], ["助動詞", "「行かれる」の「れる」は何を表す？", "受け身・可能・自発・尊敬のいずれか", ["受け身・可能・自発・尊敬のいずれか", "過去", "打ち消し", "推量"], "れる", "文脈で意味が決まる。"], ["助動詞", "「行かない」の「ない」は？", "打ち消しの助動詞", ["打ち消しの助動詞", "過去の助動詞", "推量の助動詞", "希望の助動詞"], "ない＝打ち消し", "〜ない。"], ["助動詞", "「行った」の「た」は？", "過去・完了の助動詞", ["過去・完了の助動詞", "打ち消し", "受け身", "可能"], "た＝過去・完了", "〜た。"], ["敬語", "「行く」の尊敬語は？", "いらっしゃる", ["いらっしゃる", "参る", "伺う", "拝見する"], "行く→いらっしゃる", "相手の動作を高める。"], ["敬語", "「見る」の謙譲語は？", "拝見する", ["拝見する", "ご覧になる", "見られる", "お見えになる"], "見る→拝見する", "自分の動作をへりくだる。"], ["敬語", "「言う」の尊敬語は？", "おっしゃる", ["おっしゃる", "申す", "申し上げる", "拝聴する"], "言う→おっしゃる", "相手の動作。"], ["敬語", "「聞く」の謙譲語は？", "伺う", ["伺う", "お聞きになる", "聞かれる", "ご存じだ"], "聞く→伺う", "自分の動作。"], ["古典", "古文「いとをかし」の「いと」の意味は？", "とても", ["とても", "少し", "まったく", "いつも"], "いと＝とても", "程度がはなはだしい。"], ["古典", "古文「あはれなり」の意味に近いのは？", "しみじみと趣がある", ["しみじみと趣がある", "かわいそうだだけ", "うるさい", "速い"], "あはれ", "しみじみした感動。"], ["古典", "「春はあけぼの」の作者は？", "清少納言", ["清少納言", "紫式部", "松尾芭蕉", "鴨長明"], "枕草子", "清少納言の随筆。"], ["古典", "「源氏物語」の作者は？", "紫式部", ["清少納言", "紫式部", "紀貫之", "菅原道真"], "源氏物語", "紫式部の物語。"], ["古典", "俳句の季語「蛙」はどの季節？", "春", ["春", "夏", "秋", "冬"], "蛙＝春", "古池や蛙飛び込む水の音。"], ["漢文", "漢文の返り点「レ点」の読み方は？", "すぐ下の字から返って読む", ["すぐ下の字から返って読む", "二字以上返る", "読まない", "上から読む"], "レ点", "直下の字を先に読む。"], ["語句", "「類義語」の組み合わせは？", "開始―始まり", ["開始―始まり", "明るい―暗い", "上―下", "行く―来る"], "類義語", "意味が似ている語。"], ["語句", "「対義語」の組み合わせは？", "積極的―消極的", ["積極的―消極的", "美しい―きれい", "速い―早い", "開始―出発"], "対義語", "反対の意味。"], ["語句", "「同音異義語」の例は？", "橋―箸", ["橋―箸", "山―川", "大きい―小さい", "走る―歩く"], "同音異義語", "音が同じで意味が違う。"], ["文の成分", "「私は本を読む。」の述語は？", "読む", ["私は", "本を", "読む", "私"], "述語＝読む", "どうするを表す。"], ["文の成分", "「鳥が空を飛ぶ。」の主語は？", "鳥が", ["鳥が", "空を", "飛ぶ", "空"], "主語＝鳥が", "何がを表す。"], ["表現", "「まるで宝石のようだ」は何という表現？", "直喩", ["直喩", "隠喩", "擬人法", "倒置法"], "直喩", "「ようだ」を使うたとえ。"]];
+const TYPED = [["漢字の書き", "「ケイカクを立てる」のケイカクを漢字で書こう", "計画", [], "計画", "計＋画。"], ["漢字の書き", "「キョウリョクする」のキョウリョクを漢字で書こう", "協力", [], "協力", "協＋力。"], ["漢字の書き", "「カンキョウを守る」のカンキョウを漢字で書こう", "環境", [], "環境", "環＋境。"], ["漢字の書き", "「セイチョウする」のセイチョウを漢字で書こう", "成長", [], "成長", "成＋長。"], ["漢字の書き", "「ドリョクする」のドリョクを漢字で書こう", "努力", [], "努力", "努＋力。"], ["漢字の書き", "「カンサツする」のカンサツを漢字で書こう", "観察", [], "観察", "観＋察。"], ["漢字の書き", "「ヒョウゲンする」のヒョウゲンを漢字で書こう", "表現", [], "表現", "表＋現。"], ["漢字の書き", "「キョウソウする」のキョウソウを漢字で書こう", "競争", [], "競争", "競＋争。"], ["漢字の読み", "「曖昧」の読み方をひらがなで書こう", "あいまい", [], "曖昧", "はっきりしないこと。"], ["漢字の読み", "「矛盾」の読み方をひらがなで書こう", "むじゅん", [], "矛盾", "つじつまが合わないこと。"], ["漢字の読み", "「挨拶」の読み方をひらがなで書こう", "あいさつ", [], "挨拶", "あいさつ。"], ["漢字の読み", "「憂鬱」の読み方をひらがなで書こう", "ゆううつ", [], "憂鬱", "気分が晴れないこと。"], ["四字熟語", "「一心___乱」の空欄に入る漢字を書こう", "不", [], "一心不乱", "心を集中すること。"], ["四字熟語", "「七転___起」の空欄に入る漢字を書こう", "八", [], "七転八起", "何度失敗しても起き上がる。"], ["四字熟語", "「自業自___」の空欄に入る漢字を書こう", "得", [], "自業自得", "自分の行いの結果。"], ["四字熟語", "「弱肉___食」の空欄に入る漢字を書こう", "強", [], "弱肉強食", "強い者が勝つ。"], ["慣用句", "「___を丸くする」＝驚く。空欄に入る漢字を書こう", "目", [], "目を丸くする", "驚くこと。"], ["慣用句", "「腹を___」＝本心を打ち明ける。空欄に入る漢字を書こう", "割る", ["わる"], "腹を割る", "本心を話す。"], ["慣用句", "「頭が___」＝感心する。空欄に入る漢字を書こう", "下がる", ["さがる"], "頭が下がる", "感心・尊敬。"], ["慣用句", "「水に___」＝許して忘れる。空欄に入る漢字を書こう", "流す", ["ながす"], "水に流す", "なかったことにする。"], ["品詞", "「速く走る」の「速く」の品詞を書こう", "副詞", [], "速く＝副詞", "動詞を修飾する。"], ["品詞", "「本を読む」の「を」の品詞を書こう", "助詞", [], "を＝助詞", "格助詞。"], ["品詞", "「行かない」の「ない」の品詞を書こう", "助動詞", [], "ない＝助動詞", "打ち消し。"], ["品詞", "「大きな山」の「大きな」の品詞を書こう", "連体詞", [], "大きな＝連体詞", "体言を修飾する。"], ["活用", "「読む」の連用形を書こう", "読み", [], "読む→読み", "五段活用。"], ["活用", "「起きる」の未然形を書こう", "起き", [], "起きる→起き", "上一段活用。"], ["活用", "「寝る」の終止形を書こう", "寝る", [], "寝る", "言い切りの形。"], ["活用", "「来る」の連用形を書こう", "来", ["き"], "来る→来（き）", "カ行変格活用。"], ["敬語", "「食べる」の尊敬語を書こう", "召し上がる", [], "召し上がる", "相手の動作。"], ["敬語", "「行く」の謙譲語を書こう", "参る", ["伺う"], "参る", "自分の動作。"], ["敬語", "「知っている」の尊敬語を書こう", "ご存じだ", ["ご存じ", "ご存知だ", "ご存知"], "ご存じだ", "相手について言う。"], ["敬語", "「もらう」の謙譲語を書こう", "いただく", ["頂く"], "いただく", "自分の動作。"], ["古典", "古文「をかし」の意味を書こう（例：趣がある）", "趣がある", ["おもしろい", "趣深い", "風情がある"], "をかし", "趣がある・おもしろい。"], ["古典", "古文「いみじ」の意味を書こう（例：たいそう）", "たいそう", ["とても", "ひどく", "はなはだ"], "いみじ", "程度がはなはだしい。"], ["古典", "「枕草子」の作者を書こう", "清少納言", [], "枕草子", "清少納言。"], ["古典", "「奥の細道」の作者を書こう", "松尾芭蕉", ["芭蕉"], "奥の細道", "松尾芭蕉の紀行文。"], ["語句", "「開始」の類義語を書こう（例：始まり）", "始まり", ["出発", "スタート", "始める"], "類義語", "意味が似ている語。"], ["語句", "「明るい」の対義語を書こう", "暗い", [], "対義語", "反対の意味。"], ["文の成分", "「彼は先生だ。」の述語を書こう", "先生だ", ["だ"], "述語", "何だを表す。"], ["表現", "「月が笑う」のような、人でないものを人のように表す表現を書こう", "擬人法", [], "擬人法", "人をたとえる表現。"]];
+function hashSeed(text) {
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+function mulberry32(seed) {
+  return function() {
+    let t = seed += 0x6D2B79F5;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+
+function makeQuestions(dateKey) {
+  const rng = mulberry32(hashSeed("japanese-daily:" + dateKey));
+  const shuffle = (arr) => { const a = arr.slice(); for (let i=a.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; };
+  const choiceQs = shuffle(CHOICE).slice(0,5).map(([topic,prompt,answer,choices,jp,exp]) => ({topic,prompt,answer,choices:shuffle(choices),jp,exp,choice:true,sentence:prompt.replace("___",answer)}));
+  const typedQs = shuffle(TYPED).slice(0,5).map(([topic,prompt,answer,variants,jp,exp]) => ({topic,prompt,answer,variants,jp,exp,choice:false,sentence:prompt.replace("___",answer)}));
+  return [...choiceQs, ...typedQs];
+}
+// DATA_END
+
+const $ = (id) => document.getElementById(id);
+
+function todayInJapan() {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Tokyo", year: "numeric", month: "2-digit", day: "2-digit"
+  }).format(new Date());
+}
+
+const dateKey = todayInJapan();
+const questions = makeQuestions(dateKey);
+let current = 0;
+let score = 0;
+let answered = false;
+let missed = [];
+
+$("todayLabel").textContent = `${dateKey} の問題です。全${CHOICE.length + TYPED.length}問の中から10問出ます。`;
+
+function bossSVG(color, mark, small = false) {
+  return `<svg class="boss${small ? " smallBoss" : ""}" viewBox="0 0 160 160" role="img" aria-label="国語ボス">
+    <ellipse cx="80" cy="140" rx="48" ry="10" fill="rgba(23,32,51,.16)"/>
+    <path d="M28 122 Q20 58 80 28 Q140 58 132 122 Q118 108 104 124 Q90 110 80 124 Q68 110 54 124 Q42 108 28 122Z" fill="${color}" stroke="#172033" stroke-width="7" stroke-linejoin="round"/>
+    <text x="80" y="58" text-anchor="middle" font-size="24" font-weight="900" fill="#172033">${mark}</text>
+    <circle cx="58" cy="88" r="15" fill="white" stroke="#172033" stroke-width="5"/>
+    <circle cx="102" cy="88" r="15" fill="white" stroke="#172033" stroke-width="5"/>
+    <circle cx="61" cy="92" r="7" fill="#172033"/>
+    <circle cx="105" cy="92" r="7" fill="#172033"/>
+    <circle cx="42" cy="108" r="8" fill="#ffb3c7"/>
+    <circle cx="118" cy="108" r="8" fill="#ffb3c7"/>
+    <path d="M68 112 Q80 122 92 112" fill="none" stroke="#172033" stroke-width="5" stroke-linecap="round"/>
+    <path d="M74 117 L79 117 L76 126Z" fill="white" stroke="#172033" stroke-width="3" stroke-linejoin="round"/>
+  </svg>`;
+}
+
+const BOSS_BY_CATEGORY = {
+  "漢字の読み": ["カンジモン", "#ff7fab", "漢字"],
+  "漢字の書き": ["カキカキン", "#ffa94d", "書"],
+  "四字熟語": ["ヨジモン", "#ffd43b", "四字"],
+  "慣用句": ["カンヨウモン", "#69db7c", "慣用"],
+  "品詞": ["ヒンシモン", "#4dabf7", "品詞"],
+  "活用": ["カツヨウモン", "#9775fa", "活用"],
+  "助動詞": ["ジョドウモン", "#f783ac", "助動"],
+  "敬語": ["ケイゴモン", "#63e6be", "敬語"],
+  "古典": ["コテンモン", "#e599f7", "古典"],
+  "漢文": ["カンブンモン", "#748ffc", "漢文"],
+  "語句": ["ゴクモン", "#ffa8a8", "語句"],
+  "文の成分": ["ブンモン", "#8ce99a", "文"],
+  "表現": ["ヒョウゲンモン", "#ffd8a8", "表現"]
+};
+
+$("heroBoss").innerHTML = bossSVG("#ff7fab", "文法");
+$("resultBoss").innerHTML = bossSVG("#69db7c", "★");
+
+function showLastResult() {
+  try {
+    const saved = JSON.parse(localStorage.getItem("japaneseDailyLastResult") || "null");
+    if (saved) $("lastResult").textContent = `前回の記録：${saved.date} に ${saved.score}/${saved.total} 問正解`;
+  } catch (_) {}
+}
+showLastResult();
+
+function speak(word) {
+  try {
+    const utterance = new SpeechSynthesisUtterance(word);
+    utterance.lang = "ja-JP";
+    utterance.rate = 0.85;
+    speechSynthesis.cancel();
+    speechSynthesis.speak(utterance);
+  } catch (_) {}
+}
+
+function renderQuestion() {
+  const q = questions[current];
+  answered = false;
+  $("categoryBadge").textContent = q.topic;
+  $("typeBadge").textContent = q.choice ? "4択" : "記述";
+  $("counter").textContent = `${current + 1} / ${questions.length} 問`;
+  $("progress").style.width = `${(current / questions.length) * 100}%`;
+  const boss = BOSS_BY_CATEGORY[q.topic] || ["コクゴモン", "#ff7fab", "国語"];
+  $("quizBoss").innerHTML = bossSVG(boss[1], boss[2], true);
+  $("bossName").textContent = `ボス：${boss[0]}`;
+  $("questionText").textContent = q.prompt;
+  $("questionSub").textContent = (q.choice ? "正しいものを選ぼう（4択）" : "答えを書こう（記述）");
+  $("choices").classList.toggle("hidden", !q.choice);
+  $("typingArea").classList.toggle("hidden", q.choice);
+  $("answerInput").value = "";
+  $("answerInput").disabled = false;
+  $("checkButton").classList.remove("hidden");
+  $("speakButton").classList.toggle("hidden", false);
+  $("feedback").className = "feedback";
+  $("feedback").textContent = "";
+  $("nextButton").classList.add("hidden");
+  $("nextButton").textContent = current === questions.length - 1 ? "結果を見る" : "次の問題へ";
+
+  const box = $("choices");
+  box.innerHTML = "";
+  q.choices.forEach((choice) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "choice";
+    button.textContent = choice;
+    button.addEventListener("click", () => answer(choice, button));
+    box.appendChild(button);
+  });
+  if (!q.choice) setTimeout(() => $("answerInput").focus(), 50);
+}
+
+function answer(choice, button) {
+  if (answered) return;
+  answered = true;
+  const q = questions[current];
+  const correct = choice === q.answer;
+  if (correct) score++;
+  else missed.push(q);
+
+  [...$("choices").children].forEach((b) => {
+    b.disabled = true;
+    if (b.textContent === q.answer) b.classList.add("correct");
+    else if (b === button) b.classList.add("wrong");
+    else b.classList.add("dim");
+  });
+
+  const feedback = $("feedback");
+  feedback.className = `feedback ${correct ? "ok" : "ng"}`;
+  feedback.textContent = `${correct ? "正解です。" : "惜しいです。"} 答え：${q.answer}　${q.exp}`;
+  speak(q.sentence);
+  $("progress").style.width = `${((current + 1) / questions.length) * 100}%`;
+  $("nextButton").classList.remove("hidden");
+}
+
+function normalizeWord(raw) {
+  return String(raw)
+    .replace(/[Ａ-Ｚａ-ｚ]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0))
+    .trim().toLowerCase().replace(/\s+/g, " ");
+}
+
+function answerTyped() {
+  if (answered) return;
+  const q = questions[current];
+  const value = normalizeWord($("answerInput").value);
+  const feedback = $("feedback");
+  if (!value) {
+    feedback.className = "feedback ng";
+    feedback.textContent = "答えを入力してください。";
+    return;
+  }
+  answered = true;
+  const correct = value === q.answer.toLowerCase() || (q.variants || []).some(v => value === v.toLowerCase());
+  if (correct) score++;
+  else missed.push(q);
+  feedback.className = `feedback ${correct ? "ok" : "ng"}`;
+  feedback.textContent = `${correct ? "正解です。" : "惜しいです。"} 答え：${q.answer}　${q.exp}`;
+  speak(q.sentence);
+  $("answerInput").disabled = true;
+  $("checkButton").classList.add("hidden");
+  $("progress").style.width = `${((current + 1) / questions.length) * 100}%`;
+  $("nextButton").classList.remove("hidden");
+}
+
+function finish() {
+  $("quizScreen").classList.add("hidden");
+  $("resultScreen").classList.remove("hidden");
+  $("scoreText").textContent = `${score} / ${questions.length} 問`;
+  $("resultMessage").textContent = score === questions.length
+    ? "全問正解です。すばらしい！"
+    : score >= 8
+      ? "よくできました。間違えた問題だけ見直そう。"
+      : score >= 5
+        ? "おつかれさま。下の問題を見直すと、次はもっと取れるよ。"
+        : "おつかれさま。下の文を声に出して読んでみよう。";
+  const list = $("reviewList");
+  list.innerHTML = "";
+  missed.forEach((q) => {
+    const li = document.createElement("li");
+    li.textContent = `${q.sentence}（${q.jp}） ${q.exp}`;
+    list.appendChild(li);
+  });
+  $("reviewBox").classList.toggle("hidden", missed.length === 0);
+  localStorage.setItem("japaneseDailyLastResult", JSON.stringify({
+    date: dateKey, score, total: questions.length
+  }));
+  try {
+    const history = JSON.parse(localStorage.getItem("japaneseDailyHistory") || "{}");
+    history[dateKey] = { score, total: questions.length };
+    localStorage.setItem("japaneseDailyHistory", JSON.stringify(history));
+  } catch (_) {}
+}
+
+$("startButton").addEventListener("click", () => {
+  current = 0;
+  score = 0;
+  missed = [];
+  $("startScreen").classList.add("hidden");
+  $("resultScreen").classList.add("hidden");
+  $("quizScreen").classList.remove("hidden");
+  renderQuestion();
+});
+
+$("speakButton").addEventListener("click", () => speak(questions[current].sentence));
+$("checkButton").addEventListener("click", answerTyped);
+$("answerInput").addEventListener("keydown", (event) => {
+  if (event.key !== "Enter") return;
+  if (!answered) answerTyped();
+  else $("nextButton").click();
+});
+
+$("nextButton").addEventListener("click", () => {
+  if (current < questions.length - 1) {
+    current++;
+    renderQuestion();
+  } else {
+    finish();
+  }
+});
+
+$("retryButton").addEventListener("click", () => {
+  $("resultScreen").classList.add("hidden");
+  $("startScreen").classList.remove("hidden");
+  showLastResult();
+});
+</script>
+
+<script>
+// おじさんだけクエストの邪魔をする
+(function(){
+  let pet={}; try{pet=JSON.parse(localStorage.getItem("questPet")||"{}")}catch(e){}
+  if(pet.species!=="ojisan"||!(pet.fed>=1)) return;
+  const lines=["フフフ…邪魔してやるぞ！","貴様、その問題は解けまい！","選択肢をシャッフルしてやった！","フハハハ！計画通りだ！","集中できるかな？フフフ…"];
+  const box=document.createElement("div");
+  box.id="ojisanJam";
+  box.style.cssText="position:fixed;right:12px;bottom:12px;z-index:9999;max-width:260px;background:#2b2d42;color:#fff;border:4px solid #172033;border-radius:18px;padding:12px 14px;font-weight:900;box-shadow:5px 5px 0 #172033;pointer-events:none;transform:translateY(140%);transition:transform .35s";
+  document.body.appendChild(box);
+  const style=document.createElement("style");
+  style.textContent="@keyframes ojisanShake{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px) rotate(-1deg)}40%{transform:translateX(7px) rotate(1deg)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}.ojisan-shake{animation:ojisanShake .55s}";
+  document.head.appendChild(style);
+  let i=0;
+  function jam(){
+    box.textContent="🧔 おじさん："+lines[i++%lines.length];
+    box.style.transform="translateY(0)";
+    document.body.classList.remove("ojisan-shake"); void document.body.offsetWidth; document.body.classList.add("ojisan-shake");
+    // 4択ボタンの並びをシャッフルして邪魔する（答え判定はそのまま）
+    document.querySelectorAll(".choices,.choiceGrid").forEach(c=>{
+      const kids=[...c.children]; if(kids.length>1){kids.sort(()=>Math.random()-.5).forEach(k=>c.appendChild(k));}
+    });
+    setTimeout(()=>box.style.transform="translateY(140%)",3600);
+  }
+  setTimeout(jam,2500);
+  setInterval(jam,18000);
+})();
+</script>
+</body>
+</html>
