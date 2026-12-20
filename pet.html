@@ -113,6 +113,14 @@
 .pet{margin-top:10px}
 .petSvg{width:min(72vw,340px)!important;height:auto!important}
 .petStage{min-height:360px}
+.town{position:relative;height:380px;border:5px solid var(--border);border-radius:24px;overflow:hidden;background:linear-gradient(#bde0fe 0 55%,#b9fbc0 55% 100%);box-shadow:6px 6px 0 var(--border);margin-top:16px}
+.town .house{position:absolute;font-size:54px}
+.town .tree{position:absolute;font-size:40px}
+.town .road{position:absolute;left:0;right:0;bottom:52px;height:54px;background:#ffe5b4;border-top:4px dashed #c98a3d;border-bottom:4px dashed #c98a3d}
+.walker{position:absolute;width:74px;text-align:center;transition:left 2.8s ease-in-out,top 2.8s ease-in-out;cursor:pointer;z-index:3}
+.walker .face{font-size:46px;display:block;animation:bob 1s infinite alternate}
+.walker .wname{font-size:12px;font-weight:900;background:#fff;border:2px solid var(--border);border-radius:999px;padding:1px 7px}
+@keyframes bob{from{transform:translateY(0)}to{transform:translateY(-7px)}}
 </style>
 </head>
 <body>
@@ -138,6 +146,7 @@
     <p><a href="./" style="font-weight:900">← トップ画面へ戻る</a></p>
     <section class="pet" aria-label="育成">
       <h2>たまごっち専用ページ</h2>
+      <p style="margin:8px 0"><a href="pet.html" style="font-weight:900">🥚 たまごっち専用ページを開く</a></p>
       <p class="muted small" style="margin:0">クエストをクリアすると「ごはん」がもらえます。正解数で経験値がたまって進化します。</p>
       <div class="petMain" style="margin-top:16px">
         <div class="petStage"><div id="petImage" aria-hidden="true"></div></div>
@@ -242,6 +251,22 @@
       </a>
     </div>
 
+
+    <section class="pet" aria-label="たまごっちのまち" style="margin-top:22px">
+      <h2>たまごっちのまち</h2>
+      <p class="muted small" style="margin:0">今まで育てたたまごっちが、まちをうろうろしています。タップするとしゃべります。</p>
+      <div id="town" class="town">
+        <div class="road"></div>
+        <span class="house" style="left:4%;top:8%">🏠</span>
+        <span class="house" style="right:5%;top:6%">🏡</span>
+        <span class="house" style="left:42%;top:2%">🏫</span>
+        <span class="tree" style="left:26%;top:22%">🌳</span>
+        <span class="tree" style="right:28%;top:24%">🌲</span>
+        <span class="tree" style="left:8%;bottom:8%">🌻</span>
+        <span class="tree" style="right:8%;bottom:8%">🌷</span>
+      </div>
+      <p id="townNote" class="muted small"></p>
+    </section>
     <section class="grades" aria-label="成績">
       <h2>成績（過去7日）</h2>
       <p class="muted small" style="margin:0">この端末・このブラウザで解いた記録から、正解率を表示します。</p>
@@ -469,6 +494,16 @@ if (petState.fed >= 1 && !petState.species) {
 function savePetInit() { try { localStorage.setItem("questPet", JSON.stringify(petState)); } catch (_) {} }
 savePetInit();
 
+function recordCollection() {
+  if (petState.fed < 1 || !petState.species) return;
+  try {
+    const col = JSON.parse(localStorage.getItem("questPetCollection") || "[]") || [];
+    if (!col.some(c => c.species === petState.species && c.name === (petState.name || ""))) {
+      col.push({ species: petState.species, name: petState.name || "", date: dateKey });
+      localStorage.setItem("questPetCollection", JSON.stringify(col));
+    }
+  } catch (_) {}
+}
 function savePet() {
   try { localStorage.setItem("questPet", JSON.stringify(petState)); } catch (_) {}
 }
@@ -591,6 +626,7 @@ let petMessage = "";
 
 function renderPet() {
   const hatched = petState.fed >= 1;
+  recordCollection();
   const stage = STAGES.find((st) => totalXP >= st.min) || STAGES[STAGES.length - 1];
   const availableFood = availableFoodNow();
   const hungerBase = hatched ? 100 - Math.min(90, Math.max(0, daysBetween(petState.lastFed || lastStudyDate, dateKey)) * 30) : 0;
@@ -775,6 +811,36 @@ document.querySelectorAll("[data-chat]").forEach((b) => b.addEventListener("clic
 
 renderPet();
 
+</script>
+
+<script>
+// たまごっちのまち：育てた子たちがうろうろする
+(function(){
+  const EMOJI={chick:"🐤",slime:"🟢",girl:"👧",boy:"👦",ojisan:"🧔",angel:"👼"};
+  const LABEL={chick:"ひよこ",slime:"スライム",girl:"女の子",boy:"男の子",ojisan:"おじさん",angel:"天使"};
+  const LINES={chick:"ぴよぴよ！まちは楽しいぴよ！",slime:"ぷるん♪おさんぽだよ♪",girl:"まちをおさんぽだよっ☆",boy:"まちを探検するぜ！",ojisan:"フフフ…このまちはワシのものだ！",angel:"まちに光あれ、ですわ。"};
+  let col=[]; try{col=JSON.parse(localStorage.getItem("questPetCollection")||"[]")||[]}catch(_){}
+  let pet={}; try{pet=JSON.parse(localStorage.getItem("questPet")||"{}")}catch(_){}
+  if(pet.fed>=1&&pet.species&&!col.some(c=>c.species===pet.species)) col.push({species:pet.species,name:pet.name||""});
+  const town=document.getElementById("town"), note=document.getElementById("townNote");
+  if(!col.length){ note.textContent="まだ誰もいません。たまごを孵化させると、まちに住み始めます。"; return; }
+  note.textContent=`まちの住人：${col.length}人（${col.map(c=>c.name||LABEL[c.species]).join("、")}）`;
+  const walkers=col.map((c,i)=>{
+    const el=document.createElement("div"); el.className="walker";
+    el.innerHTML=`<span class="face">${EMOJI[c.species]||"🥚"}</span><span class="wname">${c.name||LABEL[c.species]}</span>`;
+    el.style.left=(8+i*16%80)+"%"; el.style.top=(48+(i%3)*14)+"%";
+    el.title=LABEL[c.species];
+    el.addEventListener("click",()=>{ note.textContent=`${c.name||LABEL[c.species]}：${LINES[c.species]||""}`; });
+    town.appendChild(el); return el;
+  });
+  function wander(){
+    walkers.forEach(el=>{
+      el.style.left=(2+Math.random()*86)+"%";
+      el.style.top=(42+Math.random()*42)+"%";
+    });
+  }
+  setTimeout(wander,600); setInterval(wander,3200);
+})();
 </script>
 </body>
 </html>
