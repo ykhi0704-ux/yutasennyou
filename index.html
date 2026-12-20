@@ -848,5 +848,5 @@ document.querySelectorAll("[data-chat]").forEach((b) => b.addEventListener("clic
 renderPet();
 
 </script>
-<script>(function(){fetch("https://api.open-meteo.com/v1/forecast?latitude=35.18&longitude=136.91&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&current=temperature_2m,weather_code&timezone=Asia%2FTokyo").then(r=>r.json()).then(d=>{var c=d.current,dy=d.daily;var el=document.createElement("div");el.style.cssText="background:#e7f5ff;border:3px solid #172033;border-radius:12px;padding:8px;margin:8px;font-weight:900;text-align:center";el.textContent="🌤️ 愛知県 今日 "+Math.round(c.temperature_2m)+"℃ 最高"+Math.round(dy.temperature_2m_max[0])+"℃ 最低"+Math.round(dy.temperature_2m_min[0])+"℃ 雨"+dy.precipitation_probability_max[0]+"%";document.body.prepend(el)}).catch(()=>{})})();</script></body>
+</body>
 </html>
