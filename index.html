@@ -464,6 +464,16 @@ if (petState.fed >= 1 && !petState.species) {
 function savePetInit() { try { localStorage.setItem("questPet", JSON.stringify(petState)); } catch (_) {} }
 savePetInit();
 
+function recordCollection() {
+  if (petState.fed < 1 || !petState.species) return;
+  try {
+    const col = JSON.parse(localStorage.getItem("questPetCollection") || "[]") || [];
+    if (!col.some(c => c.species === petState.species && c.name === (petState.name || ""))) {
+      col.push({ species: petState.species, name: petState.name || "", date: dateKey });
+      localStorage.setItem("questPetCollection", JSON.stringify(col));
+    }
+  } catch (_) {}
+}
 function savePet() {
   try { localStorage.setItem("questPet", JSON.stringify(petState)); } catch (_) {}
 }
@@ -586,6 +596,7 @@ let petMessage = "";
 
 function renderPet() {
   const hatched = petState.fed >= 1;
+  recordCollection();
   const stage = STAGES.find((st) => totalXP >= st.min) || STAGES[STAGES.length - 1];
   const availableFood = availableFoodNow();
   const hungerBase = hatched ? 100 - Math.min(90, Math.max(0, daysBetween(petState.lastFed || lastStudyDate, dateKey)) * 30) : 0;
