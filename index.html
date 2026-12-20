@@ -104,6 +104,10 @@
   .petFloat{position:fixed;top:12px;right:12px;z-index:999;width:92px;padding:6px;border:4px solid var(--border);border-radius:20px;background:#fffaf0;box-shadow:4px 4px 0 var(--border);cursor:pointer;font:inherit;text-align:center}
 .petFloat .petSvg,.petFloat img{width:64px;height:64px;object-fit:cover}
 .petFloatLabel{font-size:11px;font-weight:900;line-height:1.2}
+.analysis{margin-top:22px}.topicRow{display:grid;grid-template-columns:1fr auto;gap:6px 12px;align-items:center;padding:10px 0;border-bottom:2px dashed rgba(23,32,51,.2)}
+.topicBar{grid-column:1/-1;height:16px;border:3px solid var(--border);border-radius:999px;background:#fff;overflow:hidden}.topicFill{height:100%}
+.tag{font-size:12px;font-weight:900;border:2px solid var(--border);border-radius:999px;padding:2px 8px;background:#fff}
+.tag.weak{background:#ffe1e0}.tag.strong{background:#d9fbe9}.tag.mid{background:#fff3bf}
 </style>
 </head>
 <body>
@@ -251,6 +255,14 @@
       </table>
       <p id="noGrades" class="muted small"></p>
     </section>
+
+    <section class="grades analysis" aria-label="苦手・得意分析">
+      <h2>苦手・得意分析（高校受験に向けて）</h2>
+      <p class="muted small" style="margin:0">各クエストで解いた問題を分野ごとに集計します。正解率80%以上は「得意」、60%未満は「苦手」です。解くほど正確になります。</p>
+      <div id="analysisSummary" style="margin-top:14px;font-weight:900;line-height:1.8"></div>
+      <div id="analysisList"></div>
+      <p id="noAnalysis" class="muted small"></p>
+    </section>
     <p class="muted small" style="margin-top:20px">このページをブックマークしておくと、ここから全部のクエストに行けます。</p>
   </section>
 </main>
@@ -397,6 +409,32 @@ if (!last7.some((d) => mathHistory[d] || englishHistory[d] || grammarHistory[d] 
   $("noGrades").textContent = "まだ記録がありません。クエストを1回クリアすると、ここに成績が出ます。";
 }
 
+
+
+// --- 苦手・得意分析 ---
+(function renderAnalysis(){
+  let stats={}; try{stats=JSON.parse(localStorage.getItem("questTopicStats")||"{}")||{}}catch(_){}
+  const rows=[];
+  Object.entries(stats).forEach(([subject,topics])=>{
+    Object.entries(topics||{}).forEach(([topic,e])=>{
+      if(e && e.total) rows.push({subject,topic,correct:e.correct||0,total:e.total,rate:Math.round((e.correct||0)/e.total*100)});
+    });
+  });
+  rows.sort((a,b)=>a.rate-b.rate || b.total-a.total);
+  const list=$("analysisList"), summary=$("analysisSummary");
+  if(!rows.length){ $("noAnalysis").textContent="まだ分野別の記録がありません。クエストを解くと、ここに「数学：確率は得意、図形は苦手」のように表示されます。"; return; }
+  const weak=rows.filter(r=>r.rate<60), strong=rows.filter(r=>r.rate>=80);
+  summary.innerHTML =
+    (weak.length?`🔴 苦手：${weak.slice(0,5).map(r=>`${r.subject}「${r.topic}」${r.rate}%`).join("、")}<br>`:"🔴 苦手：今のところなし<br>") +
+    (strong.length?`🟢 得意：${strong.slice(-5).reverse().map(r=>`${r.subject}「${r.topic}」${r.rate}%`).join("、")}`:"🟢 得意：まだ判定できる分野がありません");
+  rows.forEach(r=>{
+    const div=document.createElement("div"); div.className="topicRow";
+    const tag=r.rate>=80?["strong","得意"]:r.rate<60?["weak","苦手"]:["mid","あと少し"];
+    const color=r.rate>=80?"#20b486":r.rate<60?"#ff6b6b":"#ffd43b";
+    div.innerHTML=`<div><strong>${r.subject}：${r.topic}</strong> <span class="tag ${tag[0]}">${tag[1]}</span></div><div><strong>${r.rate}%</strong>（${r.correct}/${r.total}問）</div><div class="topicBar"><div class="topicFill" style="width:${r.rate}%;background:${color}"></div></div>`;
+    list.appendChild(div);
+  });
+})();
 
 // --- 育成（たまごっち） ---
 const petState = (() => {
