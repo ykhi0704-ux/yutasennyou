@@ -117,12 +117,12 @@
 .town .cloud{position:absolute;font-size:42px;animation:drift 26s linear infinite}
 @keyframes drift{from{transform:translateX(-60px)}to{transform:translateX(120px)}}
 .town .river{position:absolute;left:56%;top:24%;width:64px;height:62%;background:repeating-linear-gradient(#7fd8f7 0 18px,#a5e8ff 18px 36px);transform:rotate(9deg);border-left:5px solid #e8d8a8;border-right:5px solid #e8d8a8;border-radius:40px}
-.town .bridge{position:absolute;left:49%;top:52%;width:150px;height:34px;background:repeating-linear-gradient(90deg,#c98a5a 0 18px,#a96f42 18px 36px);border:4px solid #7a4a26;border-radius:12px;transform:rotate(-4deg)}
+.town .bridge{position:absolute;left:47%;top:52%;width:130px;height:34px;background:repeating-linear-gradient(90deg,#c98a5a 0 18px,#a96f42 18px 36px);border:4px solid #7a4a26;border-radius:12px;transform:rotate(-4deg)}
 .town .plaza{position:absolute;left:28%;top:48%;width:170px;height:110px;background:radial-gradient(circle,#fff3d6 0 38%,#f2d492 39% 62%,#e3bd72 63%);border:4px solid #c9a45c;border-radius:50%}
 .town .house{position:absolute;font-size:58px;filter:drop-shadow(3px 4px 0 rgba(0,0,0,.18))}
 .town .tree{position:absolute;font-size:44px;filter:drop-shadow(2px 3px 0 rgba(0,0,0,.15))}
 .town .flower{position:absolute;font-size:24px}
-.town .sign{position:absolute;left:4%;top:30%;background:#fff8e6;border:3px solid #8a5a2b;border-radius:12px;padding:4px 10px;font-weight:900;font-size:14px}
+.town .sign{position:absolute;left:3%;top:27%;z-index:4;background:#fff8e6;border:3px solid #8a5a2b;border-radius:12px;padding:4px 10px;font-weight:900;font-size:14px}
 .walker{position:absolute;width:78px;text-align:center;transition:left 3s ease-in-out,top 3s ease-in-out;cursor:pointer;z-index:5}
 .walker .face{font-size:48px;display:block;animation:bob .9s infinite alternate;filter:drop-shadow(0 6px 2px rgba(0,0,0,.22))}
 .walker .wname{font-size:12px;font-weight:900;background:#fff;border:2px solid var(--border);border-radius:999px;padding:1px 7px}
@@ -841,7 +841,7 @@ renderPet();
   if(pet.fed>=1&&pet.species&&!col.some(c=>c.species===pet.species)) col.push({species:pet.species,name:pet.name||""});
   const town=document.getElementById("town"), note=document.getElementById("townNote");
   if(!col.length){ note.textContent="まだ誰もいません。たまごを孵化させると、まちに住み始めます。"; return; }
-  note.textContent=`まちの住人：${col.length}人（${col.map(c=>c.name||LABEL[c.species]).join("、")}）`;
+  note.textContent=`島の住人：${col.length}人（${col.map(c=>c.name||LABEL[c.species]).join("、")}）`;
   const walkers=col.map((c,i)=>{
     const el=document.createElement("div"); el.className="walker";
     el.innerHTML=`<span class="face">${EMOJI[c.species]||"🥚"}</span><span class="wname">${c.name||LABEL[c.species]}</span>`;
