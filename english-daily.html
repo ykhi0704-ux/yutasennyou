@@ -57,7 +57,7 @@
     .review { margin:18px 0; padding:16px 18px; background:#fff; border:3px solid var(--border); border-radius:22px; box-shadow:0 6px 0 var(--border); }
     .review ul { margin:8px 0 0; padding-left:22px; line-height:1.9; font-weight:800; font-size:18px; }
     @media (max-width:560px) { .card{padding:20px;border-radius:24px} .choices{grid-template-columns:1fr} .hero{align-items:flex-start} .boss{width:104px;height:104px} .boss.smallBoss{width:78px;height:78px} }
-  /*compact-quest*/body{padding:6px!important}main,.wrap,.container{padding:6px!important}.card{padding:10px!important}h1{font-size:20px!important;margin:2px 0!important}.boss{width:56px!important;height:56px!important;font-size:28px!important}button{padding:8px 12px!important;font-size:15px!important;margin:4px!important}input{font-size:18px!important;padding:8px!important}.q,.question{font-size:20px!important;margin:8px 0!important}p{margin:4px 0!important}/*compact-q2*/.choices,.choiceGrid{display:grid!important;grid-template-columns:1fr 1fr!important;gap:6px!important}.choice{padding:8px!important;font-size:15px!important}.bossCard,.enemy{padding:6px!important}.progress{height:8px!important}/*compact-q3*/.choice{min-height:44px!important}.progressWrap,.progress{margin:4px 0!important}.feedback,.explain,.explanation{padding:8px!important;margin:6px 0!important;font-size:14px!important}.boss{width:44px!important;height:44px!important}</style>
+  /*compact-quest*/body{padding:6px!important}main,.wrap,.container{padding:6px!important}.card{padding:10px!important}h1{font-size:20px!important;margin:2px 0!important}.boss{width:56px!important;height:56px!important;font-size:28px!important}button{padding:8px 12px!important;font-size:15px!important;margin:4px!important}input{font-size:18px!important;padding:8px!important}.q,.question{font-size:20px!important;margin:8px 0!important}p{margin:4px 0!important}/*compact-q2*/.choices,.choiceGrid{display:grid!important;grid-template-columns:1fr 1fr!important;gap:6px!important}.choice{padding:8px!important;font-size:15px!important}.bossCard,.enemy{padding:6px!important}.progress{height:8px!important}/*compact-q3*/.choice{min-height:44px!important}.progressWrap,.progress{margin:4px 0!important}.feedback,.explain,.explanation{padding:8px!important;margin:6px 0!important;font-size:14px!important}.boss{width:44px!important;height:44px!important}.explainLine{display:block;margin-top:4px;font-size:13px;line-height:1.5;font-weight:700;opacity:.85}</style>
 </head>
 <body>
 <main>
@@ -78,7 +78,7 @@
     <div class="mission">
       <div class="missionTitle">今日のミッション　20問クリアしよう</div>
       <div class="stars" aria-hidden="true">★★★</div>
-      <p class="muted" style="margin:6px 0 0">日付が変わると、出る単語も変わります。前半10問は英語→日本語の4択、後半10問は日本語→英語の記述です。動詞は基本の単語を中心にやさしめに出し、記述にはヒントが付きます。<!--easy-english-v2--></p>
+      <p class="muted" style="margin:6px 0 0">日付が変わると、出る単語も変わります。前半10問は英語→日本語の4択、後半10問は日本語→英語の記述です。動詞は基本の単語を中心にやさしめに出し、記述にはヒントが付き、答えた後に短い解説も出ます。<!--easy-english-v2--></p>
     </div>
     <button id="startButton" type="button">今日の問題を始める</button>
     <p id="lastResult" class="muted small"></p>
@@ -329,6 +329,16 @@ function speak(word) {
   } catch (_) {}
 }
 
+
+// easy-english-v2 explain: 答えた後の短い解説（例文）
+const VERB_EXAMPLES = {"be": "I am a student.（私は生徒です）", "have": "I have a pen.（ペンを持っています）", "do": "I do my homework.（宿題をします）", "can": "I can swim.（泳げます）", "go": "I go to school.（学校へ行きます）", "come": "Come here.（ここへ来て）", "see": "I see a dog.（犬が見えます）", "look": "Look at me.（私を見て）", "watch": "I watch TV.（テレビを見ます）", "listen": "Listen to music.（音楽を聞きます）", "hear": "I hear a song.（歌が聞こえます）", "speak": "I speak English.（英語を話します）", "talk": "We talk together.（一緒に話します）", "say": "Say it again.（もう一度言って）", "tell": "Tell me your name.（名前を教えて）", "ask": "I ask a question.（質問します）", "answer": "Answer the question.（質問に答えて）", "read": "I read a book.（本を読みます）", "write": "I write a letter.（手紙を書きます）", "study": "I study math.（数学を勉強します）", "learn": "I learn English.（英語を学びます）", "teach": "She teaches math.（彼女は数学を教えます）", "know": "I know him.（彼を知っています）", "think": "I think so.（そう思います）", "want": "I want water.（水がほしいです）", "like": "I like dogs.（犬が好きです）", "love": "I love music.（音楽が大好きです）", "live": "I live in Japan.（日本に住んでいます）", "make": "I make a cake.（ケーキを作ります）", "take": "Take this bag.（このかばんを持って）", "get": "I get up early.（早く起きます）", "give": "Give me water.（水をください）", "buy": "I buy a book.（本を買います）", "sell": "They sell food.（食べ物を売っています）", "eat": "I eat lunch.（昼ごはんを食べます）", "drink": "I drink water.（水を飲みます）", "cook": "I cook dinner.（夕ごはんを作ります）", "play": "I play soccer.（サッカーをします）", "run": "I run fast.（速く走ります）", "walk": "I walk to school.（歩いて学校へ行きます）", "swim": "I swim in the sea.（海で泳ぎます）", "sing": "I sing a song.（歌を歌います）", "dance": "We dance together.（一緒に踊ります）", "draw": "I draw a picture.（絵を描きます）", "help": "Please help me.（助けてください）", "work": "I work hard.（一生懸命働きます）", "visit": "I visit my friend.（友達を訪ねます）", "meet": "Nice to meet you.（はじめまして）", "call": "Call me later.（あとで電話して）", "use": "I use a pen.（ペンを使います）", "find": "I find my bag.（かばんを見つけます）", "keep": "Keep it clean.（きれいに保って）", "start": "Let's start.（始めましょう）", "finish": "I finish my homework.（宿題を終えます）", "open": "Open the door.（ドアを開けて）", "close": "Close the window.（窓を閉めて）", "stand": "Stand up.（立って）", "sit": "Sit down.（座って）", "sleep": "I sleep early.（早く寝ます）", "wake": "I wake up at seven.（7時に起きます）", "wait": "Wait a moment.（少し待って）", "try": "Try again.（もう一度やってみて）", "need": "I need help.（助けが必要です）", "hope": "I hope so.（そうだといいな）", "enjoy": "I enjoy music.（音楽を楽しみます）", "join": "I join the club.（部活に入ります）", "practice": "I practice soccer.（サッカーを練習します）", "remember": "Remember this word.（この単語を覚えて）", "forget": "Don't forget it.（忘れないで）", "understand": "I understand.（分かりました）", "believe": "I believe you.（あなたを信じます）", "choose": "Choose one.（1つ選んで）", "decide": "I decide today.（今日決めます）", "change": "Things change.（物事は変わります）", "bring": "Bring your book.（本を持ってきて）", "carry": "I carry a bag.（かばんを運びます）", "send": "I send a letter.（手紙を送ります）", "receive": "I receive a gift.（贈り物を受け取ります）", "arrive": "I arrive at school.（学校に着きます）", "leave": "I leave home early.（早く家を出ます）", "stay": "Stay here.（ここにいて）", "travel": "I travel by train.（電車で旅行します）", "grow": "Trees grow.（木は育ちます）", "win": "We win the game.（試合に勝ちます）"};
+function explainLine(q) {
+  if (q.category === "動詞" && VERB_EXAMPLES[q.word]) return `例：${VERB_EXAMPLES[q.word]}`;
+  if (q.category === "形容詞") return `覚え方：${q.word} は「${q.meaning}」という様子を表す言葉だよ。`;
+  if (q.category === "副詞") return `覚え方：${q.word} は「${q.meaning}」と、動作の様子や程度を表すよ。`;
+  return `覚え方：${q.word} ＝ ${q.meaning}。声に出して3回読んでみよう。`;
+}
+
 function renderQuestion() {
   const q = questions[current];
   answered = false;
@@ -394,7 +404,7 @@ function answer(choice, button) {
 
   const feedback = $("feedback");
   feedback.className = `feedback ${correct ? "ok" : "ng"}`;
-  feedback.textContent = `${correct ? "正解です。" : "惜しいです。"} ${q.word} ＝ ${q.meaning}`;
+  feedback.innerHTML = `${correct ? "正解です。" : "惜しいです。"} ${q.word} ＝ ${q.meaning}<span class="explainLine">${explainLine(q)}</span>`;
   if (!q.englishToJapanese) speak(q.word);
   $("progress").style.width = `${((current + 1) / questions.length) * 100}%`;
   $("nextButton").classList.remove("hidden");
@@ -421,7 +431,7 @@ function answerTyped() {
   if (correct) score++; recordTopicStats("英単語", q.category, correct);
   if (!correct) missed.push(q);
   feedback.className = `feedback ${correct ? "ok" : "ng"}`;
-  feedback.textContent = `${correct ? "正解です。" : "惜しいです。"} ${q.word} ＝ ${q.meaning}`;
+  feedback.innerHTML = `${correct ? "正解です。" : "惜しいです。"} ${q.word} ＝ ${q.meaning}<span class="explainLine">${explainLine(q)}</span>`;
   speak(q.word);
   $("answerInput").disabled = true;
   $("checkButton").classList.add("hidden");
