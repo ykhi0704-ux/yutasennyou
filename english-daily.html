@@ -438,6 +438,7 @@ function finish() {
     const history = JSON.parse(localStorage.getItem("englishDailyHistory") || "{}");
     history[dateKey] = { score, total: questions.length };
     localStorage.setItem("englishDailyHistory", JSON.stringify(history));
+  if (window.sendGradeRecord) sendGradeRecord("英単語", score, questions.length);
   } catch (_) {}
 }
 
@@ -503,5 +504,26 @@ $("retryButton").addEventListener("click", () => {
   setInterval(jam,18000);
 })();
 </script>
-<script>(function(){try{var st=JSON.parse(localStorage.getItem("questTopicStats")||"{}");var weak=[];Object.keys(st).forEach(function(s){Object.keys(st[s]).forEach(function(t){var e=st[s][t];if(e.total>=3&&e.correct/e.total<0.6)weak.push(s+"「"+t+"」")})});var d=document.createElement("div");d.style.cssText="background:#fff3bf;border:3px solid #172033;border-radius:12px;padding:8px;margin:8px;font-weight:900;text-align:center";d.textContent=weak.length?("今日は苦手な "+weak.slice(0,3).join("・")+" をやさしめに練習しよう！"):"今日の問題は分析をもとに難易度を調整しています";document.body.prepend(d)}catch(e){}})();</script></body>
+<script>(function(){try{var st=JSON.parse(localStorage.getItem("questTopicStats")||"{}");var weak=[];Object.keys(st).forEach(function(s){Object.keys(st[s]).forEach(function(t){var e=st[s][t];if(e.total>=3&&e.correct/e.total<0.6)weak.push(s+"「"+t+"」")})});var d=document.createElement("div");d.style.cssText="background:#fff3bf;border:3px solid #172033;border-radius:12px;padding:8px;margin:8px;font-weight:900;text-align:center";d.textContent=weak.length?("今日は苦手な "+weak.slice(0,3).join("・")+" をやさしめに練習しよう！"):"今日の問題は分析をもとに難易度を調整しています";document.body.prepend(d)}catch(e){}})();</script><script>
+// grade-record-v1: 成績記録フォームへ自動送信（モコが成績を見られるように）
+window.sendGradeRecord=function(subject,score,total,code){
+  try{
+    var learner=code||localStorage.getItem("mathDailyLearnerCode")||"";
+    if(!learner){try{learner=(JSON.parse(localStorage.getItem("questPet")||"{}").studentName||"")}catch(e){}}
+    if(!learner)learner="未設定";
+    var date=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Tokyo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+    var topics={};try{topics=(JSON.parse(localStorage.getItem("questTopicStats")||"{}")[subject]||{})}catch(e){}
+    var body=new URLSearchParams();
+    body.set("entry.706512054",date);
+    body.set("entry.1686771775",learner);
+    body.set("entry.265839149",subject);
+    body.set("entry.518466502",String(score));
+    body.set("entry.1456602884",String(total));
+    body.set("entry.2022452744",new Date().toISOString());
+    body.set("entry.1235772036",JSON.stringify(topics));
+    fetch("https://docs.google.com/forms/d/e/1FAIpQLSfTYoh7W357KsskmbUSxOf-1pRmKhF54_GzGSPPWKsgrMxJWA/formResponse",{method:"POST",mode:"no-cors",body:body}).catch(function(){});
+  }catch(e){}
+};
+</script>
+</body>
 </html>

@@ -6,8 +6,29 @@ coins.forEach(c=>{let b=document.createElement('button');b.className='coin';b.te
 function newQ(){price=10+Math.floor(Math.random()*990);paid=0;$('tray').textContent='';update()}
 function update(){$('price').textContent=price;$('paid').textContent=paid;$('change').textContent=Math.max(0,paid-price);$('score').textContent=score;$('combo').textContent=combo?combo+' Combo!':'';$('time').textContent=time}
 function start(){playing=true;score=0;combo=0;time=45;$('msg').textContent='検定開始！';clearInterval(timer);timer=setInterval(()=>{time--;update();if(time<=0)end()},1000)}
-function end(){playing=false;clearInterval(timer);$('msg').textContent='終了！スコア '+score;let h={};try{h=JSON.parse(localStorage.getItem('otsuriDailyHistory')||'{}')}catch(e){}let d=new Date(Date.now()+9*3600e3).toISOString().slice(0,10);h[d]=h[d]||{score:0,total:0};h[d].score+=score;h[d].total+=10;localStorage.setItem('otsuriDailyHistory',JSON.stringify(h))}
+function end(){playing=false;clearInterval(timer);$('msg').textContent='終了！スコア '+score;let h={};try{h=JSON.parse(localStorage.getItem('otsuriDailyHistory')||'{}')}catch(e){}let d=new Date(Date.now()+9*3600e3).toISOString().slice(0,10);h[d]=h[d]||{score:0,total:0};h[d].score+=score;h[d].total+=10;localStorage.setItem('otsuriDailyHistory',JSON.stringify(h));if(window.sendGradeRecord)sendGradeRecord('おつり検定',score,10)}
 $('pay').onclick=()=>{if(!playing){start();return}if(paid===price){combo++;let pts=price+combo*10;score+=pts;time+=10;$('msg').textContent='Excellent! +'+pts+' pts +10 sec'}else if(paid>price){combo++;let pts=Math.floor(price/2);score+=pts;time+=1;$('msg').textContent='Good! お釣り ¥'+(paid-price)+' +'+pts+' pts'}else{combo=0;$('msg').textContent='足りないよ！あと ¥'+(price-paid);update();return}update();setTimeout(newQ,700)};
 $('reset').onclick=()=>{paid=0;$('tray').textContent='';update()};
 newQ();update();
-</script></body></html>
+</script><script>
+// grade-record-v1: 成績記録フォームへ自動送信（モコが成績を見られるように）
+window.sendGradeRecord=function(subject,score,total,code){
+  try{
+    var learner=code||localStorage.getItem("mathDailyLearnerCode")||"";
+    if(!learner){try{learner=(JSON.parse(localStorage.getItem("questPet")||"{}").studentName||"")}catch(e){}}
+    if(!learner)learner="未設定";
+    var date=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Tokyo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+    var topics={};try{topics=(JSON.parse(localStorage.getItem("questTopicStats")||"{}")[subject]||{})}catch(e){}
+    var body=new URLSearchParams();
+    body.set("entry.706512054",date);
+    body.set("entry.1686771775",learner);
+    body.set("entry.265839149",subject);
+    body.set("entry.518466502",String(score));
+    body.set("entry.1456602884",String(total));
+    body.set("entry.2022452744",new Date().toISOString());
+    body.set("entry.1235772036",JSON.stringify(topics));
+    fetch("https://docs.google.com/forms/d/e/1FAIpQLSfTYoh7W357KsskmbUSxOf-1pRmKhF54_GzGSPPWKsgrMxJWA/formResponse",{method:"POST",mode:"no-cors",body:body}).catch(function(){});
+  }catch(e){}
+};
+</script>
+</body></html>
