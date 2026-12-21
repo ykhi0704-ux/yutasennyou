@@ -58,7 +58,7 @@
     <div class="hero">
       <div id="heroBoss" aria-hidden="true"></div>
       <div class="heroText">
-        <span class="badge pink">中学1・2年生 数学クエスト</span>
+        <span class="badge pink">小6〜中学 数学クエスト</span>
         <h1>毎日数学クエスト</h1>
         <p id="todayLabel" class="muted"></p>
       </div>
@@ -71,7 +71,7 @@
     <div class="mission">
       <div class="missionTitle">今日のミッション　10問クリアしよう</div>
       <div class="stars" aria-hidden="true">★★★</div>
-      <p class="muted" style="margin:6px 0 0">日付が変わると、数字や問題の組み合わせも変わります。分数は <code>3/4</code> のように入力できます。</p>
+      <p class="muted" style="margin:6px 0 0">小6から中学まで、やさしめの10問です（確率は3問）。日付が変わると、数字や問題の組み合わせも変わります。分数は <code>3/4</code> のように入力できます。</p>
     </div>
     <label for="learnerCode">学習者コード</label>
     <input id="learnerCode" autocomplete="off" placeholder="例：student1">
@@ -169,153 +169,251 @@ function mulberry32(seed) {
 }
 
 function makeQuestions(dateKey) {
-  const rng = mulberry32(hashSeed("math-daily:" + dateKey));
+  // easy-math-v2: 小6レベルから中学範囲まで易しめに。確率は10問中3問。
+  const rng = mulberry32(hashSeed("math-daily-easy:" + dateKey));
   const ri = (min, max) => Math.floor(rng() * (max - min + 1)) + min;
   const nz = (min, max) => { let v = 0; while (v === 0) v = ri(min, max); return v; };
   const pick = (arr) => arr[Math.floor(rng() * arr.length)];
+  const shuffle = (arr) => {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  };
   const signed = (n) => n < 0 ? `(${n})` : `${n}`;
   const term = (n) => n >= 0 ? `+ ${n}` : `- ${Math.abs(n)}`;
   const coef = (n, suffix) => n === 1 ? suffix : n === -1 ? `-${suffix}` : `${n}${suffix}`;
-  const questions = [];
+  const gcd = (a, b) => b === 0 ? a : gcd(b, a % b);
+  const fracText = (n, d) => {
+    const g = gcd(Math.abs(n), Math.abs(d)) || 1;
+    return `${n / g}/${d / g}`;
+  };
 
-  // 1. 正負の数
-  {
-    const a = nz(-18, 18), b = nz(-9, 9), c = ri(2, 6);
-    questions.push({
-      grade: "中1", topic: "正負の数",
-      prompt: `${signed(a)} - ${signed(b)} × ${c} を計算しなさい。`,
-      answer: a - b * c,
-      explanation: `かけ算を先に計算します。${a} - (${b * c}) = ${a - b * c} です。`
-    });
-  }
+  // ---- 小学校6年生レベル ----
+  const elementary = [
+    () => { // 分数のたし算・ひき算
+      const d = pick([4, 6, 8, 12]);
+      const a = ri(1, d - 1), b = ri(1, d - 1);
+      if (rng() < 0.5) {
+        return { grade: "小6", topic: "分数",
+          prompt: `${a}/${d} + ${b}/${d} を計算しなさい。分数で答えてください。`,
+          answer: (a + b) / d,
+          explanation: `分母はそのまま、分子を足します。(${a} + ${b})/${d} = ${fracText(a + b, d)} です。` };
+      }
+      const hi = Math.max(a, b), lo = Math.min(a, b) === Math.max(a, b) ? Math.max(a, b) - 1 : Math.min(a, b);
+      return { grade: "小6", topic: "分数",
+        prompt: `${hi}/${d} - ${lo}/${d} を計算しなさい。分数で答えてください。`,
+        answer: (hi - lo) / d,
+        explanation: `分母はそのまま、分子を引きます。(${hi} - ${lo})/${d} = ${fracText(hi - lo, d)} です。` };
+    },
+    () => { // 分数のかけ算
+      const a = ri(2, 5), b = pick([3, 4, 5, 6, 8]), c = ri(2, 5);
+      return { grade: "小6", topic: "分数",
+        prompt: `${a}/${b} × ${c} を計算しなさい。分数で答えてください。`,
+        answer: a * c / b,
+        explanation: `分子に ${c} をかけます。${a * c}/${b} = ${fracText(a * c, b)} です。` };
+    },
+    () => { // 小数のかけ算・わり算
+      if (rng() < 0.5) {
+        const a = ri(12, 49) / 10, b = ri(2, 9);
+        return { grade: "小6", topic: "小数",
+          prompt: `${a} × ${b} を計算しなさい。`,
+          answer: Math.round(a * b * 10) / 10,
+          explanation: `${Math.round(a * 10)} × ${b} = ${Math.round(a * 10) * b} として、小数点を1つ左へ動かすと ${Math.round(a * b * 10) / 10} です。` };
+      }
+      const b = ri(2, 9), q = ri(12, 49) / 10;
+      const a = Math.round(q * b * 10) / 10;
+      return { grade: "小6", topic: "小数",
+        prompt: `${a} ÷ ${b} を計算しなさい。`,
+        answer: q,
+        explanation: `${b} × ${q} = ${a} なので、答えは ${q} です。` };
+    },
+    () => { // 割合・百分率
+      const base = pick([200, 400, 500, 800, 1000, 2000]);
+      const rate = pick([10, 20, 25, 30, 40, 50, 60, 75]);
+      return { grade: "小6", topic: "割合",
+        prompt: `${base} 円の ${rate}% は何円ですか。`,
+        answer: base * rate / 100,
+        explanation: `${base} × ${rate} ÷ 100 = ${base * rate / 100} 円です。` };
+    },
+    () => { // 速さ
+      const speed = pick([40, 50, 60, 80]), time = pick([2, 3, 4, 5]);
+      if (rng() < 0.5) {
+        return { grade: "小6", topic: "速さ",
+          prompt: `時速 ${speed}km で ${time} 時間進むと、何km進みますか。`,
+          answer: speed * time,
+          explanation: `距離 = 速さ × 時間 なので、${speed} × ${time} = ${speed * time}km です。` };
+      }
+      return { grade: "小6", topic: "速さ",
+        prompt: `${speed * time}km の道のりを ${time} 時間で進みました。時速は何kmですか。`,
+        answer: speed,
+        explanation: `速さ = 距離 ÷ 時間 なので、${speed * time} ÷ ${time} = 時速 ${speed}km です。` };
+    },
+    () => { // 比
+      const a = ri(2, 5), b = ri(2, 5), k = ri(2, 6);
+      return { grade: "小6", topic: "比",
+        prompt: `x : ${b * k} = ${a} : ${b} のとき、x の値を求めなさい。`,
+        answer: a * k,
+        explanation: `右の比を ${k} 倍すると左になるので、x = ${a} × ${k} = ${a * k} です。` };
+    },
+    () => { // 面積
+      if (rng() < 0.5) {
+        const base = pick([6, 8, 10, 12, 14]), h = pick([4, 5, 6, 8, 10]);
+        return { grade: "小6", topic: "面積",
+          prompt: `底辺 ${base}cm、高さ ${h}cm の三角形の面積は何cm²ですか。`,
+          answer: base * h / 2,
+          explanation: `三角形の面積 = 底辺 × 高さ ÷ 2 なので、${base} × ${h} ÷ 2 = ${base * h / 2}cm² です。` };
+      }
+      const r = pick([2, 3, 4, 5, 10]);
+      return { grade: "小6", topic: "面積",
+        prompt: `半径 ${r}cm の円の面積は何cm²ですか。円周率は 3.14 とします。`,
+        answer: Math.round(3.14 * r * r * 100) / 100,
+        explanation: `円の面積 = 半径 × 半径 × 3.14 なので、${r} × ${r} × 3.14 = ${Math.round(3.14 * r * r * 100) / 100}cm² です。` };
+    },
+    () => { // 平均
+      const a = ri(6, 15), b = ri(6, 15), c = ri(6, 15);
+      const sum = a + b + c - ((a + b + c) % 3);
+      const cc = sum - a - b;
+      return { grade: "小6", topic: "平均",
+        prompt: `${a}、${b}、${cc} の3つの数の平均を求めなさい。`,
+        answer: sum / 3,
+        explanation: `合計は ${a} + ${b} + ${cc} = ${sum} で、${sum} ÷ 3 = ${sum / 3} です。` };
+    }
+  ];
 
-  // 2. 文字式への代入
-  {
-    const x = nz(-6, 8), a = ri(2, 7), b = nz(-12, 12);
-    questions.push({
-      grade: "中1", topic: "文字式",
-      prompt: `x = ${x} のとき、${coef(a, "x")} ${term(b)} の値を求めなさい。`,
-      answer: a * x + b,
-      explanation: `${a} × (${x}) ${term(b)} = ${a * x + b} です。`
-    });
-  }
+  // ---- 中学範囲（易しめ） ----
+  const junior = [
+    () => { // 正負の数
+      const a = nz(-12, 12), b = nz(-6, 6);
+      return { grade: "中1", topic: "正負の数",
+        prompt: `${signed(a)} + ${signed(b)} × 2 を計算しなさい。`,
+        answer: a + b * 2,
+        explanation: `かけ算を先に計算します。${a} + (${b * 2}) = ${a + b * 2} です。` };
+    },
+    () => { // 文字式への代入
+      const x = nz(-5, 6), a = ri(2, 5), b = nz(-9, 9);
+      return { grade: "中1", topic: "文字式",
+        prompt: `x = ${x} のとき、${coef(a, "x")} ${term(b)} の値を求めなさい。`,
+        answer: a * x + b,
+        explanation: `${a} × (${x}) ${term(b)} = ${a * x + b} です。` };
+    },
+    () => { // 一次方程式（易しめ）
+      const x = nz(-6, 10), a = ri(2, 6), b = nz(-12, 12);
+      return { grade: "中1", topic: "一次方程式",
+        prompt: `方程式 ${coef(a, "x")} ${term(b)} = ${a * x + b} を解きなさい。x の値を答えてください。`,
+        answer: x,
+        explanation: `${b} を右辺へ移すと ${coef(a, "x")} = ${a * x} となり、x = ${x} です。` };
+    },
+    () => { // 比例
+      const a = nz(-5, 5), x = nz(-6, 6);
+      return { grade: "中1", topic: "比例",
+        prompt: `y は x に比例し、比例定数は ${a} です。x = ${x} のとき、y の値を求めなさい。`,
+        answer: a * x,
+        explanation: `y = ${coef(a, "x")} なので、y = ${a} × (${x}) = ${a * x} です。` };
+    },
+    () => { // 三角形の内角
+      const a = ri(40, 80), b = ri(40, 80);
+      return { grade: "中1", topic: "平面図形",
+        prompt: `三角形の2つの内角が ${a}° と ${b}° です。残りの内角は何度ですか。`,
+        answer: 180 - a - b,
+        explanation: `三角形の内角の和は180°なので、180 - ${a} - ${b} = ${180 - a - b}° です。` };
+    },
+    () => { // 連立方程式（易しめ）
+      const x = nz(-5, 9), y = nz(-5, 9);
+      return { grade: "中2", topic: "連立方程式",
+        prompt: `x + y = ${x + y}、x - y = ${x - y} のとき、x の値を求めなさい。`,
+        answer: x,
+        explanation: `2つの式を足すと 2x = ${2 * x} となり、x = ${x} です。` };
+    },
+    () => { // 一次関数（易しめ）
+      const m = nz(-4, 4), b = nz(-8, 8), x = nz(-5, 6);
+      return { grade: "中2", topic: "一次関数",
+        prompt: `一次関数 y = ${coef(m, "x")} ${term(b)} について、x = ${x} のときの y の値を求めなさい。`,
+        answer: m * x + b,
+        explanation: `y = ${m} × (${x}) ${term(b)} = ${m * x + b} です。` };
+    }
+  ];
 
-  // 3. 一次方程式
-  {
-    const x = nz(-9, 12), a = ri(3, 8), c = ri(1, a - 1), b = nz(-15, 15);
-    const d = (a - c) * x + b;
-    questions.push({
-      grade: "中1", topic: "一次方程式",
-      prompt: `方程式 ${coef(a, "x")} ${term(b)} = ${coef(c, "x")} ${term(d)} を解きなさい。x の値を答えてください。`,
-      answer: x,
-      explanation: `x の項を左辺、数を右辺へ移すと ${coef(a - c, "x")} = ${d - b} となり、x = ${x} です。`
-    });
-  }
+  // ---- 確率（易しめ・基本） ----
+  const probability = [
+    () => { // さいころ
+      const kind = pick(["greater", "even", "multiple3"]);
+      if (kind === "greater") {
+        const t = ri(2, 5), count = 6 - t;
+        return { grade: "中2", topic: "確率",
+          prompt: `さいころを1回投げるとき、${t} より大きい目が出る確率を分数で答えなさい。`,
+          answer: count / 6,
+          explanation: `当てはまる目は ${count} 通り、全部で6通りなので、確率は ${count}/6 = ${fracText(count, 6)} です。` };
+      }
+      if (kind === "even") {
+        return { grade: "中2", topic: "確率",
+          prompt: `さいころを1回投げるとき、偶数の目が出る確率を分数で答えなさい。`,
+          answer: 3 / 6,
+          explanation: `偶数は2、4、6の3通り、全部で6通りなので、確率は 3/6 = 1/2 です。` };
+      }
+      return { grade: "中2", topic: "確率",
+        prompt: `さいころを1回投げるとき、3の倍数の目が出る確率を分数で答えなさい。`,
+        answer: 2 / 6,
+        explanation: `3の倍数は3、6の2通り、全部で6通りなので、確率は 2/6 = 1/3 です。` };
+    },
+    () => { // コイン2枚
+      if (rng() < 0.5) {
+        return { grade: "中2", topic: "確率",
+          prompt: `コインを2枚同時に投げるとき、2枚とも表が出る確率を分数で答えなさい。`,
+          answer: 1 / 4,
+          explanation: `出方は（表,表）（表,裏）（裏,表）（裏,裏）の4通りで、2枚とも表は1通りなので、確率は 1/4 です。` };
+      }
+      return { grade: "中2", topic: "確率",
+        prompt: `コインを2枚同時に投げるとき、表と裏が1枚ずつ出る確率を分数で答えなさい。`,
+        answer: 2 / 4,
+        explanation: `出方は全部で4通り、表と裏が1枚ずつは（表,裏）（裏,表）の2通りなので、確率は 2/4 = 1/2 です。` };
+    },
+    () => { // 玉の取り出し
+      const red = ri(2, 6), blue = ri(2, 6), total = red + blue;
+      const askRed = rng() < 0.5;
+      const count = askRed ? red : blue;
+      return { grade: "中2", topic: "確率",
+        prompt: `袋の中に赤玉が ${red} 個、青玉が ${blue} 個入っています。玉を1個取り出すとき、${askRed ? "赤" : "青"}玉が出る確率を分数で答えなさい。`,
+        answer: count / total,
+        explanation: `玉は全部で ${total} 個、${askRed ? "赤" : "青"}玉は ${count} 個なので、確率は ${count}/${total} = ${fracText(count, total)} です。` };
+    },
+    () => { // くじ
+      const total = pick([10, 12, 15, 20]), win = ri(2, total / 2);
+      return { grade: "中2", topic: "確率",
+        prompt: `${total} 本のくじの中に当たりが ${win} 本あります。くじを1本引くとき、当たる確率を分数で答えなさい。`,
+        answer: win / total,
+        explanation: `くじは全部で ${total} 本、当たりは ${win} 本なので、確率は ${win}/${total} = ${fracText(win, total)} です。` };
+    },
+    () => { // カード
+      const kind = pick(["even", "multiple5", "greater"]);
+      if (kind === "even") {
+        return { grade: "中2", topic: "確率",
+          prompt: `1から10までの数字が書かれたカードが10枚あります。1枚引くとき、偶数のカードが出る確率を分数で答えなさい。`,
+          answer: 5 / 10,
+          explanation: `偶数は2、4、6、8、10の5枚、全部で10枚なので、確率は 5/10 = 1/2 です。` };
+      }
+      if (kind === "multiple5") {
+        return { grade: "中2", topic: "確率",
+          prompt: `1から10までの数字が書かれたカードが10枚あります。1枚引くとき、5の倍数のカードが出る確率を分数で答えなさい。`,
+          answer: 2 / 10,
+          explanation: `5の倍数は5、10の2枚、全部で10枚なので、確率は 2/10 = 1/5 です。` };
+      }
+      const t = ri(4, 8), count = 10 - t;
+      return { grade: "中2", topic: "確率",
+        prompt: `1から10までの数字が書かれたカードが10枚あります。1枚引くとき、${t} より大きい数字のカードが出る確率を分数で答えなさい。`,
+        answer: count / 10,
+        explanation: `${t} より大きい数字は ${count} 枚、全部で10枚なので、確率は ${count}/10 = ${fracText(count, 10)} です。` };
+    }
+  ];
 
-  // 4. 比例・反比例
-  if (rng() < 0.5) {
-    const a = nz(-6, 6), x = nz(-8, 8);
-    questions.push({
-      grade: "中1", topic: "比例",
-      prompt: `y は x に比例し、比例定数は ${a} です。x = ${x} のとき、y の値を求めなさい。`,
-      answer: a * x,
-      explanation: `y = ${coef(a, "x")} なので、y = ${a} × (${x}) = ${a * x} です。`
-    });
-  } else {
-    const x = pick([2, 3, 4, 6, 8, 12]), y = pick([2, 3, 4, 6, 8, 12]);
-    const k = x * y, x2 = pick([2, 3, 4, 6, 8, 12].filter(v => k % v === 0));
-    questions.push({
-      grade: "中1", topic: "反比例",
-      prompt: `y は x に反比例し、x = ${x} のとき y = ${y} です。x = ${x2} のとき、y の値を求めなさい。`,
-      answer: k / x2,
-      explanation: `比例定数は ${x} × ${y} = ${k} です。y = ${k} ÷ ${x2} = ${k / x2} です。`
-    });
-  }
-
-  // 5. 図形または割合
-  if (rng() < 0.5) {
-    const a = ri(35, 85), b = ri(35, 85);
-    questions.push({
-      grade: "中1", topic: "平面図形",
-      prompt: `三角形の2つの内角が ${a}° と ${b}° です。残りの内角は何度ですか。`,
-      answer: 180 - a - b,
-      explanation: `三角形の内角の和は180°なので、180 - ${a} - ${b} = ${180 - a - b}° です。`
-    });
-  } else {
-    const base = pick([200, 400, 500, 800, 1000]), rate = pick([10, 20, 25, 30, 40, 50, 60, 75]);
-    questions.push({
-      grade: "中1", topic: "割合",
-      prompt: `${base} 円の ${rate}% は何円ですか。`,
-      answer: base * rate / 100,
-      explanation: `${base} × ${rate} ÷ 100 = ${base * rate / 100} 円です。`
-    });
-  }
-
-  // 6. 単項式の乗法（係数）
-  {
-    const a = nz(-6, 6), b = nz(-6, 6);
-    questions.push({
-      grade: "中2", topic: "式の計算",
-      prompt: `(${coef(a, "x²y")}) × (${coef(b, "xy²")}) を計算したとき、係数はいくつですか。`,
-      answer: a * b,
-      explanation: `係数同士をかけると ${a} × (${b}) = ${a * b} です。文字の部分は x³y³ になります。`
-    });
-  }
-
-  // 7. 展開
-  {
-    const a = nz(-9, 9), b = nz(-9, 9);
-    questions.push({
-      grade: "中2", topic: "式の計算",
-      prompt: `(x ${term(a)})(x ${term(b)}) を展開したとき、x の係数はいくつですか。`,
-      answer: a + b,
-      explanation: `(x ${term(a)})(x ${term(b)}) = x² ${term(a + b)}x ${term(a * b)} なので、x の係数は ${a + b} です。`
-    });
-  }
-
-  // 8. 連立方程式
-  {
-    const x = nz(-8, 12), y = nz(-8, 12);
-    questions.push({
-      grade: "中2", topic: "連立方程式",
-      prompt: `x + y = ${x + y}、x - y = ${x - y} のとき、x の値を求めなさい。`,
-      answer: x,
-      explanation: `2つの式を足すと 2x = ${2 * x} となり、x = ${x} です。`
-    });
-  }
-
-  // 9. 一次関数
-  {
-    const m = nz(-5, 5), b = nz(-10, 10), x = nz(-6, 8);
-    questions.push({
-      grade: "中2", topic: "一次関数",
-      prompt: `一次関数 y = ${coef(m, "x")} ${term(b)} について、x = ${x} のときの y の値を求めなさい。`,
-      answer: m * x + b,
-      explanation: `y = ${m} × (${x}) ${term(b)} = ${m * x + b} です。`
-    });
-  }
-
-  // 10. 確率または平行線の角
-  if (rng() < 0.5) {
-    const threshold = ri(2, 5);
-    const count = 6 - threshold;
-    questions.push({
-      grade: "中2", topic: "確率",
-      prompt: `さいころを1回投げるとき、${threshold} より大きい目が出る確率を分数で答えなさい。`,
-      answer: count / 6,
-      explanation: `当てはまる目は ${count} 通り、全部で6通りなので、確率は ${count}/6 です。約分した分数でも正解になります。`
-    });
-  } else {
-    const a = ri(35, 145);
-    questions.push({
-      grade: "中2", topic: "図形の性質",
-      prompt: `平行な2直線に1本の直線が交わり、同位角の1つが ${a}° です。その角と隣り合う角は何度ですか。`,
-      answer: 180 - a,
-      explanation: `隣り合う角の和は180°なので、180 - ${a} = ${180 - a}° です。`
-    });
-  }
-
-  return questions;
+  const questions = [
+    ...shuffle(elementary).slice(0, 4).map((make) => make()),
+    ...shuffle(junior).slice(0, 3).map((make) => make()),
+    ...shuffle(probability).slice(0, 3).map((make) => make())
+  ];
+  return shuffle(questions);
 }
 
 function recordTopicStats(subject, topic, correct) {
@@ -382,6 +480,12 @@ const BOSS_BY_TOPIC = {
   "連立方程式": ["フタゴン", "#b388ff", "x y"],
   "一次関数": ["グラフドン", "#4dabf7", "↗"],
   "確率": ["サイコロン", "#69db7c", "⚀"],
+  "分数": ["ブンスウモン", "#ffd43b", "1/2"],
+  "小数": ["ショウスウモン", "#ffa94d", "0.5"],
+  "速さ": ["ハヤサモン", "#4dabf7", "km"],
+  "比": ["ヒレイモン", "#63e6be", "a:b"],
+  "面積": ["メンセキン", "#ffa94d", "cm²"],
+  "平均": ["ヘイキン", "#b388ff", "÷"],
   "図形の性質": ["カクカクン", "#ffa94d", "∠"]
 };
 
