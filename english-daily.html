@@ -78,7 +78,7 @@
     <div class="mission">
       <div class="missionTitle">今日のミッション　20問クリアしよう</div>
       <div class="stars" aria-hidden="true">★★★</div>
-      <p class="muted" style="margin:6px 0 0">日付が変わると、出る単語も変わります。前半10問は英語→日本語の4択、後半10問は日本語→英語の記述です。</p>
+      <p class="muted" style="margin:6px 0 0">日付が変わると、出る単語も変わります。前半10問は英語→日本語の4択、後半10問は日本語→英語の記述です。動詞は基本の単語を中心にやさしめに出し、記述にはヒントが付きます。<!--easy-english-v2--></p>
     </div>
     <button id="startButton" type="button">今日の問題を始める</button>
     <p id="lastResult" class="muted small"></p>
@@ -148,7 +148,7 @@
 // [英単語, 意味, 種類]
 const WORDS = [
   // 動詞
-  ["go","行く","動詞"],["come","来る","動詞"],["see","見る","動詞"],["look","見る・ながめる","動詞"],["watch","（テレビなどを）見る","動詞"],
+  ["be","〜である・いる","動詞"],["have","持っている","動詞"],["do","する","動詞"],["can","できる","動詞"],["go","行く","動詞"],["come","来る","動詞"],["see","見る","動詞"],["look","見る・ながめる","動詞"],["watch","（テレビなどを）見る","動詞"],
   ["listen","聞く","動詞"],["hear","聞こえる","動詞"],["speak","話す","動詞"],["talk","話す・おしゃべりする","動詞"],["say","言う","動詞"],
   ["tell","伝える・教える","動詞"],["ask","たずねる・頼む","動詞"],["answer","答える","動詞"],["read","読む","動詞"],["write","書く","動詞"],
   ["study","勉強する","動詞"],["learn","学ぶ","動詞"],["teach","教える","動詞"],["know","知っている","動詞"],["think","考える・思う","動詞"],
@@ -232,11 +232,28 @@ function makeQuestions(dateKey) {
     }
     return a;
   };
-  const picked = shuffle(WORDS).slice(0, 20);
+  // easy-english-v2: 動詞が弱かったので、基本動詞を中心にやさしめに出す
+  const EASY_VERBS = new Set(["be","have","do","can","go","come","see","listen","speak","read","write","study","want","like","make","take","get","give","buy","eat","drink","play","run","walk","sing","help","work","meet","use","open","close","stand","sit","sleep","wait","need","look","say","ask","answer","know","think","live","cook","swim","dance","call","find","start"]);
+  const EASY_ADJ = new Set(["big","small","long","short","new","old","young","good","bad","happy","sad","busy","easy","hot","cold","warm","cool","hungry","tired","kind","quiet","clean","fast","slow","high","low","bright","early","late"]);
+  const EASY_ADV = new Set(["very","always","often","sometimes","now","here","there","again","together","soon","then","well","too","also","only","maybe","really","usually","already","still"]);
+  const pool = (cat, easySet) => shuffle(WORDS.filter(w => w[2] === cat && (!easySet || easySet.has(w[0]))));
+  const verbsEasy = pool("動詞", EASY_VERBS);
+  const verbsOther = shuffle(WORDS.filter(w => w[2] === "動詞" && !EASY_VERBS.has(w[0])));
+  const pickedRaw = [
+    ...verbsEasy.slice(0, 7),
+    ...verbsOther.slice(0, 1),
+    ...pool("名詞", null).slice(0, 6),
+    ...pool("形容詞", EASY_ADJ).slice(0, 4),
+    ...pool("副詞", EASY_ADV).slice(0, 2)
+  ];
+  // 前半（4択）と後半（記述）の両方に動詞が入るよう、全体をシャッフルして20問にする
+  const picked = shuffle(pickedRaw).slice(0, 20);
   return picked.map((entry, index) => {
     const [word, meaning, category] = entry;
     const englishToJapanese = index < 10;
-    const sameCategory = WORDS.filter(w => w[2] === category && w[0] !== word && w[1] !== meaning);
+    const CONFUSABLE = [["see","look","watch"],["listen","hear"],["speak","talk","say","tell"],["study","learn","teach"],["buy","sell"],["open","close"],["stand","sit"],["start","finish"],["remember","forget"],["bring","carry"],["arrive","leave"],["win","lose"],["big","small"],["hot","cold"],["fast","slow"],["happy","sad"],["easy","difficult"],["always","usually","often","sometimes","never"],["here","there"],["also","too"]];
+    const confusable = new Set(CONFUSABLE.filter(g => g.includes(word)).flat());
+    const sameCategory = WORDS.filter(w => w[2] === category && w[0] !== word && w[1] !== meaning && !confusable.has(w[0]));
     const others = WORDS.filter(w => w[2] !== category && w[0] !== word && w[1] !== meaning);
     const distractors = shuffle(sameCategory).slice(0, 3);
     while (distractors.length < 3) distractors.push(shuffle(others)[distractors.length]);
@@ -323,7 +340,7 @@ function renderQuestion() {
   $("quizBoss").innerHTML = bossSVG(boss[1], boss[2], true);
   $("bossName").textContent = `ボス：${boss[0]}`;
   $("questionText").textContent = q.prompt;
-  $("questionSub").textContent = q.englishToJapanese ? "この英単語の意味は？（4択）" : "この意味の英単語を書こう（記述）";
+  $("questionSub").textContent = q.englishToJapanese ? "この英単語の意味は？（4択）" : `この意味の英単語を書こう（記述）　ヒント：最初の文字は「${q.word[0]}」、全部で${q.word.length}文字`;
   $("choices").classList.toggle("hidden", !q.englishToJapanese);
   $("typingArea").classList.toggle("hidden", q.englishToJapanese);
   $("answerInput").value = "";
