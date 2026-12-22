@@ -379,6 +379,7 @@ const englishHistory = loadHistory("englishDailyHistory", "englishDailyLastResul
 const grammarHistory = loadHistory("grammarDailyHistory", "grammarDailyLastResult");
 const spanishHistory = loadHistory("spanishDailyHistory", "spanishDailyLastResult");
 const japaneseHistory = loadHistory("japaneseDailyHistory", "japaneseDailyLastResult");
+const reviewHistory = loadHistory("reviewQuestHistory", "reviewQuestLastResult");
 
 function dateKeyOffset(daysAgo) {
   const base = new Date(dateKey + "T12:00:00+09:00");
@@ -542,7 +543,7 @@ function savePet() {
   try { localStorage.setItem("questPet", JSON.stringify(petState)); } catch (_) {}
 }
 
-const allEntries = [...Object.entries(mathHistory), ...Object.entries(englishHistory), ...Object.entries(grammarHistory), ...Object.entries(spanishHistory), ...Object.entries(japaneseHistory)];
+const allEntries = [...Object.entries(mathHistory), ...Object.entries(englishHistory), ...Object.entries(grammarHistory), ...Object.entries(spanishHistory), ...Object.entries(japaneseHistory), ...Object.entries(reviewHistory)];
 const totalXP = allEntries.reduce((sum, [, e]) => sum + (e.score || 0), 0);
 // 今日（2026-12-20）だけ、孵化できる分のごはんをはじめから付与
 if (dateKey === "2026-12-20" && !petState.hatchBonus) {
@@ -917,7 +918,7 @@ renderPet();
 
 <script>
 (function(){
-const keys=["mathDailyHistory","englishDailyHistory","grammarDailyHistory","spanishDailyHistory","japaneseDailyHistory","sudokuDailyHistory"];
+const keys=["mathDailyHistory","englishDailyHistory","grammarDailyHistory","spanishDailyHistory","japaneseDailyHistory","sudokuDailyHistory","reviewQuestHistory"];
 let xp=0;keys.forEach(k=>{try{const h=JSON.parse(localStorage.getItem(k)||"{}");Object.values(h).forEach(v=>xp+=v.score||0)}catch(_){}});
 const levels=[{xp:0,name:"テント村"},{xp:50,name:"木の家と石の道"},{xp:150,name:"橋とお店"},{xp:300,name:"学校と灯台"},{xp:500,name:"お城のまち"},{xp:800,name:"夢の島"}];
 let lv=1;levels.forEach((l,i)=>{if(xp>=l.xp)lv=i+1});

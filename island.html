@@ -53,7 +53,7 @@ setTimeout(wander,600);setInterval(wander,3200);
 </script>
 <script>
 (function(){
-const keys=["mathDailyHistory","englishDailyHistory","grammarDailyHistory","spanishDailyHistory","japaneseDailyHistory","sudokuDailyHistory"];
+const keys=["mathDailyHistory","englishDailyHistory","grammarDailyHistory","spanishDailyHistory","japaneseDailyHistory","sudokuDailyHistory","reviewQuestHistory"];
 let xp=0;keys.forEach(k=>{try{const h=JSON.parse(localStorage.getItem(k)||"{}");Object.values(h).forEach(v=>xp+=v.score||0)}catch(_){}});
 const levels=[{xp:0,name:"テント村"},{xp:50,name:"木の家と石の道"},{xp:150,name:"橋とお店"},{xp:300,name:"学校と灯台"},{xp:500,name:"お城のまち"},{xp:800,name:"夢の島"}];
 let lv=1;levels.forEach((l,i)=>{if(xp>=l.xp)lv=i+1});

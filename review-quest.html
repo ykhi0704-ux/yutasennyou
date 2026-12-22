@@ -1,0 +1,910 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>復習クエスト</title>
+<!-- review-quest-v1 -->
+<style>
+:root{color-scheme:light;--bg:#c3fae8;--card:#fffaf0;--text:#172033;--muted:#6b6480;--accent:#0ca678;--pink:#ff5d8f;--border:#172033}
+*{box-sizing:border-box}
+body{margin:0;padding:6px;font-family:"Hiragino Maru Gothic ProN","Yu Gothic UI","Noto Sans JP",system-ui,sans-serif;background:radial-gradient(circle at 18px 18px,rgba(255,255,255,.5) 0 5px,transparent 6px) 0 0/46px 46px,var(--bg);color:var(--text)}
+main{width:min(560px,100%);margin:4px auto}
+.card{background:var(--card);border:4px solid var(--border);border-radius:22px;padding:12px;box-shadow:0 7px 0 var(--border)}
+h1{font-size:24px;margin:2px 0;font-weight:900}
+h2{font-size:20px;margin:2px 0;font-weight:900}
+p{margin:5px 0;line-height:1.55;font-size:14px}
+.muted{color:var(--muted)} .small{font-size:12px}
+.badge{display:inline-block;padding:3px 9px;border:3px solid var(--border);border-radius:999px;background:#fff;font-weight:900;font-size:12px}
+.badge.green{background:#b8f3dc}.badge.pink{background:#ffd0df}.badge.yellow{background:#fff3bf}.badge.blue{background:#d0ebff}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.spacer{flex:1}
+button{border:3px solid var(--border);border-radius:14px;padding:9px 14px;font:inherit;font-size:15px;font-weight:900;cursor:pointer;background:var(--accent);color:#fff;box-shadow:0 4px 0 var(--border);margin:4px 0}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--border)}
+button.secondary{background:#fff;color:var(--text)}
+button:disabled{opacity:.6;cursor:default}
+input{width:100%;font:inherit;font-size:18px;font-weight:800;padding:9px;border:3px solid var(--border);border-radius:14px;outline:none;background:#fff;color:var(--text)}
+.progressWrap{height:12px;background:#fff;border:3px solid var(--border);border-radius:999px;overflow:hidden;margin:7px 0}
+.progress{height:100%;width:0;background:repeating-linear-gradient(45deg,#0ca678 0 12px,#38d9a9 12px 24px);transition:width .25s}
+.question{font-size:21px;font-weight:900;line-height:1.4;margin:9px 0;overflow-wrap:anywhere}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:7px 0}
+.choice{background:#fff;color:var(--text);min-height:46px;margin:0;padding:8px;font-size:15px;overflow-wrap:anywhere}
+.choice.correct{background:#b2f2bb}.choice.wrong{background:#ffc9c9}.choice.dim{opacity:.45}
+.feedback{border:3px solid var(--border);border-radius:14px;padding:8px;margin:7px 0;line-height:1.5;display:none;font-weight:700;font-size:14px}
+.feedback.ok{display:block;background:#d9fbe9}.feedback.ng{display:block;background:#ffe1e0}
+.score{font-size:40px;font-weight:900;margin:4px 0}
+.breakdown{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+.breakdown span{background:#fff;border:3px solid var(--border);border-radius:12px;padding:5px 9px;font-weight:900;font-size:14px}
+.hidden{display:none!important}
+a{color:#0b7285;font-weight:900}
+</style>
+</head>
+<body>
+<main>
+<section id="startScreen" class="card">
+  <span class="badge green">週1回の復習テスト</span>
+  <h1>🔁 復習クエスト</h1>
+  <p><b>英語10問・数学10問・国語10問の合計30問</b>だよ。</p>
+  <p>前に間違えた・苦手な分野を多めに、得意な分野も混ぜて出題するよ。1週間に1回くらい挑戦しよう。</p>
+  <p id="weekLabel" class="muted small"></p>
+  <p id="lastLabel" class="muted small"></p>
+  <button id="startButton" type="button">復習テストを始める</button>
+  <p class="small"><a href="index.html">← トップ画面へ戻る</a></p>
+</section>
+
+<section id="quizScreen" class="card hidden" aria-live="polite">
+  <div class="row">
+    <span id="subjectBadge" class="badge blue"></span>
+    <span id="topicBadge" class="badge green"></span>
+    <span id="tagBadge" class="badge yellow hidden"></span>
+    <span class="spacer"></span>
+    <strong id="counter"></strong>
+  </div>
+  <div class="progressWrap"><div id="progress" class="progress"></div></div>
+  <div id="questionText" class="question"></div>
+  <div id="choices" class="choices hidden"></div>
+  <div id="typedArea" class="hidden">
+    <input id="answerInput" autocomplete="off" placeholder="答えを入力">
+    <p id="hintLabel" class="muted small"></p>
+  </div>
+  <div class="row">
+    <button id="checkButton" type="button" class="hidden">答え合わせ</button>
+    <button id="nextButton" type="button" class="secondary hidden">次の問題へ</button>
+  </div>
+  <div id="feedback" class="feedback"></div>
+</section>
+
+<section id="resultScreen" class="card hidden">
+  <span class="badge green">復習テスト完了</span>
+  <h2>結果</h2>
+  <div id="scoreText" class="score"></div>
+  <div id="breakdown" class="breakdown"></div>
+  <p id="resultMessage"></p>
+  <p id="missedLabel" class="small"></p>
+  <p id="recordStatus" class="muted small"></p>
+  <div class="row">
+    <button id="retryButton" type="button" class="secondary">もう一度やる</button>
+    <button id="topButton" type="button">トップへ戻る</button>
+  </div>
+</section>
+</main>
+
+<script>
+"use strict";
+/* review-quest-v1: 週1回、英語・数学・国語 各10問。苦手分野多め＋得意分野も混ぜる。
+   問題データと生成ロジックは各教科ページ（英単語・英文法・数学・国語）から再利用。 */
+const englishMake = (() => {
+// [英単語, 意味, 種類]
+const WORDS = [
+  // 動詞
+  ["be","〜である・いる","動詞"],["have","持っている","動詞"],["do","する","動詞"],["can","できる","動詞"],["go","行く","動詞"],["come","来る","動詞"],["see","見る","動詞"],["look","見る・ながめる","動詞"],["watch","（テレビなどを）見る","動詞"],
+  ["listen","聞く","動詞"],["hear","聞こえる","動詞"],["speak","話す","動詞"],["talk","話す・おしゃべりする","動詞"],["say","言う","動詞"],
+  ["tell","伝える・教える","動詞"],["ask","たずねる・頼む","動詞"],["answer","答える","動詞"],["read","読む","動詞"],["write","書く","動詞"],
+  ["study","勉強する","動詞"],["learn","学ぶ","動詞"],["teach","教える","動詞"],["know","知っている","動詞"],["think","考える・思う","動詞"],
+  ["want","ほしい・したい","動詞"],["like","好きである","動詞"],["love","大好きである","動詞"],["live","住む・生きる","動詞"],["make","作る","動詞"],
+  ["take","取る・連れて行く","動詞"],["get","手に入れる・なる","動詞"],["give","与える","動詞"],["buy","買う","動詞"],["sell","売る","動詞"],
+  ["eat","食べる","動詞"],["drink","飲む","動詞"],["cook","料理する","動詞"],["play","遊ぶ・（スポーツを）する","動詞"],["run","走る","動詞"],
+  ["walk","歩く","動詞"],["swim","泳ぐ","動詞"],["sing","歌う","動詞"],["dance","踊る","動詞"],["draw","（絵を）描く","動詞"],
+  ["help","助ける","動詞"],["work","働く","動詞"],["visit","訪問する","動詞"],["meet","会う","動詞"],["call","電話する・呼ぶ","動詞"],
+  ["use","使う","動詞"],["find","見つける","動詞"],["keep","保つ・持ち続ける","動詞"],["start","始める","動詞"],["finish","終える","動詞"],
+  ["open","開ける","動詞"],["close","閉める","動詞"],["stand","立つ","動詞"],["sit","座る","動詞"],["sleep","眠る","動詞"],
+  ["wake","目覚める","動詞"],["wait","待つ","動詞"],["try","試す・努力する","動詞"],["need","必要とする","動詞"],["hope","望む","動詞"],
+  ["enjoy","楽しむ","動詞"],["join","参加する","動詞"],["practice","練習する","動詞"],["remember","覚えている","動詞"],["forget","忘れる","動詞"],
+  ["understand","理解する","動詞"],["believe","信じる","動詞"],["choose","選ぶ","動詞"],["decide","決める","動詞"],["change","変える・変わる","動詞"],
+  ["bring","持ってくる","動詞"],["carry","運ぶ","動詞"],["send","送る","動詞"],["receive","受け取る","動詞"],["arrive","到着する","動詞"],
+  ["leave","出発する・去る","動詞"],["stay","滞在する・とどまる","動詞"],["travel","旅行する","動詞"],["grow","育つ・育てる","動詞"],["win","勝つ","動詞"],
+  // 名詞
+  ["school","学校","名詞"],["student","生徒・学生","名詞"],["teacher","先生","名詞"],["friend","友達","名詞"],["family","家族","名詞"],
+  ["morning","朝","名詞"],["night","夜","名詞"],["today","今日","名詞"],["tomorrow","明日","名詞"],["yesterday","昨日","名詞"],
+  ["week","週","名詞"],["month","月","名詞"],["year","年","名詞"],["time","時間・回","名詞"],["day","日・昼間","名詞"],
+  ["house","家","名詞"],["room","部屋","名詞"],["door","ドア","名詞"],["window","窓","名詞"],["desk","机","名詞"],
+  ["chair","いす","名詞"],["book","本","名詞"],["notebook","ノート","名詞"],["pencil","鉛筆","名詞"],["bag","かばん","名詞"],
+  ["city","都市","名詞"],["town","町","名詞"],["country","国・田舎","名詞"],["world","世界","名詞"],["place","場所","名詞"],
+  ["station","駅","名詞"],["shop","店","名詞"],["park","公園","名詞"],["library","図書館","名詞"],["hospital","病院","名詞"],
+  ["food","食べ物","名詞"],["breakfast","朝食","名詞"],["lunch","昼食","名詞"],["dinner","夕食","名詞"],["water","水","名詞"],
+  ["music","音楽","名詞"],["movie","映画","名詞"],["game","試合・ゲーム","名詞"],["sport","スポーツ","名詞"],["picture","絵・写真","名詞"],
+  ["animal","動物","名詞"],["dog","犬","名詞"],["cat","猫","名詞"],["bird","鳥","名詞"],["fish","魚","名詞"],
+  ["tree","木","名詞"],["flower","花","名詞"],["sea","海","名詞"],["river","川","名詞"],["mountain","山","名詞"],
+  ["weather","天気","名詞"],["rain","雨","名詞"],["snow","雪","名詞"],["sun","太陽","名詞"],["sky","空","名詞"],
+  ["question","質問・問題","名詞"],["homework","宿題","名詞"],["word","単語・言葉","名詞"],["language","言語","名詞"],["subject","教科","名詞"],
+  ["history","歴史","名詞"],["science","科学・理科","名詞"],["math","数学","名詞"],["idea","考え・アイデア","名詞"],["dream","夢","名詞"],
+  ["future","未来","名詞"],["life","生活・命","名詞"],["people","人々","名詞"],["child","子ども","名詞"],["person","人","名詞"],
+  ["money","お金","名詞"],["price","値段","名詞"],["name","名前","名詞"],["address","住所","名詞"],["letter","手紙・文字","名詞"],
+  // 形容詞
+  ["big","大きい","形容詞"],["small","小さい","形容詞"],["long","長い","形容詞"],["short","短い・背が低い","形容詞"],["new","新しい","形容詞"],
+  ["old","古い・年を取った","形容詞"],["young","若い","形容詞"],["good","よい","形容詞"],["bad","悪い","形容詞"],["happy","幸せな・うれしい","形容詞"],
+  ["sad","悲しい","形容詞"],["busy","忙しい","形容詞"],["free","自由な・ひまな","形容詞"],["easy","簡単な","形容詞"],["difficult","難しい","形容詞"],
+  ["important","重要な","形容詞"],["famous","有名な","形容詞"],["popular","人気のある","形容詞"],["beautiful","美しい","形容詞"],["pretty","かわいい・きれいな","形容詞"],
+  ["strong","強い","形容詞"],["weak","弱い","形容詞"],["fast","速い","形容詞"],["slow","遅い","形容詞"],["hot","暑い・熱い","形容詞"],
+  ["cold","寒い・冷たい","形容詞"],["warm","暖かい","形容詞"],["cool","涼しい・かっこいい","形容詞"],["hungry","お腹がすいた","形容詞"],["tired","疲れた","形容詞"],
+  ["kind","親切な","形容詞"],["friendly","友好的な","形容詞"],["careful","注意深い","形容詞"],["quiet","静かな","形容詞"],["noisy","うるさい","形容詞"],
+  ["clean","きれいな・清潔な","形容詞"],["dirty","汚い","形容詞"],["safe","安全な","形容詞"],["dangerous","危険な","形容詞"],["useful","役に立つ","形容詞"],
+  ["interesting","面白い","形容詞"],["exciting","わくわくする","形容詞"],["surprised","驚いた","形容詞"],["ready","準備ができている","形容詞"],["sure","確信している","形容詞"],
+  ["different","異なる","形容詞"],["same","同じ","形容詞"],["first","最初の","形容詞"],["last","最後の","形容詞"],["next","次の","形容詞"],
+  ["early","早い","形容詞"],["late","遅い・遅れた","形容詞"],["high","高い","形容詞"],["low","低い","形容詞"],["bright","明るい","形容詞"],
+  // 副詞・その他
+  ["very","とても","副詞"],["really","本当に","副詞"],["always","いつも","副詞"],["usually","たいてい","副詞"],["often","よく・しばしば","副詞"],
+  ["sometimes","ときどき","副詞"],["never","決して〜ない","副詞"],["already","すでに","副詞"],["still","まだ","副詞"],["just","ちょうど・ただ〜だけ","副詞"],
+  ["together","一緒に","副詞"],["alone","一人で","副詞"],["again","再び・もう一度","副詞"],["soon","まもなく","副詞"],["now","今","副詞"],
+  ["then","そのとき・それから","副詞"],["here","ここに・ここで","副詞"],["there","そこに・そこで","副詞"],["where","どこに・どこで","副詞"],["when","いつ","副詞"],
+  ["why","なぜ","副詞"],["how","どのように・どれくらい","副詞"],["well","上手に・よく","副詞"],["quickly","素早く","副詞"],["slowly","ゆっくりと","副詞"],
+  ["carefully","注意深く","副詞"],["happily","幸せに・喜んで","副詞"],["finally","ついに・最後に","副詞"],["suddenly","突然","副詞"],["almost","ほとんど","副詞"],
+  ["enough","十分に","副詞"],["too","〜もまた・あまりに","副詞"],["also","〜もまた","副詞"],["only","〜だけ","副詞"],["even","〜でさえ","副詞"],
+  ["maybe","たぶん","副詞"],["probably","おそらく","副詞"],["actually","実は","副詞"],["especially","特に","副詞"],["recently","最近","副詞"]
+];
+
+function hashSeed(text) {
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+function mulberry32(seed) {
+  return function() {
+    let t = seed += 0x6D2B79F5;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function makeQuestions(dateKey) {
+  const rng = mulberry32(hashSeed("english-daily:" + dateKey));
+  const shuffle = (arr) => {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  };
+  // easy-english-v2: 動詞が弱かったので、基本動詞を中心にやさしめに出す
+  const EASY_VERBS = new Set(["be","have","do","can","go","come","see","listen","speak","read","write","study","want","like","make","take","get","give","buy","eat","drink","play","run","walk","sing","help","work","meet","use","open","close","stand","sit","sleep","wait","need","look","say","ask","answer","know","think","live","cook","swim","dance","call","find","start"]);
+  const EASY_ADJ = new Set(["big","small","long","short","new","old","young","good","bad","happy","sad","busy","easy","hot","cold","warm","cool","hungry","tired","kind","quiet","clean","fast","slow","high","low","bright","early","late"]);
+  const EASY_ADV = new Set(["very","always","often","sometimes","now","here","there","again","together","soon","then","well","too","also","only","maybe","really","usually","already","still"]);
+  const pool = (cat, easySet) => shuffle(WORDS.filter(w => w[2] === cat && (!easySet || easySet.has(w[0]))));
+  const verbsEasy = pool("動詞", EASY_VERBS);
+  const verbsOther = shuffle(WORDS.filter(w => w[2] === "動詞" && !EASY_VERBS.has(w[0])));
+  const pickedRaw = [
+    ...verbsEasy.slice(0, 7),
+    ...verbsOther.slice(0, 1),
+    ...pool("名詞", null).slice(0, 6),
+    ...pool("形容詞", EASY_ADJ).slice(0, 4),
+    ...pool("副詞", EASY_ADV).slice(0, 2)
+  ];
+  // 前半（4択）と後半（記述）の両方に動詞が入るよう、全体をシャッフルして20問にする
+  const picked = shuffle(pickedRaw).slice(0, 20);
+  return picked.map((entry, index) => {
+    const [word, meaning, category] = entry;
+    const englishToJapanese = index < 10;
+    const CONFUSABLE = [["see","look","watch"],["listen","hear"],["speak","talk","say","tell"],["study","learn","teach"],["buy","sell"],["open","close"],["stand","sit"],["start","finish"],["remember","forget"],["bring","carry"],["arrive","leave"],["win","lose"],["big","small"],["hot","cold"],["fast","slow"],["happy","sad"],["easy","difficult"],["always","usually","often","sometimes","never"],["here","there"],["also","too"]];
+    const confusable = new Set(CONFUSABLE.filter(g => g.includes(word)).flat());
+    const sameCategory = WORDS.filter(w => w[2] === category && w[0] !== word && w[1] !== meaning && !confusable.has(w[0]));
+    const others = WORDS.filter(w => w[2] !== category && w[0] !== word && w[1] !== meaning);
+    const distractors = shuffle(sameCategory).slice(0, 3);
+    while (distractors.length < 3) distractors.push(shuffle(others)[distractors.length]);
+    const choices = englishToJapanese ? shuffle([entry, ...distractors]).map(w => w[1]) : [];
+    return {
+      word, meaning, category, englishToJapanese,
+      prompt: englishToJapanese ? word : meaning,
+      answer: englishToJapanese ? meaning : word,
+      choices
+    };
+  });
+}
+return makeQuestions;
+})();
+const grammarMake = (() => {
+const CHOICE = [["be動詞", "I ___ a student.", "am", ["am", "is", "are", "be"], "私は生徒です。", "I のあとは am。"], ["be動詞", "She ___ my sister.", "is", ["am", "is", "are", "be"], "彼女は私の妹です。", "She のあとは is。"], ["be動詞", "They ___ in the park.", "are", ["am", "is", "are", "was"], "彼らは公園にいます。", "They のあとは are。"], ["一般動詞", "I ___ soccer every day.", "play", ["play", "plays", "playing", "played"], "私は毎日サッカーをします。", "I のあとは動詞の原形。"], ["三単現", "He ___ tennis on Sundays.", "plays", ["play", "plays", "playing", "to play"], "彼は日曜日にテニスをします。", "He のあとは動詞に s。"], ["三単現", "She ___ English very well.", "speaks", ["speak", "speaks", "speaking", "to speak"], "彼女は英語をとても上手に話します。", "She のあとは動詞に s。"], ["否定文", "I ___ like natto.", "don't", ["don't", "doesn't", "isn't", "aren't"], "私は納豆が好きではありません。", "I の否定は don't。"], ["否定文", "He ___ watch TV.", "doesn't", ["don't", "doesn't", "isn't", "aren't"], "彼はテレビを見ません。", "He の否定は doesn't＋原形。"], ["疑問文", "___ you like music?", "Do", ["Do", "Does", "Is", "Are"], "あなたは音楽が好きですか。", "一般動詞の疑問文は Do で始める。"], ["疑問文", "___ she play the piano?", "Does", ["Do", "Does", "Is", "Are"], "彼女はピアノを弾きますか。", "She の疑問文は Does＋原形。"], ["過去形", "I ___ to school yesterday.", "went", ["go", "goes", "went", "gone"], "私は昨日学校へ行きました。", "go の過去形は went。"], ["過去形", "She ___ a letter last night.", "wrote", ["write", "writes", "wrote", "written"], "彼女は昨夜手紙を書きました。", "write の過去形は wrote。"], ["過去形", "We ___ soccer yesterday.", "played", ["play", "plays", "played", "playing"], "私たちは昨日サッカーをしました。", "yesterday があるので過去形。"], ["過去形", "He ___ busy yesterday.", "was", ["is", "are", "was", "were"], "彼は昨日忙しかったです。", "He の過去は was。"], ["過去形", "They ___ at home last night.", "were", ["is", "are", "was", "were"], "彼らは昨夜家にいました。", "They の過去は were。"], ["進行形", "I ___ studying now.", "am", ["am", "is", "are", "be"], "私は今勉強しています。", "now は進行形 am＋ing。"], ["進行形", "She is ___ a book.", "reading", ["read", "reads", "reading", "to read"], "彼女は本を読んでいます。", "is のあとは ing 形。"], ["進行形", "They ___ playing baseball.", "are", ["am", "is", "are", "was"], "彼らは野球をしています。", "They の進行形は are＋ing。"], ["未来", "I ___ visit Kyoto tomorrow.", "will", ["will", "am", "does", "did"], "私は明日京都を訪れます。", "tomorrow は will＋原形。"], ["未来", "She is ___ to study tonight.", "going", ["go", "goes", "going", "went"], "彼女は今夜勉強するつもりです。", "be going to で未来。"], ["助動詞", "I ___ swim very fast.", "can", ["can", "am", "does", "did"], "私はとても速く泳げます。", "can のあとは原形。"], ["助動詞", "You ___ be quiet in the library.", "must", ["must", "are", "does", "did"], "図書館では静かにしなければなりません。", "must のあとは原形。"], ["助動詞", "___ I open the window?", "May", ["May", "Am", "Does", "Did"], "窓を開けてもいいですか。", "許可は May I 〜?"], ["疑問詞", "___ is your name?", "What", ["What", "Where", "When", "Who"], "あなたの名前は何ですか。", "名前を聞くのは What。"], ["疑問詞", "___ do you live?", "Where", ["What", "Where", "When", "Why"], "あなたはどこに住んでいますか。", "場所は Where。"], ["疑問詞", "___ is your birthday?", "When", ["What", "Where", "When", "How"], "あなたの誕生日はいつですか。", "時は When。"], ["疑問詞", "___ is that girl?", "Who", ["What", "Where", "Who", "How"], "あの女の子は誰ですか。", "人は Who。"], ["疑問詞", "___ do you go to school? — By bus.", "How", ["What", "Where", "When", "How"], "どうやって学校へ行きますか。", "手段は How。"], ["代名詞", "This is ___ book.", "my", ["I", "my", "me", "mine"], "これは私の本です。", "名詞の前は my。"], ["代名詞", "I like ___.", "him", ["he", "his", "him", "himself"], "私は彼が好きです。", "動詞のあとは him。"], ["代名詞", "That bag is ___.", "hers", ["she", "her", "hers", "herself"], "あのバッグは彼女のものです。", "〜のものは hers。"], ["前置詞", "The cat is ___ the table.", "under", ["under", "between", "before", "after"], "猫はテーブルの下にいます。", "下は under。"], ["前置詞", "I get up ___ seven.", "at", ["at", "on", "in", "to"], "私は7時に起きます。", "時刻の前は at。"], ["前置詞", "My birthday is ___ May.", "in", ["at", "on", "in", "to"], "私の誕生日は5月です。", "月の前は in。"], ["前置詞", "We have a test ___ Monday.", "on", ["at", "on", "in", "to"], "月曜日にテストがあります。", "曜日の前は on。"], ["比較", "This book is ___ than that one.", "more interesting", ["interesting", "more interesting", "most interesting", "interestinger"], "この本はあの本より面白いです。", "長い形容詞は more。"], ["比較", "He is the ___ in our class.", "tallest", ["tall", "taller", "tallest", "more tall"], "彼はクラスで一番背が高いです。", "the＋最上級。"], ["比較", "I am ___ than my brother.", "younger", ["young", "younger", "youngest", "more young"], "私は兄より若いです。", "than の前は比較級。"], ["不定詞", "I want ___ a doctor.", "to be", ["be", "to be", "being", "am"], "私は医者になりたいです。", "want to＋原形。"], ["不定詞", "She went to the library ___ books.", "to read", ["read", "reads", "to read", "reading"], "彼女は本を読むために図書館へ行きました。", "目的は to＋原形。"], ["動名詞", "I enjoy ___ music.", "listening to", ["listen", "listens", "listening to", "to listen"], "私は音楽を聞くのが好きです。", "enjoy のあとは ing。"], ["接続詞", "I was tired, ___ I went to bed early.", "so", ["so", "but", "or", "if"], "疲れていたので早く寝ました。", "理由→結果は so。"], ["there is", "___ a park near my house.", "There is", ["There is", "There are", "It is", "They are"], "私の家の近くに公園があります。", "単数なので There is。"], ["受動態", "This house ___ built in 1990.", "was", ["is", "was", "are", "were"], "この家は1990年に建てられました。", "過去の受動態は was＋過去分詞。"], ["現在完了", "I have ___ finished my homework.", "already", ["already", "yet", "ever", "never"], "私はすでに宿題を終えました。", "肯定文では already。"], ["現在完了", "Have you ___ been to Hokkaido?", "ever", ["already", "ever", "yet", "just"], "北海道へ行ったことがありますか。", "経験の疑問文は ever。"]];
+const TYPED = [["be動詞", "You ___ a good singer.", "are", [], "あなたは歌が上手です。", "You のあとは are。"], ["三単現", "My father ___ to work by train.", "goes", [], "父は電車で仕事へ行きます。", "My father は三単現、go→goes。"], ["三単現", "She ___ her homework after dinner.", "does", [], "彼女は夕食後に宿題をします。", "do→does。"], ["一般動詞", "We ___ English at school.", "study", [], "私たちは学校で英語を勉強します。", "We のあとは原形。"], ["否定文", "She ___ like coffee.", "doesn't", ["does not"], "彼女はコーヒーが好きではありません。", "She の否定は doesn't。"], ["疑問文", "___ he speak Japanese?", "Does", [], "彼は日本語を話しますか。", "He の疑問文は Does。"], ["過去形", "I ___ a movie yesterday.", "saw", [], "私は昨日映画を見ました。", "see の過去形は saw。"], ["過去形", "They ___ to the zoo last Sunday.", "went", [], "彼らは先週の日曜日、動物園へ行きました。", "go の過去形は went。"], ["過去形", "She ___ breakfast at seven yesterday.", "ate", [], "彼女は昨日7時に朝食を食べました。", "eat の過去形は ate。"], ["過去形", "We ___ very happy then.", "were", [], "私たちはそのときとても幸せでした。", "We の過去は were。"], ["進行形", "He is ___ in the river.", "swimming", [], "彼は川で泳いでいます。", "swim→swimming。"], ["進行形", "I ___ reading a comic now.", "am", [], "私は今マンガを読んでいます。", "I の進行形は am＋ing。"], ["未来", "We ___ have a party tomorrow.", "will", [], "私たちは明日パーティーをします。", "tomorrow は will。"], ["未来", "I am going ___ buy a new bag.", "to", [], "私は新しいバッグを買うつもりです。", "be going to。"], ["助動詞", "She ___ speak English well.", "can", [], "彼女は英語を上手に話せます。", "できるは can。"], ["助動詞", "You ___ not run in the hall.", "must", [], "廊下を走ってはいけません。", "禁止は must not。"], ["疑問詞", "___ are you late? — Because I missed the bus.", "Why", [], "なぜ遅れたのですか。", "理由は Why。"], ["疑問詞", "___ old are you?", "How", [], "あなたは何歳ですか。", "How old で年齢。"], ["疑問詞", "___ book is this?", "Whose", [], "これは誰の本ですか。", "誰のものかは Whose。"], ["代名詞", "___ is my best friend.", "He", ["She"], "彼は私の親友です。", "主語は He。"], ["代名詞", "Please give ___ some water.", "me", [], "私に水をください。", "give のあとは me。"], ["代名詞", "This pen is ___.", "mine", [], "このペンは私のものです。", "私のものは mine。"], ["前置詞", "The station is ___ front of the park.", "in", [], "駅は公園の前にあります。", "in front of で〜の前に。"], ["前置詞", "I was born ___ 2012.", "in", [], "私は2012年に生まれました。", "年の前は in。"], ["前置詞", "She goes to school ___ foot.", "on", [], "彼女は歩いて学校へ行きます。", "on foot で歩いて。"], ["前置詞", "Thank you ___ your help.", "for", [], "助けてくれてありがとう。", "thank you for 〜。"], ["比較", "Tokyo is ___ than Osaka.", "bigger", [], "東京は大阪より大きいです。", "big→bigger。"], ["比較", "This is the ___ movie of all.", "best", [], "これは全部の中で一番いい映画です。", "good の最上級は best。"], ["比較", "He runs as ___ as me.", "fast", [], "彼は私と同じくらい速く走ります。", "as＋原級＋as。"], ["不定詞", "I like ___ play soccer.", "to", [], "私はサッカーをするのが好きです。", "like to＋原形。"], ["不定詞", "It is important ___ study every day.", "to", [], "毎日勉強することは大切です。", "It is 〜 to。"], ["動名詞", "___ English is fun.", "Studying", ["Learning"], "英語を勉強することは楽しいです。", "主語は ing 形。"], ["動名詞", "He finished ___ the room.", "cleaning", [], "彼は部屋の掃除を終えました。", "finish のあとは ing。"], ["接続詞", "Study hard, ___ you will pass the test.", "and", [], "一生懸命勉強しなさい、そうすれば合格します。", "命令文＋and。"], ["接続詞", "Hurry up, ___ you will be late.", "or", [], "急ぎなさい、さもないと遅れます。", "命令文＋or。"], ["there is", "There ___ two cats in the garden.", "are", [], "庭に猫が2匹います。", "複数なので There are。"], ["受動態", "English is ___ in many countries.", "spoken", [], "英語は多くの国で話されています。", "speak の過去分詞は spoken。"], ["現在完了", "I have lived here ___ 2020.", "since", [], "私は2020年からここに住んでいます。", "起点は since。"], ["現在完了", "She has been sick ___ three days.", "for", [], "彼女は3日間病気です。", "期間は for。"], ["現在完了", "I have not finished ___ .", "yet", [], "私はまだ終えていません。", "否定文では yet。"]];
+function hashSeed(text) {
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+function mulberry32(seed) {
+  return function() {
+    let t = seed += 0x6D2B79F5;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+
+function makeQuestions(dateKey) {
+  const rng = mulberry32(hashSeed("grammar-daily:" + dateKey));
+  const shuffle = (arr) => { const a = arr.slice(); for (let i=a.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; };
+  const choiceQs = shuffle(CHOICE).slice(0,5).map(([topic,prompt,answer,choices,jp,exp]) => ({topic,prompt,answer,choices:shuffle(choices),jp,exp,choice:true,sentence:prompt.replace("___",answer)}));
+  const typedQs = shuffle(TYPED).slice(0,5).map(([topic,prompt,answer,variants,jp,exp]) => ({topic,prompt,answer,variants,jp,exp,choice:false,sentence:prompt.replace("___",answer)}));
+  return [...choiceQs, ...typedQs];
+}
+return makeQuestions;
+})();
+const japaneseMake = (() => {
+const CHOICE = [["漢字の読み", "「相殺」の読み方は？", "そうさい", ["そうさい", "あいさつ", "そうさつ", "しょうさい"], "相殺＝そうさい", "互いに差し引いて帳消しにすること。"], ["漢字の読み", "「早急」の読み方は？", "さっきゅう", ["そうきゅう", "さっきゅう", "はやきゅう", "さきゅう"], "早急＝さっきゅう", "急ぐこと。さっきゅうと読む。"], ["漢字の読み", "「依存」の読み方は？", "いぞん", ["いそん", "いぞん", "えぞん", "いじゅん"], "依存＝いぞん", "頼って存在すること。"], ["漢字の読み", "「出納」の読み方は？", "すいとう", ["しゅつのう", "すいとう", "しゅっとう", "すいのう"], "出納＝すいとう", "金銭の出し入れ。"], ["漢字の読み", "「貼付」の読み方は？", "ちょうふ", ["てんぷ", "ちょうふ", "はりつけ", "てんふ"], "貼付＝ちょうふ", "貼り付けること。"], ["漢字の読み", "「漸く」の読み方は？", "ようやく", ["ぜんく", "ようやく", "しばらく", "やっとく"], "漸く＝ようやく", "やっと、しだいに。"], ["漢字の読み", "「汎用」の読み方は？", "はんよう", ["ぼんよう", "はんよう", "ひろよう", "ばんよう"], "汎用＝はんよう", "広く使えること。"], ["漢字の読み", "「語彙」の読み方は？", "ごい", ["ごい", "ごき", "かたりい", "ごしゅう"], "語彙＝ごい", "言葉の集まり。"], ["四字熟語", "意味が「一つのことに心を集中すること」の四字熟語は？", "一心不乱", ["一心不乱", "二束三文", "三日坊主", "四苦八苦"], "一心不乱", "心を一つに集中する。"], ["四字熟語", "「自業自得」の意味は？", "自分の行いの結果を自分で受けること", ["自分の行いの結果を自分で受けること", "自由に仕事をすること", "自分で得をすること", "自然に得られること"], "自業自得", "自分の行いの報いを受ける。"], ["四字熟語", "意味が「何度失敗してもくじけないこと」の四字熟語は？", "七転八起", ["七転八起", "一石二鳥", "弱肉強食", "因果応報"], "七転八起", "何度転んでも起き上がる。"], ["四字熟語", "「一石二鳥」の意味は？", "一つのことで二つの利益を得ること", ["一つのことで二つの利益を得ること", "石で鳥を追うこと", "二つの石を投げること", "鳥が二羽いること"], "一石二鳥", "一挙両得。"], ["慣用句", "「腹を割る」の意味は？", "本心を打ち明ける", ["本心を打ち明ける", "怒る", "お腹が痛い", "決心する"], "腹を割る", "本心を隠さず話す。"], ["慣用句", "「目を丸くする」の意味は？", "驚く", ["驚く", "眠い", "よく見る", "怒る"], "目を丸くする", "驚いて目を見開く。"], ["慣用句", "「頭が下がる」の意味は？", "感心して尊敬する", ["感心して尊敬する", "疲れる", "謝る", "眠くなる"], "頭が下がる", "感心・尊敬の気持ち。"], ["慣用句", "「水に流す」の意味は？", "過去のことを許して忘れる", ["過去のことを許して忘れる", "洗う", "捨てる", "泳ぐ"], "水に流す", "なかったことにする。"], ["品詞", "「美しい花」の「美しい」の品詞は？", "形容詞", ["形容詞", "動詞", "名詞", "副詞"], "美しい＝形容詞", "言い切りが「い」。"], ["品詞", "「静かな部屋」の「静かな」の品詞は？", "形容動詞", ["形容詞", "形容動詞", "副詞", "連体詞"], "静かな＝形容動詞", "言い切りが「だ」。"], ["品詞", "「走る」の品詞は？", "動詞", ["動詞", "名詞", "形容詞", "助詞"], "走る＝動詞", "動作を表す。"], ["品詞", "「とても速い」の「とても」の品詞は？", "副詞", ["副詞", "形容詞", "接続詞", "助動詞"], "とても＝副詞", "用言を修飾する。"], ["品詞", "「この本」の「この」の品詞は？", "連体詞", ["連体詞", "代名詞", "副詞", "形容詞"], "この＝連体詞", "体言を修飾する。"], ["品詞", "「しかし」の品詞は？", "接続詞", ["接続詞", "副詞", "助詞", "感動詞"], "しかし＝接続詞", "文と文をつなぐ。"], ["活用", "「書く」の未然形は？", "書か", ["書か", "書き", "書く", "書け"], "書く→書か", "五段活用。"], ["活用", "「食べる」の連用形は？", "食べ", ["食べ", "食べる", "食べれ", "食べよ"], "食べる→食べ", "下一段活用。"], ["活用", "「来る」の活用の種類は？", "カ行変格活用", ["五段活用", "上一段活用", "カ行変格活用", "サ行変格活用"], "来る＝カ変", "来るだけの活用。"], ["活用", "「する」の活用の種類は？", "サ行変格活用", ["五段活用", "下一段活用", "カ行変格活用", "サ行変格活用"], "する＝サ変", "するだけの活用。"], ["活用", "「見る」の活用の種類は？", "上一段活用", ["五段活用", "上一段活用", "下一段活用", "カ行変格活用"], "見る＝上一段", "み・み・みる・みる・みれ・みよ。"], ["助動詞", "「行かれる」の「れる」は何を表す？", "受け身・可能・自発・尊敬のいずれか", ["受け身・可能・自発・尊敬のいずれか", "過去", "打ち消し", "推量"], "れる", "文脈で意味が決まる。"], ["助動詞", "「行かない」の「ない」は？", "打ち消しの助動詞", ["打ち消しの助動詞", "過去の助動詞", "推量の助動詞", "希望の助動詞"], "ない＝打ち消し", "〜ない。"], ["助動詞", "「行った」の「た」は？", "過去・完了の助動詞", ["過去・完了の助動詞", "打ち消し", "受け身", "可能"], "た＝過去・完了", "〜た。"], ["敬語", "「行く」の尊敬語は？", "いらっしゃる", ["いらっしゃる", "参る", "伺う", "拝見する"], "行く→いらっしゃる", "相手の動作を高める。"], ["敬語", "「見る」の謙譲語は？", "拝見する", ["拝見する", "ご覧になる", "見られる", "お見えになる"], "見る→拝見する", "自分の動作をへりくだる。"], ["敬語", "「言う」の尊敬語は？", "おっしゃる", ["おっしゃる", "申す", "申し上げる", "拝聴する"], "言う→おっしゃる", "相手の動作。"], ["敬語", "「聞く」の謙譲語は？", "伺う", ["伺う", "お聞きになる", "聞かれる", "ご存じだ"], "聞く→伺う", "自分の動作。"], ["古典", "古文「いとをかし」の「いと」の意味は？", "とても", ["とても", "少し", "まったく", "いつも"], "いと＝とても", "程度がはなはだしい。"], ["古典", "古文「あはれなり」の意味に近いのは？", "しみじみと趣がある", ["しみじみと趣がある", "かわいそうだだけ", "うるさい", "速い"], "あはれ", "しみじみした感動。"], ["古典", "「春はあけぼの」の作者は？", "清少納言", ["清少納言", "紫式部", "松尾芭蕉", "鴨長明"], "枕草子", "清少納言の随筆。"], ["古典", "「源氏物語」の作者は？", "紫式部", ["清少納言", "紫式部", "紀貫之", "菅原道真"], "源氏物語", "紫式部の物語。"], ["古典", "俳句の季語「蛙」はどの季節？", "春", ["春", "夏", "秋", "冬"], "蛙＝春", "古池や蛙飛び込む水の音。"], ["漢文", "漢文の返り点「レ点」の読み方は？", "すぐ下の字から返って読む", ["すぐ下の字から返って読む", "二字以上返る", "読まない", "上から読む"], "レ点", "直下の字を先に読む。"], ["語句", "「類義語」の組み合わせは？", "開始―始まり", ["開始―始まり", "明るい―暗い", "上―下", "行く―来る"], "類義語", "意味が似ている語。"], ["語句", "「対義語」の組み合わせは？", "積極的―消極的", ["積極的―消極的", "美しい―きれい", "速い―早い", "開始―出発"], "対義語", "反対の意味。"], ["語句", "「同音異義語」の例は？", "橋―箸", ["橋―箸", "山―川", "大きい―小さい", "走る―歩く"], "同音異義語", "音が同じで意味が違う。"], ["文の成分", "「私は本を読む。」の述語は？", "読む", ["私は", "本を", "読む", "私"], "述語＝読む", "どうするを表す。"], ["文の成分", "「鳥が空を飛ぶ。」の主語は？", "鳥が", ["鳥が", "空を", "飛ぶ", "空"], "主語＝鳥が", "何がを表す。"], ["表現", "「まるで宝石のようだ」は何という表現？", "直喩", ["直喩", "隠喩", "擬人法", "倒置法"], "直喩", "「ようだ」を使うたとえ。"]];
+const TYPED = [["漢字の書き", "「ケイカクを立てる」のケイカクを漢字で書こう", "計画", [], "計画", "計＋画。"], ["漢字の書き", "「キョウリョクする」のキョウリョクを漢字で書こう", "協力", [], "協力", "協＋力。"], ["漢字の書き", "「カンキョウを守る」のカンキョウを漢字で書こう", "環境", [], "環境", "環＋境。"], ["漢字の書き", "「セイチョウする」のセイチョウを漢字で書こう", "成長", [], "成長", "成＋長。"], ["漢字の書き", "「ドリョクする」のドリョクを漢字で書こう", "努力", [], "努力", "努＋力。"], ["漢字の書き", "「カンサツする」のカンサツを漢字で書こう", "観察", [], "観察", "観＋察。"], ["漢字の書き", "「ヒョウゲンする」のヒョウゲンを漢字で書こう", "表現", [], "表現", "表＋現。"], ["漢字の書き", "「キョウソウする」のキョウソウを漢字で書こう", "競争", [], "競争", "競＋争。"], ["漢字の読み", "「曖昧」の読み方をひらがなで書こう", "あいまい", [], "曖昧", "はっきりしないこと。"], ["漢字の読み", "「矛盾」の読み方をひらがなで書こう", "むじゅん", [], "矛盾", "つじつまが合わないこと。"], ["漢字の読み", "「挨拶」の読み方をひらがなで書こう", "あいさつ", [], "挨拶", "あいさつ。"], ["漢字の読み", "「憂鬱」の読み方をひらがなで書こう", "ゆううつ", [], "憂鬱", "気分が晴れないこと。"], ["四字熟語", "「一心___乱」の空欄に入る漢字を書こう", "不", [], "一心不乱", "心を集中すること。"], ["四字熟語", "「七転___起」の空欄に入る漢字を書こう", "八", [], "七転八起", "何度失敗しても起き上がる。"], ["四字熟語", "「自業自___」の空欄に入る漢字を書こう", "得", [], "自業自得", "自分の行いの結果。"], ["四字熟語", "「弱肉___食」の空欄に入る漢字を書こう", "強", [], "弱肉強食", "強い者が勝つ。"], ["慣用句", "「___を丸くする」＝驚く。空欄に入る漢字を書こう", "目", [], "目を丸くする", "驚くこと。"], ["慣用句", "「腹を___」＝本心を打ち明ける。空欄に入る漢字を書こう", "割る", ["わる"], "腹を割る", "本心を話す。"], ["慣用句", "「頭が___」＝感心する。空欄に入る漢字を書こう", "下がる", ["さがる"], "頭が下がる", "感心・尊敬。"], ["慣用句", "「水に___」＝許して忘れる。空欄に入る漢字を書こう", "流す", ["ながす"], "水に流す", "なかったことにする。"], ["品詞", "「速く走る」の「速く」の品詞を書こう", "副詞", [], "速く＝副詞", "動詞を修飾する。"], ["品詞", "「本を読む」の「を」の品詞を書こう", "助詞", [], "を＝助詞", "格助詞。"], ["品詞", "「行かない」の「ない」の品詞を書こう", "助動詞", [], "ない＝助動詞", "打ち消し。"], ["品詞", "「大きな山」の「大きな」の品詞を書こう", "連体詞", [], "大きな＝連体詞", "体言を修飾する。"], ["活用", "「読む」の連用形を書こう", "読み", [], "読む→読み", "五段活用。"], ["活用", "「起きる」の未然形を書こう", "起き", [], "起きる→起き", "上一段活用。"], ["活用", "「寝る」の終止形を書こう", "寝る", [], "寝る", "言い切りの形。"], ["活用", "「来る」の連用形を書こう", "来", ["き"], "来る→来（き）", "カ行変格活用。"], ["敬語", "「食べる」の尊敬語を書こう", "召し上がる", [], "召し上がる", "相手の動作。"], ["敬語", "「行く」の謙譲語を書こう", "参る", ["伺う"], "参る", "自分の動作。"], ["敬語", "「知っている」の尊敬語を書こう", "ご存じだ", ["ご存じ", "ご存知だ", "ご存知"], "ご存じだ", "相手について言う。"], ["敬語", "「もらう」の謙譲語を書こう", "いただく", ["頂く"], "いただく", "自分の動作。"], ["古典", "古文「をかし」の意味を書こう（例：趣がある）", "趣がある", ["おもしろい", "趣深い", "風情がある"], "をかし", "趣がある・おもしろい。"], ["古典", "古文「いみじ」の意味を書こう（例：たいそう）", "たいそう", ["とても", "ひどく", "はなはだ"], "いみじ", "程度がはなはだしい。"], ["古典", "「枕草子」の作者を書こう", "清少納言", [], "枕草子", "清少納言。"], ["古典", "「奥の細道」の作者を書こう", "松尾芭蕉", ["芭蕉"], "奥の細道", "松尾芭蕉の紀行文。"], ["語句", "「開始」の類義語を書こう（例：始まり）", "始まり", ["出発", "スタート", "始める"], "類義語", "意味が似ている語。"], ["語句", "「明るい」の対義語を書こう", "暗い", [], "対義語", "反対の意味。"], ["文の成分", "「彼は先生だ。」の述語を書こう", "先生だ", ["だ"], "述語", "何だを表す。"], ["表現", "「月が笑う」のような、人でないものを人のように表す表現を書こう", "擬人法", [], "擬人法", "人をたとえる表現。"]];
+function hashSeed(text) {
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+function mulberry32(seed) {
+  return function() {
+    let t = seed += 0x6D2B79F5;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+
+function makeQuestions(dateKey) {
+  const rng = mulberry32(hashSeed("japanese-daily:" + dateKey));
+  const shuffle = (arr) => { const a = arr.slice(); for (let i=a.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; };
+  const choiceQs = shuffle(CHOICE).slice(0,5).map(([topic,prompt,answer,choices,jp,exp]) => ({topic,prompt,answer,choices:shuffle(choices),jp,exp,choice:true,sentence:prompt.replace("___",answer)}));
+  const typedQs = shuffle(TYPED).slice(0,5).map(([topic,prompt,answer,variants,jp,exp]) => ({topic,prompt,answer,variants,jp,exp,choice:false,sentence:prompt.replace("___",answer)}));
+  return [...choiceQs, ...typedQs];
+}
+return makeQuestions;
+})();
+const mathMake = (() => {
+function hashSeed(text) {
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+function mulberry32(seed) {
+  return function() {
+    let t = seed += 0x6D2B79F5;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function makeQuestions(dateKey) {
+  // easy-math-v2: 小6レベルから中学範囲まで易しめに。確率は10問中3問。
+  const rng = mulberry32(hashSeed("math-daily-easy:" + dateKey));
+  const ri = (min, max) => Math.floor(rng() * (max - min + 1)) + min;
+  const nz = (min, max) => { let v = 0; while (v === 0) v = ri(min, max); return v; };
+  const pick = (arr) => arr[Math.floor(rng() * arr.length)];
+  const shuffle = (arr) => {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  };
+  const signed = (n) => n < 0 ? `(${n})` : `${n}`;
+  const term = (n) => n >= 0 ? `+ ${n}` : `- ${Math.abs(n)}`;
+  const coef = (n, suffix) => n === 1 ? suffix : n === -1 ? `-${suffix}` : `${n}${suffix}`;
+  const gcd = (a, b) => b === 0 ? a : gcd(b, a % b);
+  const fracText = (n, d) => {
+    const g = gcd(Math.abs(n), Math.abs(d)) || 1;
+    return `${n / g}/${d / g}`;
+  };
+
+  // ---- 小学校6年生レベル ----
+  const elementary = [
+    () => { // 分数のたし算・ひき算
+      const d = pick([4, 6, 8, 12]);
+      const a = ri(1, d - 1), b = ri(1, d - 1);
+      if (rng() < 0.5) {
+        return { grade: "小6", topic: "分数",
+          prompt: `${a}/${d} + ${b}/${d} を計算しなさい。分数で答えてください。`,
+          answer: (a + b) / d,
+          explanation: `分母はそのまま、分子を足します。(${a} + ${b})/${d} = ${fracText(a + b, d)} です。` };
+      }
+      const hi = Math.max(a, b), lo = Math.min(a, b) === Math.max(a, b) ? Math.max(a, b) - 1 : Math.min(a, b);
+      return { grade: "小6", topic: "分数",
+        prompt: `${hi}/${d} - ${lo}/${d} を計算しなさい。分数で答えてください。`,
+        answer: (hi - lo) / d,
+        explanation: `分母はそのまま、分子を引きます。(${hi} - ${lo})/${d} = ${fracText(hi - lo, d)} です。` };
+    },
+    () => { // 分数のかけ算
+      const a = ri(2, 5), b = pick([3, 4, 5, 6, 8]), c = ri(2, 5);
+      return { grade: "小6", topic: "分数",
+        prompt: `${a}/${b} × ${c} を計算しなさい。分数で答えてください。`,
+        answer: a * c / b,
+        explanation: `分子に ${c} をかけます。${a * c}/${b} = ${fracText(a * c, b)} です。` };
+    },
+    () => { // 小数のかけ算・わり算
+      if (rng() < 0.5) {
+        const a = ri(12, 49) / 10, b = ri(2, 9);
+        return { grade: "小6", topic: "小数",
+          prompt: `${a} × ${b} を計算しなさい。`,
+          answer: Math.round(a * b * 10) / 10,
+          explanation: `${Math.round(a * 10)} × ${b} = ${Math.round(a * 10) * b} として、小数点を1つ左へ動かすと ${Math.round(a * b * 10) / 10} です。` };
+      }
+      const b = ri(2, 9), q = ri(12, 49) / 10;
+      const a = Math.round(q * b * 10) / 10;
+      return { grade: "小6", topic: "小数",
+        prompt: `${a} ÷ ${b} を計算しなさい。`,
+        answer: q,
+        explanation: `${b} × ${q} = ${a} なので、答えは ${q} です。` };
+    },
+    () => { // 割合・百分率
+      const base = pick([200, 400, 500, 800, 1000, 2000]);
+      const rate = pick([10, 20, 25, 30, 40, 50, 60, 75]);
+      return { grade: "小6", topic: "割合",
+        prompt: `${base} 円の ${rate}% は何円ですか。`,
+        answer: base * rate / 100,
+        explanation: `${base} × ${rate} ÷ 100 = ${base * rate / 100} 円です。` };
+    },
+    () => { // 速さ
+      const speed = pick([40, 50, 60, 80]), time = pick([2, 3, 4, 5]);
+      if (rng() < 0.5) {
+        return { grade: "小6", topic: "速さ",
+          prompt: `時速 ${speed}km で ${time} 時間進むと、何km進みますか。`,
+          answer: speed * time,
+          explanation: `距離 = 速さ × 時間 なので、${speed} × ${time} = ${speed * time}km です。` };
+      }
+      return { grade: "小6", topic: "速さ",
+        prompt: `${speed * time}km の道のりを ${time} 時間で進みました。時速は何kmですか。`,
+        answer: speed,
+        explanation: `速さ = 距離 ÷ 時間 なので、${speed * time} ÷ ${time} = 時速 ${speed}km です。` };
+    },
+    () => { // 比
+      const a = ri(2, 5), b = ri(2, 5), k = ri(2, 6);
+      return { grade: "小6", topic: "比",
+        prompt: `x : ${b * k} = ${a} : ${b} のとき、x の値を求めなさい。`,
+        answer: a * k,
+        explanation: `右の比を ${k} 倍すると左になるので、x = ${a} × ${k} = ${a * k} です。` };
+    },
+    () => { // 面積
+      if (rng() < 0.5) {
+        const base = pick([6, 8, 10, 12, 14]), h = pick([4, 5, 6, 8, 10]);
+        return { grade: "小6", topic: "面積",
+          prompt: `底辺 ${base}cm、高さ ${h}cm の三角形の面積は何cm²ですか。`,
+          answer: base * h / 2,
+          explanation: `三角形の面積 = 底辺 × 高さ ÷ 2 なので、${base} × ${h} ÷ 2 = ${base * h / 2}cm² です。` };
+      }
+      const r = pick([2, 3, 4, 5, 10]);
+      return { grade: "小6", topic: "面積",
+        prompt: `半径 ${r}cm の円の面積は何cm²ですか。円周率は 3.14 とします。`,
+        answer: Math.round(3.14 * r * r * 100) / 100,
+        explanation: `円の面積 = 半径 × 半径 × 3.14 なので、${r} × ${r} × 3.14 = ${Math.round(3.14 * r * r * 100) / 100}cm² です。` };
+    },
+    () => { // 平均
+      const a = ri(6, 15), b = ri(6, 15), c = ri(6, 15);
+      const sum = a + b + c - ((a + b + c) % 3);
+      const cc = sum - a - b;
+      return { grade: "小6", topic: "平均",
+        prompt: `${a}、${b}、${cc} の3つの数の平均を求めなさい。`,
+        answer: sum / 3,
+        explanation: `合計は ${a} + ${b} + ${cc} = ${sum} で、${sum} ÷ 3 = ${sum / 3} です。` };
+    }
+  ];
+
+  // ---- 中学範囲（易しめ） ----
+  const junior = [
+    () => { // 正負の数
+      const a = nz(-12, 12), b = nz(-6, 6);
+      return { grade: "中1", topic: "正負の数",
+        prompt: `${signed(a)} + ${signed(b)} × 2 を計算しなさい。`,
+        answer: a + b * 2,
+        explanation: `かけ算を先に計算します。${a} + (${b * 2}) = ${a + b * 2} です。` };
+    },
+    () => { // 文字式への代入
+      const x = nz(-5, 6), a = ri(2, 5), b = nz(-9, 9);
+      return { grade: "中1", topic: "文字式",
+        prompt: `x = ${x} のとき、${coef(a, "x")} ${term(b)} の値を求めなさい。`,
+        answer: a * x + b,
+        explanation: `${a} × (${x}) ${term(b)} = ${a * x + b} です。` };
+    },
+    () => { // 一次方程式（易しめ）
+      const x = nz(-6, 10), a = ri(2, 6), b = nz(-12, 12);
+      return { grade: "中1", topic: "一次方程式",
+        prompt: `方程式 ${coef(a, "x")} ${term(b)} = ${a * x + b} を解きなさい。x の値を答えてください。`,
+        answer: x,
+        explanation: `${b} を右辺へ移すと ${coef(a, "x")} = ${a * x} となり、x = ${x} です。` };
+    },
+    () => { // 比例
+      const a = nz(-5, 5), x = nz(-6, 6);
+      return { grade: "中1", topic: "比例",
+        prompt: `y は x に比例し、比例定数は ${a} です。x = ${x} のとき、y の値を求めなさい。`,
+        answer: a * x,
+        explanation: `y = ${coef(a, "x")} なので、y = ${a} × (${x}) = ${a * x} です。` };
+    },
+    () => { // 三角形の内角
+      const a = ri(40, 80), b = ri(40, 80);
+      return { grade: "中1", topic: "平面図形",
+        prompt: `三角形の2つの内角が ${a}° と ${b}° です。残りの内角は何度ですか。`,
+        answer: 180 - a - b,
+        explanation: `三角形の内角の和は180°なので、180 - ${a} - ${b} = ${180 - a - b}° です。` };
+    },
+    () => { // 連立方程式（易しめ）
+      const x = nz(-5, 9), y = nz(-5, 9);
+      return { grade: "中2", topic: "連立方程式",
+        prompt: `x + y = ${x + y}、x - y = ${x - y} のとき、x の値を求めなさい。`,
+        answer: x,
+        explanation: `2つの式を足すと 2x = ${2 * x} となり、x = ${x} です。` };
+    },
+    () => { // 一次関数（易しめ）
+      const m = nz(-4, 4), b = nz(-8, 8), x = nz(-5, 6);
+      return { grade: "中2", topic: "一次関数",
+        prompt: `一次関数 y = ${coef(m, "x")} ${term(b)} について、x = ${x} のときの y の値を求めなさい。`,
+        answer: m * x + b,
+        explanation: `y = ${m} × (${x}) ${term(b)} = ${m * x + b} です。` };
+    }
+  ];
+
+  // ---- 確率（易しめ・基本） ----
+  const probability = [
+    () => { // さいころ
+      const kind = pick(["greater", "even", "multiple3"]);
+      if (kind === "greater") {
+        const t = ri(2, 5), count = 6 - t;
+        return { grade: "中2", topic: "確率",
+          prompt: `さいころを1回投げるとき、${t} より大きい目が出る確率を分数で答えなさい。`,
+          answer: count / 6,
+          explanation: `当てはまる目は ${count} 通り、全部で6通りなので、確率は ${count}/6 = ${fracText(count, 6)} です。` };
+      }
+      if (kind === "even") {
+        return { grade: "中2", topic: "確率",
+          prompt: `さいころを1回投げるとき、偶数の目が出る確率を分数で答えなさい。`,
+          answer: 3 / 6,
+          explanation: `偶数は2、4、6の3通り、全部で6通りなので、確率は 3/6 = 1/2 です。` };
+      }
+      return { grade: "中2", topic: "確率",
+        prompt: `さいころを1回投げるとき、3の倍数の目が出る確率を分数で答えなさい。`,
+        answer: 2 / 6,
+        explanation: `3の倍数は3、6の2通り、全部で6通りなので、確率は 2/6 = 1/3 です。` };
+    },
+    () => { // コイン2枚
+      if (rng() < 0.5) {
+        return { grade: "中2", topic: "確率",
+          prompt: `コインを2枚同時に投げるとき、2枚とも表が出る確率を分数で答えなさい。`,
+          answer: 1 / 4,
+          explanation: `出方は（表,表）（表,裏）（裏,表）（裏,裏）の4通りで、2枚とも表は1通りなので、確率は 1/4 です。` };
+      }
+      return { grade: "中2", topic: "確率",
+        prompt: `コインを2枚同時に投げるとき、表と裏が1枚ずつ出る確率を分数で答えなさい。`,
+        answer: 2 / 4,
+        explanation: `出方は全部で4通り、表と裏が1枚ずつは（表,裏）（裏,表）の2通りなので、確率は 2/4 = 1/2 です。` };
+    },
+    () => { // 玉の取り出し
+      const red = ri(2, 6), blue = ri(2, 6), total = red + blue;
+      const askRed = rng() < 0.5;
+      const count = askRed ? red : blue;
+      return { grade: "中2", topic: "確率",
+        prompt: `袋の中に赤玉が ${red} 個、青玉が ${blue} 個入っています。玉を1個取り出すとき、${askRed ? "赤" : "青"}玉が出る確率を分数で答えなさい。`,
+        answer: count / total,
+        explanation: `玉は全部で ${total} 個、${askRed ? "赤" : "青"}玉は ${count} 個なので、確率は ${count}/${total} = ${fracText(count, total)} です。` };
+    },
+    () => { // くじ
+      const total = pick([10, 12, 15, 20]), win = ri(2, total / 2);
+      return { grade: "中2", topic: "確率",
+        prompt: `${total} 本のくじの中に当たりが ${win} 本あります。くじを1本引くとき、当たる確率を分数で答えなさい。`,
+        answer: win / total,
+        explanation: `くじは全部で ${total} 本、当たりは ${win} 本なので、確率は ${win}/${total} = ${fracText(win, total)} です。` };
+    },
+    () => { // カード
+      const kind = pick(["even", "multiple5", "greater"]);
+      if (kind === "even") {
+        return { grade: "中2", topic: "確率",
+          prompt: `1から10までの数字が書かれたカードが10枚あります。1枚引くとき、偶数のカードが出る確率を分数で答えなさい。`,
+          answer: 5 / 10,
+          explanation: `偶数は2、4、6、8、10の5枚、全部で10枚なので、確率は 5/10 = 1/2 です。` };
+      }
+      if (kind === "multiple5") {
+        return { grade: "中2", topic: "確率",
+          prompt: `1から10までの数字が書かれたカードが10枚あります。1枚引くとき、5の倍数のカードが出る確率を分数で答えなさい。`,
+          answer: 2 / 10,
+          explanation: `5の倍数は5、10の2枚、全部で10枚なので、確率は 2/10 = 1/5 です。` };
+      }
+      const t = ri(4, 8), count = 10 - t;
+      return { grade: "中2", topic: "確率",
+        prompt: `1から10までの数字が書かれたカードが10枚あります。1枚引くとき、${t} より大きい数字のカードが出る確率を分数で答えなさい。`,
+        answer: count / 10,
+        explanation: `${t} より大きい数字は ${count} 枚、全部で10枚なので、確率は ${count}/10 = ${fracText(count, 10)} です。` };
+    }
+  ];
+
+  const questions = [
+    ...shuffle(elementary).slice(0, 4).map((make) => make()),
+    ...shuffle(junior).slice(0, 3).map((make) => make()),
+    ...shuffle(probability).slice(0, 3).map((make) => make())
+  ];
+  return shuffle(questions);
+}
+return makeQuestions;
+})();
+const VERB_EXAMPLES = {"be": "I am a student.（私は生徒です）", "have": "I have a pen.（ペンを持っています）", "do": "I do my homework.（宿題をします）", "can": "I can swim.（泳げます）", "go": "I go to school.（学校へ行きます）", "come": "Come here.（ここへ来て）", "see": "I see a dog.（犬が見えます）", "look": "Look at me.（私を見て）", "watch": "I watch TV.（テレビを見ます）", "listen": "Listen to music.（音楽を聞きます）", "hear": "I hear a song.（歌が聞こえます）", "speak": "I speak English.（英語を話します）", "talk": "We talk together.（一緒に話します）", "say": "Say it again.（もう一度言って）", "tell": "Tell me your name.（名前を教えて）", "ask": "I ask a question.（質問します）", "answer": "Answer the question.（質問に答えて）", "read": "I read a book.（本を読みます）", "write": "I write a letter.（手紙を書きます）", "study": "I study math.（数学を勉強します）", "learn": "I learn English.（英語を学びます）", "teach": "She teaches math.（彼女は数学を教えます）", "know": "I know him.（彼を知っています）", "think": "I think so.（そう思います）", "want": "I want water.（水がほしいです）", "like": "I like dogs.（犬が好きです）", "love": "I love music.（音楽が大好きです）", "live": "I live in Japan.（日本に住んでいます）", "make": "I make a cake.（ケーキを作ります）", "take": "Take this bag.（このかばんを持って）", "get": "I get up early.（早く起きます）", "give": "Give me water.（水をください）", "buy": "I buy a book.（本を買います）", "sell": "They sell food.（食べ物を売っています）", "eat": "I eat lunch.（昼ごはんを食べます）", "drink": "I drink water.（水を飲みます）", "cook": "I cook dinner.（夕ごはんを作ります）", "play": "I play soccer.（サッカーをします）", "run": "I run fast.（速く走ります）", "walk": "I walk to school.（歩いて学校へ行きます）", "swim": "I swim in the sea.（海で泳ぎます）", "sing": "I sing a song.（歌を歌います）", "dance": "We dance together.（一緒に踊ります）", "draw": "I draw a picture.（絵を描きます）", "help": "Please help me.（助けてください）", "work": "I work hard.（一生懸命働きます）", "visit": "I visit my friend.（友達を訪ねます）", "meet": "Nice to meet you.（はじめまして）", "call": "Call me later.（あとで電話して）", "use": "I use a pen.（ペンを使います）", "find": "I find my bag.（かばんを見つけます）", "keep": "Keep it clean.（きれいに保って）", "start": "Let's start.（始めましょう）", "finish": "I finish my homework.（宿題を終えます）", "open": "Open the door.（ドアを開けて）", "close": "Close the window.（窓を閉めて）", "stand": "Stand up.（立って）", "sit": "Sit down.（座って）", "sleep": "I sleep early.（早く寝ます）", "wake": "I wake up at seven.（7時に起きます）", "wait": "Wait a moment.（少し待って）", "try": "Try again.（もう一度やってみて）", "need": "I need help.（助けが必要です）", "hope": "I hope so.（そうだといいな）", "enjoy": "I enjoy music.（音楽を楽しみます）", "join": "I join the club.（部活に入ります）", "practice": "I practice soccer.（サッカーを練習します）", "remember": "Remember this word.（この単語を覚えて）", "forget": "Don't forget it.（忘れないで）", "understand": "I understand.（分かりました）", "believe": "I believe you.（あなたを信じます）", "choose": "Choose one.（1つ選んで）", "decide": "I decide today.（今日決めます）", "change": "Things change.（物事は変わります）", "bring": "Bring your book.（本を持ってきて）", "carry": "I carry a bag.（かばんを運びます）", "send": "I send a letter.（手紙を送ります）", "receive": "I receive a gift.（贈り物を受け取ります）", "arrive": "I arrive at school.（学校に着きます）", "leave": "I leave home early.（早く家を出ます）", "stay": "Stay here.（ここにいて）", "travel": "I travel by train.（電車で旅行します）", "grow": "Trees grow.（木は育ちます）", "win": "We win the game.（試合に勝ちます）"};
+function explainLine(q) {
+  if (q.category === "動詞" && VERB_EXAMPLES[q.word]) return `例：${VERB_EXAMPLES[q.word]}`;
+  if (q.category === "形容詞") return `覚え方：${q.word} は「${q.meaning}」という様子を表す言葉だよ。`;
+  if (q.category === "副詞") return `覚え方：${q.word} は「${q.meaning}」と、動作の様子や程度を表すよ。`;
+  return `覚え方：${q.word} ＝ ${q.meaning}。声に出して3回読んでみよう。`;
+}
+
+const $ = (id) => document.getElementById(id);
+function todayInJapan() {
+  return new Intl.DateTimeFormat("en-CA", {timeZone:"Asia/Tokyo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+}
+const dateKey = todayInJapan();
+// その週の月曜日の日付を種にして、同じ週は同じ問題・週が変わると問題も変わる
+function weekKeyOf(dk) {
+  const [y,m,d] = dk.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m-1, d));
+  const dow = (dt.getUTCDay() + 6) % 7; // 月曜=0
+  dt.setUTCDate(dt.getUTCDate() - dow);
+  return dt.toISOString().slice(0,10);
+}
+const weekKey = weekKeyOf(dateKey);
+
+function hashSeed(text){let h=2166136261;for(let i=0;i<text.length;i++){h^=text.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
+function mulberry32(seed){return function(){let t=seed+=0x6D2B79F5;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};}
+const rng = mulberry32(hashSeed("review-quest:" + weekKey));
+function shuffle(arr){const a=arr.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+
+let topicStats = {};
+try { topicStats = JSON.parse(localStorage.getItem("questTopicStats") || "{}") || {}; } catch(_){}
+function statOf(subject, topic){
+  const e = (topicStats[subject] || {})[topic];
+  if (!e || !e.total || e.total < 2) return null;
+  return e.correct / e.total;
+}
+function kindOf(subject, topic){
+  const r = statOf(subject, topic);
+  if (r === null) return "normal";
+  if (r < 0.6) return "weak";
+  if (r >= 0.8) return "strong";
+  return "normal";
+}
+// 苦手約5割・得意約2割・その他で n 問選ぶ（足りなければ他から補う）
+function pickReview(pool, n, subject, topicOf, sharedCount){
+  const groups = {weak:[], strong:[], normal:[]};
+  shuffle(pool).forEach(q => groups[kindOf(subject, topicOf(q))].push(q));
+  groups.weak.sort((a,b) => (statOf(subject,topicOf(a)) ?? 1) - (statOf(subject,topicOf(b)) ?? 1));
+  const want = {weak: Math.round(n*0.5), strong: Math.round(n*0.2)};
+  want.normal = n - want.weak - want.strong;
+  const picked = [], used = new Set();
+  const topicCount = sharedCount || {};
+  const cap = 3; // 同じ分野は最大3問まで（教科内でも共有）
+  function take(list, count, respectCap){
+    // まず分野を散らして（1分野1問ずつ）、足りなければ上限まで追加
+    for (const limit of (respectCap ? [1, cap] : [Infinity])){
+      for (const q of list){
+        if (count <= 0) break;
+        const key = q.prompt + "|" + q.answer;
+        if (used.has(key)) continue;
+        const t = subject + "・" + topicOf(q);
+        if ((topicCount[t]||0) >= limit) continue;
+        used.add(key); topicCount[t] = (topicCount[t]||0) + 1;
+        picked.push(q); count--;
+      }
+    }
+    return count;
+  }
+  let rest = 0;
+  rest += take(groups.weak, want.weak, true);
+  rest += take(groups.strong, want.strong, true);
+  rest += take(groups.normal, want.normal, true);
+  if (picked.length < n) rest = take([...groups.weak, ...groups.normal, ...groups.strong], n - picked.length, true);
+  if (picked.length < n) take([...groups.weak, ...groups.normal, ...groups.strong], n - picked.length, false);
+  return picked.slice(0, n);
+}
+function poolOf(make, seeds){
+  const seen = new Set(), pool = [];
+  for (let i=0;i<seeds;i++){
+    for (const q of make(weekKey + "-r" + i)){
+      const key = q.prompt + "|" + q.answer;
+      if (!seen.has(key)){ seen.add(key); pool.push(q); }
+    }
+  }
+  return pool;
+}
+
+function buildQuestions(){
+  // 英語10問 = 英単語5問（4択3＋記述2）＋英文法5問（4択3＋記述2）
+  const vocabPool = poolOf(englishMake, 10);
+  const vocabCount = {};
+  const vocabChoice = pickReview(vocabPool.filter(q=>q.choices && q.choices.length), 3, "英単語", q=>q.category, vocabCount)
+    .map(q=>({subject:"英語", statSubject:"英単語", topic:q.category, prompt:"「"+q.word+"」の意味は？", answer:q.answer, choices:q.choices, explanation:q.word+" ＝ "+q.meaning+"。"+explainLine(q)}));
+  const vocabTyped = pickReview(vocabPool.filter(q=>!q.choices || !q.choices.length), 2, "英単語", q=>q.category, vocabCount)
+    .map(q=>({subject:"英語", statSubject:"英単語", topic:q.category, prompt:"「"+q.meaning+"」を英語で書こう", answer:q.answer, choices:null, hint:"ヒント："+q.word[0]+" から始まる "+q.word.length+" 文字", explanation:q.word+" ＝ "+q.meaning+"。"+explainLine(q)}));
+  const grammarPool = poolOf(grammarMake, 10);
+  const grammarCount = {};
+  const grammarQs = [
+    ...pickReview(grammarPool.filter(q=>q.choice), 3, "英文法", q=>q.topic, grammarCount),
+    ...pickReview(grammarPool.filter(q=>!q.choice), 2, "英文法", q=>q.topic, grammarCount)
+  ].map(q=>({subject:"英語", statSubject:"英文法", topic:q.topic, prompt:q.prompt, answer:q.answer, choices:q.choice?q.choices:null, variants:q.variants||[], explanation:q.sentence+"（"+q.jp+"）"+q.exp}));
+  const englishQs = shuffle([...vocabChoice, ...vocabTyped, ...grammarQs]);
+
+  // 数学10問（記述）
+  const mathPool = poolOf(mathMake, 14);
+  const mathQs = shuffle(pickReview(mathPool, 10, "数学", q=>q.topic)
+    .map(q=>({subject:"数学", statSubject:"数学", topic:q.topic, prompt:q.prompt, answer:q.answer, choices:null, numeric:true, explanation:q.explanation})));
+
+  // 国語10問（4択5＋記述5）
+  const japanesePool = poolOf(japaneseMake, 10);
+  const japaneseCount = {};
+  const japaneseQs = shuffle([
+    ...pickReview(japanesePool.filter(q=>q.choice), 5, "国語", q=>q.topic, japaneseCount),
+    ...pickReview(japanesePool.filter(q=>!q.choice), 5, "国語", q=>q.topic, japaneseCount)
+  ].map(q=>({subject:"国語", statSubject:"国語", topic:q.topic, prompt:q.prompt, answer:q.answer, choices:q.choice?q.choices:null, variants:q.variants||[], explanation:(q.jp&&q.jp!==q.answer?q.jp+"。":"")+q.exp})));
+
+  return [...englishQs, ...mathQs, ...japaneseQs];
+}
+
+const questions = buildQuestions();
+let current = 0, score = 0, answered = false;
+const subjectScore = {"英語":0, "数学":0, "国語":0};
+const sessionTopics = {};
+let missedTopics = [];
+
+function recordTopicStats(subject, topic, correct){
+  try{
+    const all = JSON.parse(localStorage.getItem("questTopicStats") || "{}") || {};
+    all[subject] = all[subject] || {};
+    const e = all[subject][topic] || {correct:0, total:0};
+    e.total += 1; if (correct) e.correct += 1;
+    e.lastDate = dateKey;
+    all[subject][topic] = e;
+    localStorage.setItem("questTopicStats", JSON.stringify(all));
+  }catch(_){}
+}
+function recordAnswer(q, correct){
+  if (correct){ score++; subjectScore[q.subject]++; }
+  else missedTopics.push(q.subject+"・"+q.topic);
+  recordTopicStats(q.statSubject, q.topic, correct);
+  const key = q.statSubject+"・"+q.topic;
+  sessionTopics[key] = sessionTopics[key] || {correct:0, total:0};
+  sessionTopics[key].total++; if (correct) sessionTopics[key].correct++;
+}
+
+function addDays(dk, days){
+  const [y,m,d] = dk.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m-1, d + days));
+  return dt.toISOString().slice(0,10);
+}
+function showStartInfo(){
+  $("weekLabel").textContent = weekKey + " の週の復習テストです（英語10・数学10・国語10）。";
+  let last = null;
+  try{ last = JSON.parse(localStorage.getItem("reviewQuestLastResult") || "null"); }catch(_){}
+  if (!last){ $("lastLabel").textContent = "まだ復習テストの記録はないよ。まずは1回やってみよう！"; return; }
+  const next = addDays(last.date, 7);
+  if (dateKey < next){
+    const diff = Math.round((Date.parse(next) - Date.parse(dateKey)) / 86400000);
+    $("lastLabel").textContent = "前回：" + last.date + " に " + last.score + "/" + last.total + "問。次の目安はあと" + diff + "日（" + next + "ごろ）だよ。今やっても大丈夫。";
+  } else {
+    $("lastLabel").textContent = "前回：" + last.date + " に " + last.score + "/" + last.total + "問。そろそろ今週の復習の時期だよ！";
+  }
+}
+showStartInfo();
+
+function renderQuestion(){
+  const q = questions[current];
+  answered = false;
+  $("subjectBadge").textContent = q.subject;
+  $("topicBadge").textContent = q.topic;
+  const kind = kindOf(q.statSubject, q.topic);
+  const tag = $("tagBadge");
+  if (kind === "weak"){ tag.textContent = "苦手の復習"; tag.classList.remove("hidden"); }
+  else if (kind === "strong"){ tag.textContent = "得意の確認"; tag.classList.remove("hidden"); }
+  else tag.classList.add("hidden");
+  $("counter").textContent = (current+1) + " / " + questions.length + " 問";
+  $("progress").style.width = (current / questions.length * 100) + "%";
+  $("questionText").textContent = q.prompt;
+  $("feedback").className = "feedback"; $("feedback").textContent = "";
+  $("nextButton").classList.add("hidden");
+  $("nextButton").textContent = current === questions.length - 1 ? "結果を見る" : "次の問題へ";
+  const choicesEl = $("choices");
+  choicesEl.innerHTML = "";
+  if (q.choices && q.choices.length){
+    choicesEl.classList.remove("hidden");
+    $("typedArea").classList.add("hidden");
+    $("checkButton").classList.add("hidden");
+    q.choices.forEach(c => {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "choice"; b.textContent = c;
+      b.addEventListener("click", () => answerChoice(c, b));
+      choicesEl.appendChild(b);
+    });
+  } else {
+    choicesEl.classList.add("hidden");
+    $("typedArea").classList.remove("hidden");
+    $("checkButton").classList.remove("hidden");
+    const input = $("answerInput");
+    input.value = ""; input.disabled = false;
+    input.placeholder = q.numeric ? "答えを数字か分数で入力" : "答えを入力";
+    $("hintLabel").textContent = q.hint || "";
+    setTimeout(() => input.focus(), 50);
+  }
+}
+function showFeedback(q, correct){
+  const fb = $("feedback");
+  fb.className = "feedback " + (correct ? "ok" : "ng");
+  fb.textContent = (correct ? "正解です。" : "惜しいです。") + " " + q.explanation;
+  $("progress").style.width = ((current+1) / questions.length * 100) + "%";
+  $("nextButton").classList.remove("hidden");
+}
+function answerChoice(choice, button){
+  if (answered) return;
+  answered = true;
+  const q = questions[current];
+  const correct = choice === q.answer;
+  recordAnswer(q, correct);
+  [...$("choices").children].forEach(b => {
+    b.disabled = true;
+    if (b.textContent === q.answer) b.classList.add("correct");
+    else if (b === button) b.classList.add("wrong");
+    else b.classList.add("dim");
+  });
+  showFeedback(q, correct);
+}
+function parseNumber(raw){
+  const s = String(raw).replace(/[０-９]/g, ch => String.fromCharCode(ch.charCodeAt(0)-0xFEE0)).replace(/[－−]/g,"-").replace(/，/g,".").trim();
+  if (!s) return NaN;
+  const f = s.match(/^(-?\d+(?:\.\d+)?)\s*\/\s*(-?\d+(?:\.\d+)?)$/);
+  if (f) return Number(f[2]) === 0 ? NaN : Number(f[1]) / Number(f[2]);
+  return Number(s);
+}
+function normalizeText(raw){
+  return String(raw).replace(/[Ａ-Ｚａ-ｚ０-９]/g, ch => String.fromCharCode(ch.charCodeAt(0)-0xFEE0)).trim().toLowerCase().replace(/\s+/g," ");
+}
+function answerTyped(){
+  if (answered) return;
+  const q = questions[current];
+  const raw = $("answerInput").value;
+  let correct;
+  if (q.numeric){
+    const v = parseNumber(raw);
+    if (!Number.isFinite(v)){
+      const fb = $("feedback"); fb.className = "feedback ng";
+      fb.textContent = "答えを数字か分数で入力してください。例：-3、2.5、3/4";
+      return;
+    }
+    correct = Math.abs(v - q.answer) < 1e-9;
+  } else {
+    const v = normalizeText(raw);
+    if (!v){
+      const fb = $("feedback"); fb.className = "feedback ng";
+      fb.textContent = "答えを入力してください。";
+      return;
+    }
+    correct = v === normalizeText(q.answer) || (q.variants || []).some(x => v === normalizeText(x));
+  }
+  answered = true;
+  recordAnswer(q, correct);
+  $("answerInput").disabled = true;
+  $("checkButton").classList.add("hidden");
+  showFeedback(q, correct);
+}
+function sendGradeRecord(){
+  try{
+    let learner = localStorage.getItem("mathDailyLearnerCode") || "";
+    if (!learner){ try{ learner = (JSON.parse(localStorage.getItem("questPet") || "{}").studentName || ""); }catch(_){} }
+    if (!learner) learner = "未設定";
+    const body = new URLSearchParams();
+    body.set("entry.706512054", dateKey);
+    body.set("entry.1686771775", learner);
+    body.set("entry.265839149", "復習");
+    body.set("entry.518466502", String(score));
+    body.set("entry.1456602884", String(questions.length));
+    body.set("entry.2022452744", new Date().toISOString());
+    body.set("entry.1235772036", JSON.stringify(sessionTopics));
+    fetch("https://docs.google.com/forms/d/e/1FAIpQLSfTYoh7W357KsskmbUSxOf-1pRmKhF54_GzGSPPWKsgrMxJWA/formResponse", {method:"POST", mode:"no-cors", body}).catch(function(){});
+    $("recordStatus").textContent = "完了記録を送信しました。次は1週間後くらいにまた挑戦しよう。";
+  }catch(_){
+    $("recordStatus").textContent = "完了記録の送信に失敗しました。";
+  }
+}
+function finish(){
+  $("quizScreen").classList.add("hidden");
+  $("resultScreen").classList.remove("hidden");
+  $("scoreText").textContent = score + " / " + questions.length + " 問";
+  $("breakdown").innerHTML = "";
+  ["英語","数学","国語"].forEach(s => {
+    const span = document.createElement("span");
+    span.textContent = s + " " + subjectScore[s] + "/10";
+    $("breakdown").appendChild(span);
+  });
+  $("resultMessage").textContent = score >= 27 ? "すばらしい！苦手も得意もしっかり身についてるよ。"
+    : score >= 20 ? "よくできました。間違えた分野をもう一度見直そう。"
+    : score >= 12 ? "おつかれさま。間違えた問題の解説を見直すと、次はもっと取れるよ。"
+    : "おつかれさま。毎日のクエストで少しずつ復習して、来週また挑戦しよう。";
+  const uniqMissed = [...new Set(missedTopics)];
+  $("missedLabel").textContent = uniqMissed.length ? "見直したい分野：" + uniqMissed.join("、") : "間違えた問題はなかったよ！";
+  const payload = {date: dateKey, week: weekKey, score, total: questions.length,
+    english: subjectScore["英語"], math: subjectScore["数学"], japanese: subjectScore["国語"]};
+  try{
+    localStorage.setItem("reviewQuestLastResult", JSON.stringify(payload));
+    localStorage.setItem("reviewQuestLastDate", dateKey);
+    const history = JSON.parse(localStorage.getItem("reviewQuestHistory") || "{}");
+    history[dateKey] = {score, total: questions.length};
+    localStorage.setItem("reviewQuestHistory", JSON.stringify(history));
+  }catch(_){}
+  sendGradeRecord();
+}
+$("startButton").addEventListener("click", () => {
+  current = 0; score = 0; missedTopics = [];
+  subjectScore["英語"] = 0; subjectScore["数学"] = 0; subjectScore["国語"] = 0;
+  $("startScreen").classList.add("hidden");
+  $("resultScreen").classList.add("hidden");
+  $("quizScreen").classList.remove("hidden");
+  renderQuestion();
+});
+$("checkButton").addEventListener("click", answerTyped);
+$("nextButton").addEventListener("click", () => {
+  if (current < questions.length - 1){ current++; renderQuestion(); }
+  else finish();
+});
+$("answerInput").addEventListener("keydown", (e) => {
+  if (e.key !== "Enter") return;
+  if (!answered) answerTyped(); else $("nextButton").click();
+});
+$("retryButton").addEventListener("click", () => {
+  $("resultScreen").classList.add("hidden");
+  $("startScreen").classList.remove("hidden");
+  showStartInfo();
+});
+$("topButton").addEventListener("click", () => { location.href = "index.html"; });
+</script>
+<script>
+// おじさんだけクエストの邪魔をする
+(function(){
+  let pet={}; try{pet=JSON.parse(localStorage.getItem("questPet")||"{}")}catch(e){}
+  if(pet.species!=="ojisan"||!(pet.fed>=1)) return;
+  const lines=["フフフ…邪魔してやるぞ！","貴様、その問題は解けまい！","選択肢をシャッフルしてやった！","フハハハ！計画通りだ！","集中できるかな？フフフ…"];
+  const box=document.createElement("div");
+  box.id="ojisanJam";
+  box.style.cssText="position:fixed;right:12px;bottom:12px;z-index:9999;max-width:260px;background:#2b2d42;color:#fff;border:4px solid #172033;border-radius:18px;padding:12px 14px;font-weight:900;box-shadow:5px 5px 0 #172033;pointer-events:none;transform:translateY(140%);transition:transform .35s";
+  document.body.appendChild(box);
+  const style=document.createElement("style");
+  style.textContent="@keyframes ojisanShake{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px) rotate(-1deg)}40%{transform:translateX(7px) rotate(1deg)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}.ojisan-shake{animation:ojisanShake .55s}";
+  document.head.appendChild(style);
+  let i=0;
+  function jam(){
+    box.textContent="🧔 おじさん："+lines[i++%lines.length];
+    box.style.transform="translateY(0)";
+    document.body.classList.remove("ojisan-shake"); void document.body.offsetWidth; document.body.classList.add("ojisan-shake");
+    // 4択ボタンの並びをシャッフルして邪魔する（答え判定はそのまま）
+    document.querySelectorAll(".choices,.choiceGrid").forEach(c=>{
+      const kids=[...c.children]; if(kids.length>1){kids.sort(()=>Math.random()-.5).forEach(k=>c.appendChild(k));}
+    });
+    setTimeout(()=>box.style.transform="translateY(140%)",3600);
+  }
+  setTimeout(jam,2500);
+  setInterval(jam,18000);
+})();
+</script>
+</body>
+</html>
