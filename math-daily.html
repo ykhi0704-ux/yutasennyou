@@ -73,7 +73,7 @@
     <div class="mission">
       <div class="missionTitle">今日のミッション　15問クリアしよう</div>
       <div class="stars" aria-hidden="true">★★★</div>
-      <p class="muted" style="margin:6px 0 0">小学校の算数を中心に15問です（割合4問・確率4問）。できている分野は少しずつレベルアップするよ。答えたあとに短い解説が出るよ。分数は <code>3/4</code> のように入力できます。</p>
+      <p class="muted" style="margin:6px 0 0">小学校の算数を中心に15問です（割合4問・確率4問）。できている分野は少しずつレベルアップするよ。答えたあとに短い解説が出るよ。今日すでに終わっていても、新しい問題でもう一度挑戦できるよ。分数は <code>3/4</code> のように入力できます。</p>
     </div>
     <label for="learnerCode">学習者コード</label>
     <input id="learnerCode" autocomplete="off" placeholder="例：student1">
@@ -124,7 +124,7 @@
     <div class="row">
       <button id="copyButton" type="button">完了メッセージをコピー</button>
       <button id="recordFormButton" type="button" class="secondary">記録フォームを開く</button>
-      <button id="retryButton" type="button" class="secondary">もう一度見る</button>
+      <button id="retryButton" type="button" class="secondary">もう一度挑戦する（新しい15問）</button>
     </div>
     <p class="muted small">完了記録は自動で送られます。うまく送れなかったときは、「記録フォームを開く」から送信してください。</p>
   </section>
@@ -566,7 +566,9 @@ function parseAnswer(raw) {
 }
 
 const dateKey = todayInJapan();
-const questions = makeQuestions(dateKey);
+// math-retry-v1: 今日すでに完了済みでも、始めるたびに新しい問題で再挑戦できる。
+let questions = makeQuestions(dateKey);
+let attemptNo = 1;
 let current = 0;
 let score = 0;
 let answered = false;
@@ -619,6 +621,7 @@ function showLastResult() {
   try {
     const saved = JSON.parse(localStorage.getItem("mathDailyLastResult") || "null");
     if (saved) $("lastResult").textContent = `前回の記録：${saved.date} に ${saved.score}/${saved.total} 問正解`;
+    if (saved && saved.date === dateKey) $("startButton").textContent = "もう一度挑戦する（新しい15問）";
   } catch (_) {}
 }
 showLastResult();
@@ -650,6 +653,9 @@ async function recordCompletion(payload) {
     const history = JSON.parse(localStorage.getItem("mathDailyHistory") || "{}");
     history[payload.date] = { score: payload.score, total: payload.total };
     localStorage.setItem("mathDailyHistory", JSON.stringify(history));
+    const attempts = JSON.parse(localStorage.getItem("mathDailyAttemptHistory") || "[]");
+    attempts.push(payload);
+    localStorage.setItem("mathDailyAttemptHistory", JSON.stringify(attempts.slice(-60)));
   } catch (_) {}
   localStorage.setItem(`mathDailyResult:${payload.date}:${payload.learnerCode}`, JSON.stringify(payload));
   try {
@@ -676,7 +682,7 @@ async function finish() {
   $("scoreText").textContent = `${score} / ${questions.length} 問`;
   $("resultMessage").textContent = score === questions.length
     ? "全問正解です。すばらしい！"
-    : score >= 7
+    : score >= 11
       ? "よくできました。間違えた問題の解説をもう一度見てみましょう。"
       : "おつかれさま。解説を見直すと、次はもっと解けるようになります。";
   completionPayload = {
@@ -685,6 +691,7 @@ async function finish() {
     learnerCode: $("learnerCode").value.trim() || "student1",
     score,
     total: questions.length,
+    attempt: attemptNo,
     completedAt: new Date().toISOString()
   };
   if (window.sendGradeRecord) sendGradeRecord("数学", score, questions.length, completionPayload.learnerCode);
@@ -695,6 +702,12 @@ $("startButton").addEventListener("click", () => {
   const code = $("learnerCode").value.trim() || "student1";
   $("learnerCode").value = code;
   localStorage.setItem("mathDailyLearnerCode", code);
+  try {
+    const key = `mathDailyStartCount:${dateKey}`;
+    attemptNo = (parseInt(localStorage.getItem(key) || "0", 10) || 0) + 1;
+    localStorage.setItem(key, String(attemptNo));
+  } catch (_) { attemptNo += 1; }
+  questions = makeQuestions(`${dateKey}-try${attemptNo}`);
   current = 0;
   score = 0;
   $("startScreen").classList.add("hidden");
