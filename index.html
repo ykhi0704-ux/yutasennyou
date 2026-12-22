@@ -253,7 +253,7 @@
       <div class="summary">
         <div class="summaryBox"><div class="summaryLabel">数学 平均正解率</div><div id="mathAverage" class="summaryValue">-</div></div>
         <div class="summaryBox"><div class="summaryLabel">英単語 平均正解率</div><div id="englishAverage" class="summaryValue">-</div></div>
-        <div class="summaryBox"><div class="summaryLabel">英文法 平均正解率</div><div id="grammarAverage" class="summaryValue">-</div></div></div>
+        <div class="summaryBox"><div class="summaryLabel">英文法 平均正解率</div><div id="grammarAverage" class="summaryValue">-</div></div>
         <div class="summaryBox"><div class="summaryLabel">国語 平均正解率</div><div id="japaneseAverage" class="summaryValue">-</div></div><div class="summaryBox"><div class="summaryLabel">数独 平均正解率</div><div id="sudokuAverage" class="summaryValue">-</div></div><div class="summaryBox"><div class="summaryLabel">復習 平均正解率</div><div id="reviewAverage" class="summaryValue">-</div></div>
         <div class="summaryBox"><div class="summaryLabel">連続クリア日数</div><div id="streak" class="summaryValue">-</div></div>
       </div>
@@ -352,7 +352,7 @@ const englishHistory = loadHistory("englishDailyHistory", "englishDailyLastResul
 const grammarHistory = loadHistory("grammarDailyHistory", "grammarDailyLastResult");
 const spanishHistory = loadHistory("spanishDailyHistory", "spanishDailyLastResult");
 const japaneseHistory = loadHistory("japaneseDailyHistory", "japaneseDailyLastResult");
-const sudokuHistory = loadHistory("sudokuDailyHistory","otsuriDailyHistory", "sudokuDailyLastResult");
+const sudokuHistory = loadHistory("sudokuDailyHistory", "sudokuDailyLastResult"); const otsuriHistory = loadHistory("otsuriDailyHistory", "otsuriDailyLastResult");
 const reviewHistory = loadHistory("reviewQuestHistory", "reviewQuestLastResult");
 
 function dateKeyOffset(daysAgo) {
@@ -389,7 +389,7 @@ $("reviewAverage").textContent = averageText(reviewHistory);
 let streakDays = 0;
 for (let i = 0; ; i++) {
   const d = dateKeyOffset(i);
-  if (mathHistory[d] || englishHistory[d] || grammarHistory[d] || spanishHistory[d] || japaneseHistory[d] || sudokuHistory[d] || reviewHistory[d]) streakDays++;
+  if (mathHistory[d] || englishHistory[d] || grammarHistory[d] || spanishHistory[d] || japaneseHistory[d] || sudokuHistory[d] || otsuriHistory[d] || reviewHistory[d]) streakDays++;
   else if (i === 0) continue;
   else break;
   if (i > 365) break;
@@ -429,7 +429,7 @@ const rows = $("gradeRows");
   rows.appendChild(tr);
 });
 
-if (!last7.some((d) => mathHistory[d] || englishHistory[d] || grammarHistory[d] || spanishHistory[d] || japaneseHistory[d] || sudokuHistory[d] || reviewHistory[d])) {
+if (!last7.some((d) => mathHistory[d] || englishHistory[d] || grammarHistory[d] || spanishHistory[d] || japaneseHistory[d] || sudokuHistory[d] || otsuriHistory[d] || reviewHistory[d])) {
   $("noGrades").textContent = "まだ記録がありません。クエストを1回クリアすると、ここに成績が出ます。";
 }
 
@@ -848,12 +848,13 @@ const CHAT_LINES = {
   boy: { greet:"おはよう！今日も全力でいこうぜ！", tired:"おつかれさん！少し休んで、またがんばろうぜ！", study:"勉強したのか、やるな！その調子だぜ！", hungry:"俺も腹減ったぜ！飯にしようぜ！", praise:"へへ、照れるぜ！ありがとな！", bye:"おやすみ！明日もがんばろうぜ！", name:"俺は男の子だぜ！よろしくな！", def:["おう、それでどうなったんだ？","へえ、すげえな！","もっと聞かせてくれよ！"] },
   ojisan: { greet:"フフフ、おはよう貴様。今日も勉強で世界を征服するぞ。", tired:"フフフ、疲れたか。少し休むのも作戦のうちだ。", study:"フフフ、計画通りだ。よく勉強したな、貴様。", hungry:"貴様、腹が減ったぞ。クエストをクリアして飯を持ってこい！", praise:"フフフ、貴様もなかなか見る目があるな。", bye:"フフフ、おやすみ貴様。夢の中で作戦を練るのだ。", name:"ワシは悪役おじさんだ。世界征服が目標だ、フフフ。", def:["フフフ、なるほどな、貴様。","ほう、それでどうするつもりだ？","フフフ、面白い話だ。続けろ。"] },
   gundam: { greet:"おはよう。システム正常、出撃できるぞ。", tired:"休息も作戦のうちだ。無理するな。", study:"訓練完了だな。よくやった。", hungry:"エネルギー補給が必要だ。", praise:"ふん、当然だ。…ありがとう。", bye:"おやすみ。警戒モードに移行する。", name:"俺はガンダム。勉強クエストの守護者だ。", def:["了解。","作戦を続けよう。","敵（問題）の弱点を見抜け。"] },
+  corgi: { greet:"おはようワン！今日も元気いっぱいだワン！", tired:"疲れたワン？少し休もうワン。", study:"勉強がんばったワン！えらいワン！", hungry:"おなかすいたワン！ごはんほしいワン！", praise:"えへへ、うれしいワン！しっぽふりふりだワン！", bye:"おやすみワン。いい夢みるワン。", name:"ぼくはコーギー！短い足で一生懸命応援するワン！", def:["ワン！聞いてるワン！","一緒にがんばろうワン！","おさんぽ行きたいワン！"] },
   angel: { greet:"おはよ☆ ちゃんと起きれたじゃん。朝ごはん食べた？心配なんだから。", tired:"疲れたの？しょうがないなぁ、休みなよ。あたしが見ててあげる☆", study:"勉強したじゃん、えらい☆ …べ、別にうれしくて言ってるわけじゃないけど。", hungry:"あたしもおなかすいた〜。一緒にごはんしよ？世話してあげる☆", praise:"か、かわいいとか…照れるじゃん☆ ありがと。", bye:"おやすみ☆ ちゃんと寝るんだよ？夜更かししたら怒るから。", name:"あたしは金髪ギャル天使☆ 世話好きツンデレ担当、よろしくね。", def:["うんうん、聞いてるよ☆ それで？","べ、別に心配してないけど…大丈夫？","あたしに任せなって☆ なんでも世話してあげる。"] }
 };
 let chatTurn = 0;
 function petReply(text) {
   if (petState.fed < 1) return "コンコン…（たまごの中から音がする）";
-  const lines = CHAT_LINES[petState.species || "slime"];
+  const lines = CHAT_LINES[petState.species || "slime"] || CHAT_LINES.slime;
   if (/おはよう|こんにちは|こんばんは|やあ|hello/i.test(text)) return lines.greet;
   if (/疲れ|つかれ|眠い|ねむい|しんどい/.test(text)) return lines.tired;
   if (/勉強|クエスト|宿題|がんばった|頑張った|クリア/.test(text)) return lines.study;
