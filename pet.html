@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
   <title>たまごっち専用ページ</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M18 72 Q14 34 50 16 Q86 34 82 72 Q72 64 62 74 Q50 64 38 74 Q28 64 18 72Z' fill='%23ff7fab' stroke='%23172033' stroke-width='6'/%3E%3Ccircle cx='38' cy='48' r='8' fill='white'/%3E%3Ccircle cx='62' cy='48' r='8' fill='white'/%3E%3Ccircle cx='39' cy='50' r='4' fill='%23172033'/%3E%3Ccircle cx='63' cy='50' r='4' fill='%23172033'/%3E%3C/svg%3E">
   <style>
@@ -939,7 +939,7 @@ town.appendChild(bar);
 })();
 </script>
 <script>(function(){function show(){var pet={};try{pet=JSON.parse(localStorage.getItem("questPet")||"{}")}catch(e){}if(String(pet.studentName||"").trim()!=="0704")return;if(document.getElementById("speciesSelect"))return;var d=document.createElement("div");d.style.cssText="position:fixed;left:12px;bottom:12px;background:#fff;border:3px solid #172033;border-radius:14px;padding:10px;z-index:99;font-weight:900";d.innerHTML='たまごっち選択 <select id="speciesSelect"><option value="chick">ひよこ</option><option value="slime">スライム</option><option value="girl">女の子</option><option value="boy">男の子</option><option value="ojisan">おじさん</option><option value="angel">天使</option><option value="gundam">ガンダム</option><option value="corgi">コーギー</option></select>';document.body.appendChild(d);var sel=document.getElementById("speciesSelect");sel.value=pet.species||"slime";sel.onchange=function(){pet.species=sel.value;pet.fed=Math.max(1,pet.fed||0);localStorage.setItem("questPet",JSON.stringify(pet));location.reload()}}show();setInterval(show,1000)})();</script><script>
-/* island-3d-v2: 一人称3Dのたまごっち島（村づくりゲームと同じ操作） */
+/* island-3d-v3-fullscreen: 一人称3Dのたまごっち島（村づくりゲームと同じ操作） */
 (function(){
 "use strict";
 var town=document.getElementById("town"); if(!town) return;
@@ -1012,11 +1012,31 @@ var plaza={x:0,z:6,r:11};
 /* 画面構築 */
 town.innerHTML="";
 town.style.background="none";
-var isFull=location.pathname.indexOf("island")>=0;
-town.style.position="relative";town.style.overflow="hidden";town.style.touchAction="none";
-town.style.width=isFull?"100vw":"100%";
-town.style.height=isFull?"100dvh":"min(68dvh,540px)";
-town.style.minWidth="0";town.style.minHeight="0";
+var isIslandPage=location.pathname.indexOf("island")>=0;
+/* island-3d-v3-fullscreen: 開いたら余白なし全画面のみ */
+document.documentElement.style.cssText+=";margin:0;padding:0;height:100%;overflow:hidden;overscroll-behavior:none";
+document.body.style.cssText+=";margin:0;padding:0;height:100%;overflow:hidden;overscroll-behavior:none";
+town.style.position="fixed";town.style.inset="0";town.style.left="0";town.style.top="0";town.style.right="0";town.style.bottom="0";
+town.style.width="100vw";town.style.width="100dvw";town.style.height="100vh";town.style.height="100dvh";
+town.style.margin="0";town.style.padding="0";town.style.border="none";town.style.borderRadius="0";town.style.boxShadow="none";
+town.style.overflow="hidden";town.style.touchAction="none";town.style.zIndex="60";
+town.style.minWidth="0";town.style.minHeight="0";town.style.maxWidth="none";town.style.maxHeight="none";
+if(note){note.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:calc(136px + env(safe-area-inset-bottom));z-index:70;width:max-content;max-width:min(94vw,560px);margin:0;background:rgba(255,255,255,.92);border:3px solid #263238;border-radius:14px;padding:7px 11px;font-weight:800;font-size:13px;line-height:1.4;text-align:center;pointer-events:none"}
+var backLink=document.getElementById("back");
+if(backLink){backLink.style.zIndex="70";backLink.style.top="calc(62px + env(safe-area-inset-top))";backLink.style.right="calc(10px + env(safe-area-inset-right))"}
+var homeBtn=document.createElement("a");homeBtn.href="index.html";homeBtn.textContent="🏠 ホーム";homeBtn.setAttribute("aria-label","ホーム（トップページ）に戻る");
+homeBtn.style.cssText="position:absolute;left:calc(10px + env(safe-area-inset-left));top:calc(10px + env(safe-area-inset-top));z-index:8;display:inline-block;border:3px solid #263238;border-radius:999px;background:rgba(255,255,255,.92);color:#172033;text-decoration:none;font-weight:900;font-size:12px;line-height:1;padding:7px 11px;box-shadow:0 3px 0 #263238;touch-action:none";
+town.appendChild(homeBtn);
+if(!isIslandPage){
+ var menuBtn=document.createElement("button");menuBtn.type="button";menuBtn.textContent="🍚 そだてる";
+ menuBtn.style.cssText="position:absolute;right:calc(10px + env(safe-area-inset-right));top:calc(62px + env(safe-area-inset-top));z-index:8;border:3px solid #263238;border-radius:999px;background:#ffca28;font-weight:900;font-size:14px;padding:9px 13px;box-shadow:0 4px 0 #263238;touch-action:none";
+ var returnBtn=document.createElement("button");returnBtn.type="button";returnBtn.textContent="🌴 島にもどる";
+ returnBtn.style.cssText="position:fixed;right:calc(12px + env(safe-area-inset-right));bottom:calc(12px + env(safe-area-inset-bottom));z-index:999;display:none;border:3px solid #263238;border-radius:999px;background:#20b486;color:#fff;font-weight:900;font-size:16px;padding:13px 18px;box-shadow:0 5px 0 #263238";
+ document.body.appendChild(returnBtn);
+ menuBtn.addEventListener("click",function(){town.style.display="none";if(note)note.style.display="none";returnBtn.style.display="block";document.body.style.overflow="auto";document.documentElement.style.overflow="auto";window.scrollTo(0,0)});
+ returnBtn.addEventListener("click",function(){town.style.display="block";if(note)note.style.display="block";returnBtn.style.display="none";document.body.style.overflow="hidden";document.documentElement.style.overflow="hidden";window.scrollTo(0,0);resize()});
+ town.appendChild(menuBtn);
+}
 var canvas=document.createElement("canvas");
 canvas.style.cssText="position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none";
 town.appendChild(canvas);
@@ -1031,14 +1051,14 @@ function renderHud(){
 }
 var playerHp=5;
 renderHud();
-hud.style.cssText="position:absolute;left:10px;top:10px;z-index:5;background:rgba(255,248,225,.94);border:3px solid #263238;border-radius:14px;padding:6px 10px;font-weight:700;font-size:12px;line-height:1.35;max-width:78%";
+hud.style.cssText="position:absolute;left:calc(10px + env(safe-area-inset-left));top:calc(52px + env(safe-area-inset-top));z-index:5;background:rgba(255,248,225,.94);border:3px solid #263238;border-radius:14px;padding:6px 10px;font-weight:700;font-size:12px;line-height:1.35;max-width:78%";
 town.appendChild(hud);
 var compass=document.createElement("div");
-compass.style.cssText="position:absolute;right:10px;top:10px;z-index:5;background:rgba(255,255,255,.9);border:3px solid #263238;border-radius:999px;width:44px;height:44px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:18px";
+compass.style.cssText="position:absolute;right:calc(10px + env(safe-area-inset-right));top:calc(10px + env(safe-area-inset-top));z-index:5;background:rgba(255,255,255,.9);border:3px solid #263238;border-radius:999px;width:44px;height:44px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:18px";
 town.appendChild(compass);
 /* コントローラー（左下・村づくりと同じ） */
 var pad=document.createElement("div");
-pad.style.cssText="position:absolute;left:12px;bottom:12px;z-index:6;display:grid;grid-template-columns:repeat(3,54px);grid-template-rows:repeat(2,54px);gap:6px";
+pad.style.cssText="position:absolute;left:calc(12px + env(safe-area-inset-left));bottom:calc(12px + env(safe-area-inset-bottom));z-index:6;display:grid;grid-template-columns:repeat(3,54px);grid-template-rows:repeat(2,54px);gap:6px";
 function btn(label,act,col,row){
  var b=document.createElement("button");b.type="button";b.textContent=label;b.setAttribute("aria-label",label);
  b.style.cssText="grid-column:"+col+";grid-row:"+row+";border:3px solid #263238;border-radius:16px;background:rgba(255,248,225,.95);font-weight:900;font-size:13px;box-shadow:0 4px 0 #263238;touch-action:none;-webkit-user-select:none;user-select:none;padding:0";
@@ -1053,10 +1073,10 @@ var keysDown={};
 btn("◀ 左","left",1,2);btn("▲ 前へ","fwd",2,1);btn("右 ▶","right",3,2);btn("▼ 後ろ","back",2,2);
 town.appendChild(pad);
 var talkBtn=document.createElement("button");talkBtn.type="button";talkBtn.textContent="はなす";
-talkBtn.style.cssText="position:absolute;right:14px;bottom:18px;z-index:6;width:76px;height:76px;border-radius:50%;border:3px solid #263238;background:#ffca28;font-weight:900;font-size:16px;box-shadow:0 5px 0 #263238;touch-action:none";
+talkBtn.style.cssText="position:absolute;right:calc(14px + env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));z-index:6;width:76px;height:76px;border-radius:50%;border:3px solid #263238;background:#ffca28;font-weight:900;font-size:16px;box-shadow:0 5px 0 #263238;touch-action:none";
 town.appendChild(talkBtn);
 var fightBtn=document.createElement("button");fightBtn.type="button";fightBtn.textContent="たたかう";
-fightBtn.style.cssText="position:absolute;right:14px;bottom:104px;z-index:6;width:76px;height:76px;border-radius:50%;border:3px solid #263238;background:#ef5350;color:#fff;font-weight:900;font-size:15px;box-shadow:0 5px 0 #263238;touch-action:none";
+fightBtn.style.cssText="position:absolute;right:calc(14px + env(safe-area-inset-right));bottom:calc(104px + env(safe-area-inset-bottom));z-index:6;width:76px;height:76px;border-radius:50%;border:3px solid #263238;background:#ef5350;color:#fff;font-weight:900;font-size:15px;box-shadow:0 5px 0 #263238;touch-action:none";
 town.appendChild(fightBtn);
 function say(text){if(note)note.textContent=text}
 say(eggMode?"たまごが広場にあるよ。クエストでごはんをあげると孵化して、住人として増えるよ。":
@@ -1097,7 +1117,7 @@ var W=0,H=0,DPR=1;
 function resize(){var r=town.getBoundingClientRect();DPR=Math.min(2,window.devicePixelRatio||1);
  W=Math.max(280,r.width);H=Math.max(320,r.height);
  canvas.width=Math.round(W*DPR);canvas.height=Math.round(H*DPR);}
-window.addEventListener("resize",resize);resize();
+window.addEventListener("resize",resize);window.addEventListener("orientationchange",function(){setTimeout(resize,60)});if(window.visualViewport)window.visualViewport.addEventListener("resize",resize);resize();
 function camSpace(x,z){
  var dx=x-cam.x,dz=z-cam.z;
  var sin=Math.sin(cam.angle),cos=Math.cos(cam.angle);
