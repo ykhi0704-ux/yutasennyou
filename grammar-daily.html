@@ -169,10 +169,14 @@ function mulberry32(seed) {
 
 
 function makeQuestions(dateKey) {
+  // winter-30q: 冬休みは全教科30問（2026-12-23から）。戻すときはこの日付を変える/消すだけ。
+  const WINTER_30_START = "2026-12-23";
+  const isWinter30 = dateKey >= WINTER_30_START;
   const rng = mulberry32(hashSeed("grammar-daily:" + dateKey));
   const shuffle = (arr) => { const a = arr.slice(); for (let i=a.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; };
-  const choiceQs = shuffle(CHOICE).slice(0,5).map(([topic,prompt,answer,choices,jp,exp]) => ({topic,prompt,answer,choices:shuffle(choices),jp,exp,choice:true,sentence:prompt.replace("___",answer)}));
-  const typedQs = shuffle(TYPED).slice(0,5).map(([topic,prompt,answer,variants,jp,exp]) => ({topic,prompt,answer,variants,jp,exp,choice:false,sentence:prompt.replace("___",answer)}));
+  const half = isWinter30 ? 15 : 5;
+  const choiceQs = shuffle(CHOICE).slice(0,half).map(([topic,prompt,answer,choices,jp,exp]) => ({topic,prompt,answer,choices:shuffle(choices),jp,exp,choice:true,sentence:prompt.replace("___",answer)}));
+  const typedQs = shuffle(TYPED).slice(0,half).map(([topic,prompt,answer,variants,jp,exp]) => ({topic,prompt,answer,variants,jp,exp,choice:false,sentence:prompt.replace("___",answer)}));
   return [...choiceQs, ...typedQs];
 }
 // DATA_END
@@ -187,12 +191,14 @@ function todayInJapan() {
 
 const dateKey = todayInJapan();
 const questions = makeQuestions(dateKey);
+(function(){const t=document.querySelector(".missionTitle");
+ if(t)t.textContent="今日のミッション　"+questions.length+"問クリアしよう";})();
 let current = 0;
 let score = 0;
 let answered = false;
 let missed = [];
 
-$("todayLabel").textContent = `${dateKey} の問題です。全${CHOICE.length + TYPED.length}問の中から10問出ます。`;
+$("todayLabel").textContent = `${dateKey} の問題です。全${CHOICE.length + TYPED.length}問の中から${questions.length}問出ます。`;
 
 function bossSVG(color, mark, small = false) {
   return `<svg class="boss${small ? " smallBoss" : ""}" viewBox="0 0 160 160" role="img" aria-label="英文法ボス">

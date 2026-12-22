@@ -171,6 +171,9 @@ function mulberry32(seed) {
 }
 
 function makeQuestions(dateKey) {
+  // winter-30q: 冬休みは全教科30問（2026-12-23から）。戻すときはこの日付を変える/消すだけ。
+  const WINTER_30_START = "2026-12-23";
+  const isWinter30 = dateKey >= WINTER_30_START;
   // easy-math-v3: 割合・確率を中心に基礎から。割合4問＋確率4問＋分数2問＋小数2問＋平均2問＋その他1問＝15問。
   const rng = mulberry32(hashSeed("math-daily-basic-v3:" + dateKey));
   const ri = (min, max) => Math.floor(rng() * (max - min + 1)) + min;
@@ -529,12 +532,15 @@ function makeQuestions(dateKey) {
     }
     questions.push(make(topic ? topicLevel(topic) : 1));
   };
-  shuffle(topicLevel("割合") >= 2 ? wariaiHard : wariai).slice(0, 4).forEach((make) => add(make));
-  shuffle(topicLevel("確率") >= 2 ? kakuritsuHard : kakuritsu).slice(0, 4).forEach((make) => add(make));
-  add(bunsu, "分数"); add(bunsu, "分数");
-  add(shosu, "小数"); add(shosu, "小数");
-  add(heikin, "平均"); add(heikin, "平均");
-  add(sonota, "速さ");
+  const mult = isWinter30 ? 2 : 1; // 冬休み30問: 割合8・確率8・分数4・小数4・平均4・その他2
+  const takeMakers = (arr, n) => { const sh = shuffle(arr); const out = [];
+    for (let i = 0; i < n; i++) out.push(sh[i % sh.length]); return out; };
+  takeMakers(topicLevel("割合") >= 2 ? wariaiHard : wariai, 4 * mult).forEach((make) => add(make));
+  takeMakers(topicLevel("確率") >= 2 ? kakuritsuHard : kakuritsu, 4 * mult).forEach((make) => add(make));
+  for (let i = 0; i < 2 * mult; i++) add(bunsu, "分数");
+  for (let i = 0; i < 2 * mult; i++) add(shosu, "小数");
+  for (let i = 0; i < 2 * mult; i++) add(heikin, "平均");
+  for (let i = 0; i < mult; i++) add(sonota, "速さ");
   return shuffle(questions).map((q) => ({ ...q, grade: q.grade === "レベルアップ" ? "算数レベルアップ" : "算数の基礎" }));
 }
 
@@ -568,6 +574,11 @@ function parseAnswer(raw) {
 const dateKey = todayInJapan();
 // math-retry-v1: 今日すでに完了済みでも、始めるたびに新しい問題で再挑戦できる。
 let questions = makeQuestions(dateKey);
+(function(){const n=questions.length;const t=document.querySelector(".missionTitle");
+ if(t)t.textContent="今日のミッション　"+n+"問クリアしよう";
+ const rb=document.getElementById("retryButton");if(rb)rb.textContent="もう一度挑戦する（新しい"+n+"問）";
+ const m=document.querySelector(".missionCard .muted, .card .muted");
+ if(m)m.textContent=m.textContent.replace("15問です",n+"問です").replace("割合4問・確率4問","割合"+(n===30?8:4)+"問・確率"+(n===30?8:4)+"問");})();
 let attemptNo = 1;
 let current = 0;
 let score = 0;
@@ -621,7 +632,7 @@ function showLastResult() {
   try {
     const saved = JSON.parse(localStorage.getItem("mathDailyLastResult") || "null");
     if (saved) $("lastResult").textContent = `前回の記録：${saved.date} に ${saved.score}/${saved.total} 問正解`;
-    if (saved && saved.date === dateKey) $("startButton").textContent = "もう一度挑戦する（新しい15問）";
+    if (saved && saved.date === dateKey) $("startButton").textContent = "もう一度挑戦する（新しい"+questions.length+"問）";
   } catch (_) {}
 }
 showLastResult();

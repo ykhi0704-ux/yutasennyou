@@ -225,6 +225,9 @@ function mulberry32(seed) {
 }
 
 function makeQuestions(dateKey) {
+  // winter-30q: 冬休みは全教科30問（2026-12-23から）。戻すときはこの日付を変える/消すだけ。
+  const WINTER_30_START = "2026-12-23";
+  const isWinter30 = dateKey >= WINTER_30_START;
   const rng = mulberry32(hashSeed("english-daily:" + dateKey));
   const shuffle = (arr) => {
     const a = arr.slice();
@@ -241,18 +244,23 @@ function makeQuestions(dateKey) {
   const pool = (cat, easySet) => shuffle(WORDS.filter(w => w[2] === cat && (!easySet || easySet.has(w[0]))));
   const verbsEasy = pool("動詞", EASY_VERBS);
   const verbsOther = shuffle(WORDS.filter(w => w[2] === "動詞" && !EASY_VERBS.has(w[0])));
-  const pickedRaw = [
+  const pickedRaw = isWinter30 ? [
+    ...verbsEasy.slice(0, 10),
+    ...verbsOther.slice(0, 2),
+    ...pool("名詞", null).slice(0, 9),
+    ...pool("形容詞", EASY_ADJ).slice(0, 6),
+    ...pool("副詞", EASY_ADV).slice(0, 3)
+  ] : [
     ...verbsEasy.slice(0, 7),
     ...verbsOther.slice(0, 1),
     ...pool("名詞", null).slice(0, 6),
     ...pool("形容詞", EASY_ADJ).slice(0, 4),
     ...pool("副詞", EASY_ADV).slice(0, 2)
   ];
-  // 前半（4択）と後半（記述）の両方に動詞が入るよう、全体をシャッフルして20問にする
-  const picked = shuffle(pickedRaw).slice(0, 20);
+  const picked = shuffle(pickedRaw).slice(0, isWinter30 ? 30 : 20);
   return picked.map((entry, index) => {
     const [word, meaning, category] = entry;
-    const englishToJapanese = index < 10;
+    const englishToJapanese = index < picked.length / 2;
     const CONFUSABLE = [["see","look","watch"],["listen","hear"],["speak","talk","say","tell"],["study","learn","teach"],["buy","sell"],["open","close"],["stand","sit"],["start","finish"],["remember","forget"],["bring","carry"],["arrive","leave"],["win","lose"],["big","small"],["hot","cold"],["fast","slow"],["happy","sad"],["easy","difficult"],["always","usually","often","sometimes","never"],["here","there"],["also","too"]];
     const confusable = new Set(CONFUSABLE.filter(g => g.includes(word)).flat());
     const sameCategory = WORDS.filter(w => w[2] === category && w[0] !== word && w[1] !== meaning && !confusable.has(w[0]));
@@ -280,12 +288,14 @@ function todayInJapan() {
 
 const dateKey = todayInJapan();
 const questions = makeQuestions(dateKey);
+(function(){const t=document.querySelector(".missionTitle");
+ if(t)t.textContent="今日のミッション　"+questions.length+"問クリアしよう";})();
 let current = 0;
 let score = 0;
 let answered = false;
 let missed = [];
 
-$("todayLabel").textContent = `${dateKey} の問題です。全${WORDS.length}語の中から20問出ます。`;
+$("todayLabel").textContent = `${dateKey} の問題です。全${WORDS.length}語の中から${questions.length}問出ます。`;
 
 function bossSVG(color, mark, small = false) {
   return `<svg class="boss${small ? " smallBoss" : ""}" viewBox="0 0 160 160" role="img" aria-label="英単語ボス">

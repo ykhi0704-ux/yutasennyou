@@ -877,5 +877,12 @@ renderPet();
   }catch(e){}
 })();
 </script>
+<script>/* winter-30q: 2026-12-23から全教科30問表示（戻すときはこの日付を変更） */
+(function(){var d=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Tokyo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+if(d<"2026-12-23")return;
+document.querySelectorAll(".appDesc,.badge").forEach(function(el){
+ el.textContent=el.textContent.replace(/毎日(10|15|20)問/g,"毎日30問").replace(/^(10|15|20)問$/,"30問")
+  .replace("前半5問は4択、後半5問は記述","前半15問は4択、後半15問は記述");});})();
+</script>
 </body>
 </html>

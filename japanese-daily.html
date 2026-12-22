@@ -245,6 +245,9 @@ function mulberry32(seed) {
 }
 
 function makeQuestions(dateKey) {
+  // winter-30q: 冬休みは全教科30問（2026-12-23から）。戻すときはこの日付を変える/消すだけ。
+  const WINTER_30_START = "2026-12-23";
+  const isWinter30 = dateKey >= WINTER_30_START;
   const rng = mulberry32(hashSeed("japanese-daily-easy-v2:" + dateKey));
   const shuffle = (arr) => { const a = arr.slice(); for (let i=a.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; };
   const weak = ["活用", "敬語", "慣用句", "古典"];
@@ -263,8 +266,9 @@ function makeQuestions(dateKey) {
     return shuffle(picked.slice(0, total));
   };
   const weakOrder = shuffle(weak.slice());
-  const choiceRaw = pickSet(CHOICE, weakOrder.slice(0, 3), 5);
-  const typedRaw = pickSet(TYPED, weakOrder.slice(1, 4), 5);
+  const half = isWinter30 ? 15 : 5;
+  const choiceRaw = pickSet(CHOICE, weakOrder.slice(0, 3), half);
+  const typedRaw = pickSet(TYPED, weakOrder.slice(1, 4), half);
   const choiceQs = choiceRaw.map(([topic,prompt,answer,choices,jp,exp]) => ({topic,prompt,answer,choices:shuffle(choices),jp,exp,choice:true,sentence:prompt.replace("___",answer)}));
   const typedQs = typedRaw.map(([topic,prompt,answer,variants,jp,exp]) => ({topic,prompt,answer,variants,jp,exp,choice:false,sentence:prompt.replace("___",answer)}));
   return [...choiceQs, ...typedQs];
@@ -281,12 +285,17 @@ function todayInJapan() {
 
 const dateKey = todayInJapan();
 const questions = makeQuestions(dateKey);
+(function(){const t=document.querySelector(".missionTitle");
+ if(t)t.textContent="今日のミッション　"+questions.length+"問クリアしよう";
+ const m=document.querySelector(".card .muted");
+ if(m)m.textContent=m.textContent.replace("10問です",questions.length+"問です")
+   .replace("前半5問は4択、後半5問は記述","前半"+(questions.length/2)+"問は4択、後半"+(questions.length/2)+"問は記述");})();
 let current = 0;
 let score = 0;
 let answered = false;
 let missed = [];
 
-$("todayLabel").textContent = `${dateKey} の問題です。全${CHOICE.length + TYPED.length}問の中から10問出ます。`;
+$("todayLabel").textContent = `${dateKey} の問題です。全${CHOICE.length + TYPED.length}問の中から${questions.length}問出ます。`;
 
 function bossSVG(color, mark, small = false) {
   return `<svg class="boss${small ? " smallBoss" : ""}" viewBox="0 0 160 160" role="img" aria-label="国語ボス">
