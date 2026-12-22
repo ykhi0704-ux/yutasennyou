@@ -775,6 +775,29 @@ function explainLine(q) {
   return `覚え方：${q.word} ＝ ${q.meaning}。声に出して3回読んでみよう。`;
 }
 
+function explanationSpeechParts(q) {
+  const parts = [
+    { text: q.word, lang: "en-US" },
+    { text: "意味は" + q.meaning + "です。", lang: "ja-JP" }
+  ];
+  if (q.category === "動詞" && VERB_EXAMPLES[q.word]) {
+    const ex = VERB_EXAMPLES[q.word];
+    const m = ex.match(/^(.*?)[（(](.*?)[）)]\s*$/);
+    if (m) {
+      parts.push({ text: "例文です。", lang: "ja-JP" });
+      parts.push({ text: m[1], lang: "en-US" });
+      parts.push({ text: m[2], lang: "ja-JP" });
+    }
+  } else if (q.category === "形容詞") {
+    parts.push({ text: "様子を表す言葉だよ。", lang: "ja-JP" });
+  } else if (q.category === "副詞") {
+    parts.push({ text: "動作の様子や程度を表す言葉だよ。", lang: "ja-JP" });
+  } else {
+    parts.push({ text: "声に出して3回読んでみよう。", lang: "ja-JP" });
+  }
+  return parts;
+}
+
 const $ = (id) => document.getElementById(id);
 function todayInJapan() {
   return new Intl.DateTimeFormat("en-CA", {timeZone:"Asia/Tokyo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
@@ -864,21 +887,21 @@ function buildQuestions(seedText){
   const vocabPool = poolOf(englishMake, 10);
   const vocabCount = {};
   const vocabChoice = pickReview(vocabPool.filter(q=>q.choices && q.choices.length), 3, "英単語", q=>q.category, vocabCount)
-    .map(q=>({subject:"英語", statSubject:"英単語", topic:q.category, prompt:"「"+q.word+"」の意味は？", answer:q.answer, choices:q.choices, explanation:q.word+" ＝ "+q.meaning+"。"+explainLine(q)}));
+    .map(q=>({subject:"英語", statSubject:"英単語", topic:q.category, prompt:"「"+q.word+"」の意味は？", answer:q.answer, choices:q.choices, explanation:q.word+" ＝ "+q.meaning+"。"+explainLine(q), speechParts:explanationSpeechParts(q)}));
   const vocabTyped = pickReview(vocabPool.filter(q=>!q.choices || !q.choices.length), 2, "英単語", q=>q.category, vocabCount)
-    .map(q=>({subject:"英語", statSubject:"英単語", topic:q.category, prompt:"「"+q.meaning+"」を英語で書こう", answer:q.answer, choices:null, hint:"ヒント："+q.word[0]+" から始まる "+q.word.length+" 文字", explanation:q.word+" ＝ "+q.meaning+"。"+explainLine(q)}));
+    .map(q=>({subject:"英語", statSubject:"英単語", topic:q.category, prompt:"「"+q.meaning+"」を英語で書こう", answer:q.answer, choices:null, hint:"ヒント："+q.word[0]+" から始まる "+q.word.length+" 文字", explanation:q.word+" ＝ "+q.meaning+"。"+explainLine(q), speechParts:explanationSpeechParts(q)}));
   const grammarPool = poolOf(grammarMake, 10);
   const grammarCount = {};
   const grammarQs = [
     ...pickReview(grammarPool.filter(q=>q.choice), 3, "英文法", q=>q.topic, grammarCount),
     ...pickReview(grammarPool.filter(q=>!q.choice), 2, "英文法", q=>q.topic, grammarCount)
-  ].map(q=>({subject:"英語", statSubject:"英文法", topic:q.topic, prompt:q.prompt, answer:q.answer, choices:q.choice?q.choices:null, variants:q.variants||[], explanation:q.sentence+"（"+q.jp+"）"+q.exp}));
+  ].map(q=>({subject:"英語", statSubject:"英文法", topic:q.topic, prompt:q.prompt, answer:q.answer, choices:q.choice?q.choices:null, variants:q.variants||[], explanation:q.sentence+"（"+q.jp+"）"+q.exp, speechParts:[{text:q.sentence,lang:"en-US"},{text:"意味は"+q.jp+"。"+q.exp,lang:"ja-JP"}]}));
   const englishQs = shuffle([...vocabChoice, ...vocabTyped, ...grammarQs]);
 
   // 数学10問（記述）
   const mathPool = poolOf(mathMake, 14);
   const mathQs = shuffle(pickReview(mathPool, 10, "数学", q=>q.topic)
-    .map(q=>({subject:"数学", statSubject:"数学", topic:q.topic, prompt:q.prompt, answer:q.answer, choices:null, numeric:true, explanation:q.explanation})));
+    .map(q=>({subject:"数学", statSubject:"数学", topic:q.topic, prompt:q.prompt, answer:q.answer, choices:null, numeric:true, explanation:q.explanation, speechParts:[{text:q.explanation,lang:"ja-JP"}]})));
 
   // 国語10問（4択5＋記述5）
   const japanesePool = poolOf(japaneseMake, 10);
@@ -886,7 +909,7 @@ function buildQuestions(seedText){
   const japaneseQs = shuffle([
     ...pickReview(japanesePool.filter(q=>q.choice), 5, "国語", q=>q.topic, japaneseCount),
     ...pickReview(japanesePool.filter(q=>!q.choice), 5, "国語", q=>q.topic, japaneseCount)
-  ].map(q=>({subject:"国語", statSubject:"国語", topic:q.topic, prompt:q.prompt, answer:q.answer, choices:q.choice?q.choices:null, variants:q.variants||[], explanation:(q.jp&&q.jp!==q.answer?q.jp+"。":"")+q.exp})));
+  ].map(q=>({subject:"国語", statSubject:"国語", topic:q.topic, prompt:q.prompt, answer:q.answer, choices:q.choice?q.choices:null, variants:q.variants||[], explanation:(q.jp&&q.jp!==q.answer?q.jp+"。":"")+q.exp, speechParts:[{text:((q.jp&&q.jp!==q.answer?q.jp+"。":"")+q.exp),lang:"ja-JP"}]})));
 
   return [...englishQs, ...mathQs, ...japaneseQs];
 }
@@ -962,7 +985,104 @@ function showStartInfo(){
 }
 showStartInfo();
 
+
+/* explain-voice-v1: 解説の読み上げ（タップした時だけ） */
+let explainVoiceParts = null;
+let explainVoiceSpeaking = false;
+let explainVoiceKey = "";
+function explainVoiceSupported() {
+  return "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
+}
+function resetExplainVoiceButton() {
+  const b = document.getElementById("explainVoiceButton");
+  if (b) b.textContent = "🔊 解説を聞く";
+}
+function stopExplainVoice() {
+  try { if (explainVoiceSupported()) speechSynthesis.cancel(); } catch (_) {}
+  explainVoiceSpeaking = false;
+  explainVoiceKey = "";
+  resetExplainVoiceButton();
+}
+function cleanSpeechText(t) {
+  return String(t || "")
+    .replace(/<[^>]*>/g, " ")
+    .replace(/×/g, "かける")
+    .replace(/÷/g, "わる")
+    .replace(/＝|=/g, "は")
+    .replace(/%/g, "パーセント")
+    .replace(/−|－/g, "マイナス")
+    .replace(/___/g, "空欄")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+function pickSpeechVoice(lang) {
+  try {
+    const vs = speechSynthesis.getVoices() || [];
+    const prefix = lang.slice(0, 2).toLowerCase();
+    return vs.find((v) => v.lang && v.lang.toLowerCase().startsWith(prefix)) || null;
+  } catch (_) { return null; }
+}
+function speakParts(parts, key) {
+  if (!explainVoiceSupported()) return;
+  const speakKey = key || "explain";
+  if (explainVoiceSpeaking && explainVoiceKey === speakKey) { stopExplainVoice(); return; }
+  const list = (parts || [])
+    .map((p) => ({ text: cleanSpeechText(p.text), lang: p.lang || "ja-JP" }))
+    .filter((p) => p.text);
+  if (!list.length) return;
+  try {
+    speechSynthesis.cancel();
+    explainVoiceSpeaking = true;
+    explainVoiceKey = speakKey;
+    const b = document.getElementById("explainVoiceButton");
+    if (b && speakKey === "explain") b.textContent = "⏹ 止める";
+    list.forEach((p, idx) => {
+      const u = new SpeechSynthesisUtterance(p.text);
+      u.lang = p.lang;
+      u.rate = p.lang.startsWith("en") ? 0.85 : 0.95;
+      const v = pickSpeechVoice(p.lang);
+      if (v) u.voice = v;
+      if (idx === list.length - 1) {
+        u.onend = () => { explainVoiceSpeaking = false; explainVoiceKey = ""; resetExplainVoiceButton(); };
+        u.onerror = () => { explainVoiceSpeaking = false; explainVoiceKey = ""; resetExplainVoiceButton(); };
+      }
+      speechSynthesis.speak(u);
+    });
+    speechSynthesis.resume();
+  } catch (_) { stopExplainVoice(); }
+}
+function showExplainVoice(parts) {
+  explainVoiceParts = parts;
+  let b = document.getElementById("explainVoiceButton");
+  if (!b) {
+    b = document.createElement("button");
+    b.id = "explainVoiceButton";
+    b.type = "button";
+    b.className = "secondary";
+    b.textContent = "🔊 解説を聞く";
+    b.style.margin = "4px";
+    b.addEventListener("click", () => speakParts(explainVoiceParts, "explain"));
+    const fb = $("feedback");
+    if (fb) fb.insertAdjacentElement("afterend", b);
+  }
+  b.classList.toggle("hidden", !explainVoiceSupported());
+}
+function hideExplainVoice() {
+  stopExplainVoice();
+  explainVoiceParts = null;
+  const b = document.getElementById("explainVoiceButton");
+  if (b) b.classList.add("hidden");
+}
+try {
+  if (explainVoiceSupported()) {
+    speechSynthesis.getVoices();
+    speechSynthesis.onvoiceschanged = () => speechSynthesis.getVoices();
+  }
+} catch (_) {}
+window.addEventListener("pagehide", stopExplainVoice);
+
 function renderQuestion(){
+  hideExplainVoice();
   const q = questions[current];
   answered = false;
   $("subjectBadge").textContent = q.subject;
@@ -1005,6 +1125,7 @@ function showFeedback(q, correct){
   const fb = $("feedback");
   fb.className = "feedback " + (correct ? "ok" : "ng");
   fb.textContent = (correct ? "正解です。" : "惜しいです。") + " " + q.explanation;
+  showExplainVoice(q.speechParts || [{ text: q.explanation, lang: "ja-JP" }]);
   $("progress").style.width = ((current+1) / questions.length * 100) + "%";
   $("nextButton").classList.remove("hidden");
 }
@@ -1080,6 +1201,7 @@ function sendGradeRecord(){
   }
 }
 function finish(){
+  stopExplainVoice();
   $("quizScreen").classList.add("hidden");
   $("resultScreen").classList.remove("hidden");
   const points = Math.round(score / questions.length * 100);

@@ -637,7 +637,104 @@ function showLastResult() {
 }
 showLastResult();
 
+
+/* explain-voice-v1: 解説の読み上げ（タップした時だけ） */
+let explainVoiceParts = null;
+let explainVoiceSpeaking = false;
+let explainVoiceKey = "";
+function explainVoiceSupported() {
+  return "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
+}
+function resetExplainVoiceButton() {
+  const b = document.getElementById("explainVoiceButton");
+  if (b) b.textContent = "🔊 解説を聞く";
+}
+function stopExplainVoice() {
+  try { if (explainVoiceSupported()) speechSynthesis.cancel(); } catch (_) {}
+  explainVoiceSpeaking = false;
+  explainVoiceKey = "";
+  resetExplainVoiceButton();
+}
+function cleanSpeechText(t) {
+  return String(t || "")
+    .replace(/<[^>]*>/g, " ")
+    .replace(/×/g, "かける")
+    .replace(/÷/g, "わる")
+    .replace(/＝|=/g, "は")
+    .replace(/%/g, "パーセント")
+    .replace(/−|－/g, "マイナス")
+    .replace(/___/g, "空欄")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+function pickSpeechVoice(lang) {
+  try {
+    const vs = speechSynthesis.getVoices() || [];
+    const prefix = lang.slice(0, 2).toLowerCase();
+    return vs.find((v) => v.lang && v.lang.toLowerCase().startsWith(prefix)) || null;
+  } catch (_) { return null; }
+}
+function speakParts(parts, key) {
+  if (!explainVoiceSupported()) return;
+  const speakKey = key || "explain";
+  if (explainVoiceSpeaking && explainVoiceKey === speakKey) { stopExplainVoice(); return; }
+  const list = (parts || [])
+    .map((p) => ({ text: cleanSpeechText(p.text), lang: p.lang || "ja-JP" }))
+    .filter((p) => p.text);
+  if (!list.length) return;
+  try {
+    speechSynthesis.cancel();
+    explainVoiceSpeaking = true;
+    explainVoiceKey = speakKey;
+    const b = document.getElementById("explainVoiceButton");
+    if (b && speakKey === "explain") b.textContent = "⏹ 止める";
+    list.forEach((p, idx) => {
+      const u = new SpeechSynthesisUtterance(p.text);
+      u.lang = p.lang;
+      u.rate = p.lang.startsWith("en") ? 0.85 : 0.95;
+      const v = pickSpeechVoice(p.lang);
+      if (v) u.voice = v;
+      if (idx === list.length - 1) {
+        u.onend = () => { explainVoiceSpeaking = false; explainVoiceKey = ""; resetExplainVoiceButton(); };
+        u.onerror = () => { explainVoiceSpeaking = false; explainVoiceKey = ""; resetExplainVoiceButton(); };
+      }
+      speechSynthesis.speak(u);
+    });
+    speechSynthesis.resume();
+  } catch (_) { stopExplainVoice(); }
+}
+function showExplainVoice(parts) {
+  explainVoiceParts = parts;
+  let b = document.getElementById("explainVoiceButton");
+  if (!b) {
+    b = document.createElement("button");
+    b.id = "explainVoiceButton";
+    b.type = "button";
+    b.className = "secondary";
+    b.textContent = "🔊 解説を聞く";
+    b.style.margin = "4px";
+    b.addEventListener("click", () => speakParts(explainVoiceParts, "explain"));
+    const fb = $("feedback");
+    if (fb) fb.insertAdjacentElement("afterend", b);
+  }
+  b.classList.toggle("hidden", !explainVoiceSupported());
+}
+function hideExplainVoice() {
+  stopExplainVoice();
+  explainVoiceParts = null;
+  const b = document.getElementById("explainVoiceButton");
+  if (b) b.classList.add("hidden");
+}
+try {
+  if (explainVoiceSupported()) {
+    speechSynthesis.getVoices();
+    speechSynthesis.onvoiceschanged = () => speechSynthesis.getVoices();
+  }
+} catch (_) {}
+window.addEventListener("pagehide", stopExplainVoice);
+
 function renderQuestion() {
+  hideExplainVoice();
   const q = questions[current];
   answered = false;
   $("gradeBadge").textContent = q.grade;
@@ -688,6 +785,7 @@ async function recordCompletion(payload) {
 }
 
 async function finish() {
+  stopExplainVoice();
   $("quizScreen").classList.add("hidden");
   $("resultScreen").classList.remove("hidden");
   $("scoreText").textContent = `${score} / ${questions.length} 問`;
@@ -742,6 +840,7 @@ $("checkButton").addEventListener("click", () => {
   if (correct) score++; recordTopicStats("数学", q.topic, correct);
   feedback.className = `feedback ${correct ? "ok" : "ng"}`;
   feedback.textContent = `${correct ? "正解です。" : "惜しいです。"} ${q.explanation}`;
+  showExplainVoice([{ text: q.explanation, lang: "ja-JP" }]);
   $("answerInput").disabled = true;
   $("checkButton").classList.add("hidden");
   $("nextButton").classList.remove("hidden");
