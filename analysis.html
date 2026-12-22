@@ -156,6 +156,14 @@
           <div class="petButtons">
             <button id="feedButton" type="button">ごはんをあげる</button>
             <button id="petButton" type="button" class="secondary">なでる</button>
+            <button id="passportButton" type="button" style="background:#7c3aed;width:100%">🎫 村へのパスポート生成</button>
+          </div>
+          <div id="passportBox" data-marker="village-passport-v1" style="display:none;margin-top:10px;background:#fff7e6;border:3px dashed #7c3aed;border-radius:14px;padding:10px">
+            <div style="font-weight:900;font-size:13px">村へのパスポートコード</div>
+            <div id="passportCode" style="font-size:17px;font-weight:900;word-break:break-all;margin:6px 0"></div>
+            <button id="passportCopyButton" type="button" style="border:3px solid var(--border);border-radius:12px;padding:8px 14px;font:inherit;font-weight:900;cursor:pointer;background:#fff;color:var(--text)">コピーする</button>
+            <div id="passportMsg" style="font-size:12px;font-weight:800;margin-top:6px"></div>
+          </div>
           </div>
           <div class="nameRow">
             <input id="studentNameInput" maxlength="20" placeholder="生徒の名前" autocomplete="off">
@@ -741,6 +749,31 @@ $("petButton").addEventListener("click", () => {
   renderPet();
   bouncePet();
   speakPet(petMessage);
+});
+
+$("passportButton").addEventListener("click", () => {
+  const box = $("passportBox"), codeEl = $("passportCode"), msg = $("passportMsg");
+  box.style.display = "block";
+  if (!(petState.fed >= 1 && petState.species)) {
+    codeEl.textContent = "";
+    msg.textContent = "まだキャラクターが生まれていないよ。ごはんをあげて孵化させてね。";
+    return;
+  }
+  const stage = STAGES.find((st) => totalXP >= st.min) || STAGES[STAGES.length - 1];
+  const payload = { v: 1, species: petState.species, name: petState.name || SPECIES[petState.species].label, stage: stage.label };
+  const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(payload)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  codeEl.textContent = "VILLAGE1-" + b64;
+  msg.textContent = "このコードを村づくりゲームで入力してね。";
+});
+$("passportCopyButton").addEventListener("click", async () => {
+  const code = $("passportCode").textContent.trim();
+  if (!code) { $("passportMsg").textContent = "先にパスポートを生成してね。"; return; }
+  try { await navigator.clipboard.writeText(code); $("passportMsg").textContent = "コピーしたよ！"; }
+  catch (_) {
+    const ta = document.createElement("textarea"); ta.value = code; document.body.appendChild(ta);
+    ta.select(); try { document.execCommand("copy"); $("passportMsg").textContent = "コピーしたよ！"; } catch (e) { $("passportMsg").textContent = "コピーできなかったら、コードを長押ししてコピーしてね。"; }
+    ta.remove();
+  }
 });
 
 $("saveStudentButton").addEventListener("click", () => {
