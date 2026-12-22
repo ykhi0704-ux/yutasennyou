@@ -75,7 +75,7 @@ town.appendChild(bar);
 </script>
 
 <script>
-/* island-3d-v1: 一人称3Dのたまごっち島（村づくりゲームと同じ操作） */
+/* island-3d-v2: 一人称3Dのたまごっち島（村づくりゲームと同じ操作） */
 (function(){
 "use strict";
 var town=document.getElementById("town"); if(!town) return;
@@ -89,8 +89,10 @@ if(!Array.isArray(col))col=[];
 /* XP・島レベル（既存と同じ計算） */
 var keys=["mathDailyHistory","englishDailyHistory","grammarDailyHistory","spanishDailyHistory","japaneseDailyHistory","sudokuDailyHistory","reviewQuestHistory"];
 var xp=0;keys.forEach(function(k){var h=load(k,{});Object.values(h).forEach(function(v){xp+=(v&&v.score)||0})});
+var monsterXp=0;try{monsterXp=parseInt(localStorage.getItem("questIslandMonsterXp")||"0",10)||0}catch(e){}
+var islandXp=xp+monsterXp;
 var levels=[{xp:0,name:"テント村"},{xp:50,name:"木の家と石の道"},{xp:150,name:"橋とお店"},{xp:300,name:"学校と灯台"},{xp:500,name:"お城のまち"},{xp:800,name:"夢の島"}];
-var lv=1;levels.forEach(function(l,i){if(xp>=l.xp)lv=i+1});
+var lv=1;levels.forEach(function(l,i){if(islandXp>=l.xp)lv=i+1});
 var stageNum=xp>=150?3:(xp>=50?2:1);
 var stageScale=[0,0.8,1,1.15][stageNum];
 /* 画像（既存ページのPET_IMGを再利用） */
@@ -156,10 +158,15 @@ canvas.style.cssText="position:absolute;inset:0;width:100%;height:100%;display:b
 town.appendChild(canvas);
 var ctx=canvas.getContext("2d");
 var hud=document.createElement("div");
-var next=levels[lv];
-hud.innerHTML="<b>🌴 島レベル "+lv+"："+levels[lv-1].name+"</b>　一人称3D<br><small>"+
- (next?("次のレベルまで あと"+(next.xp-xp)+" XP（"+next.name+"）"):"最高レベル！")+
- "　住人 "+residents.length+"人（村人5人＋生まれた子"+childSpecies.length+"人）</small>";
+function renderHud(){
+ var next=levels[lv];
+ hud.innerHTML="<b>🌴 島レベル "+lv+"："+levels[lv-1].name+"</b>　一人称3D<br><small>"+
+  (next?("次のレベルまで あと"+Math.max(0,next.xp-islandXp)+" XP（"+next.name+"）"):"最高レベル！")+
+  "　住人 "+residents.length+"人（村人5人＋生まれた子"+childSpecies.length+"人）<br>"+
+  "⚔️ モンスター撃破XP："+monsterXp+"　❤️ "+playerHp+"</small>";
+}
+var playerHp=5;
+renderHud();
 hud.style.cssText="position:absolute;left:10px;top:10px;z-index:5;background:rgba(255,248,225,.94);border:3px solid #263238;border-radius:14px;padding:6px 10px;font-weight:700;font-size:12px;line-height:1.35;max-width:78%";
 town.appendChild(hud);
 var compass=document.createElement("div");
@@ -184,9 +191,42 @@ town.appendChild(pad);
 var talkBtn=document.createElement("button");talkBtn.type="button";talkBtn.textContent="はなす";
 talkBtn.style.cssText="position:absolute;right:14px;bottom:18px;z-index:6;width:76px;height:76px;border-radius:50%;border:3px solid #263238;background:#ffca28;font-weight:900;font-size:16px;box-shadow:0 5px 0 #263238;touch-action:none";
 town.appendChild(talkBtn);
+var fightBtn=document.createElement("button");fightBtn.type="button";fightBtn.textContent="たたかう";
+fightBtn.style.cssText="position:absolute;right:14px;bottom:104px;z-index:6;width:76px;height:76px;border-radius:50%;border:3px solid #263238;background:#ef5350;color:#fff;font-weight:900;font-size:15px;box-shadow:0 5px 0 #263238;touch-action:none";
+town.appendChild(fightBtn);
 function say(text){if(note)note.textContent=text}
 say(eggMode?"たまごが広場にあるよ。クエストでごはんをあげると孵化して、住人として増えるよ。":
  "島の住人："+residents.length+"人（村人5人＋生まれた子"+childSpecies.length+"人）　コントローラーで歩いて、画面をドラッグで見回せるよ。");
+/* モンスター: 定期的に襲ってくる */
+var monsters=[],monsterTimer=12,shake=0,floaters=[];
+var MONSTER_TYPES=[
+ {name:"スライム",emoji:"🟣",hp:3,xp:10,color:"#9c27b0"},
+ {name:"ゴブリン",emoji:"👺",hp:4,xp:15,color:"#43a047"},
+ {name:"オオカミ",emoji:"🐺",hp:5,xp:20,color:"#546e7a"}];
+function spawnMonster(){
+ var t=MONSTER_TYPES[Math.floor(Math.random()*MONSTER_TYPES.length)];
+ var a=Math.random()*Math.PI*2;
+ monsters.push({name:t.name,emoji:t.emoji,hp:t.hp,maxHp:t.hp,xp:t.xp,color:t.color,
+   x:Math.cos(a)*34,z:-6+Math.sin(a)*30,phase:Math.random()*6,atk:0,hit:0});
+ say("⚠️ "+t.name+"が島に襲ってきた！近づいて「たたかう」で倒そう！");
+}
+function drawMonster(m,p){
+ var s=p.scale,bobY=Math.abs(Math.sin(m.phase))*0.15*s;
+ var h=2.6*s;
+ ctx.beginPath();ctx.ellipse(p.x,p.y-h/2-bobY,1.05*s,h/2,0,0,7);
+ ctx.fillStyle=m.hit>0?"#ffffff":m.color;ctx.fill();
+ ctx.strokeStyle="#263238";ctx.lineWidth=Math.max(2,0.07*s);ctx.stroke();
+ ctx.font=(1.5*s)+"px sans-serif";ctx.textAlign="center";
+ ctx.fillText(m.emoji,p.x,p.y-h*0.42-bobY);
+ /* HPバー */
+ var bw=Math.max(44,2.2*s),bx=p.x-bw/2,by=p.y-h-bobY-16;
+ ctx.fillStyle="rgba(255,255,255,.9)";roundRect(bx,by,bw,10,5);ctx.fill();
+ ctx.fillStyle="#e53935";roundRect(bx+2,by+2,(bw-4)*Math.max(0,m.hp/m.maxHp),6,3);ctx.fill();
+ var fs=Math.max(10,Math.min(16,p.scale*0.45));
+ ctx.font="900 "+fs+"px sans-serif";ctx.fillStyle="#b71c1c";
+ ctx.fillText(m.name,p.x,by-4);
+ m._sx=p.x;m._sy=p.y;m._top=by-18;m._w=bw;
+}
 /* カメラ */
 var cam={x:0,z:18,angle:0,pitch:0,bob:0}; /* angle: 0=北(-z)、時計回り */
 var W=0,H=0,DPR=1;
@@ -371,8 +411,10 @@ function draw(){
  var drawList=[];
  objs.forEach(function(o){var p=project(o.x,o.z,0);if(p)drawList.push({d:p.depth,o:o,p:p})});
  residents.forEach(function(r){var p=project(r.x,r.z,0);if(p)drawList.push({d:p.depth,r:r,p:p})});
+ monsters.forEach(function(m){var p=project(m.x,m.z,0);if(p)drawList.push({d:p.depth,m:m,p:p})});
  drawList.sort(function(a,b){return b.d-a.d});
  drawList.forEach(function(it){
+   if(it.m){drawMonster(it.m,it.p);return}
    if(it.r){if(it.r.kind==="villager")drawVillager(it.r,it.p);else drawPet(it.r,it.p);return}
    var o=it.o;
    if(o.type==="tree")drawTree(o);
@@ -385,6 +427,11 @@ function draw(){
  var dirs=["北","北東","東","南東","南","南西","西","北西"];
  var heading=((cam.angle%(Math.PI*2))+Math.PI*2)%(Math.PI*2);
  compass.textContent=dirs[Math.round(heading/(Math.PI/4))%8];
+ floaters=floaters.filter(function(f){return f.t>0});
+ floaters.forEach(function(f){ctx.font="900 22px sans-serif";ctx.textAlign="center";
+   ctx.fillStyle="#ff8f00";ctx.strokeStyle="#fff";ctx.lineWidth=4;
+   var fy=H*0.42-(1.6-f.t)*46;ctx.strokeText(f.text,W/2,fy);ctx.fillText(f.text,W/2,fy);});
+ if(shake>0){ctx.fillStyle="rgba(229,57,53,.16)";ctx.fillRect(0,0,W,H)}
 }
 /* 移動・当たり判定 */
 function blocked(x,z){
@@ -423,6 +470,20 @@ function step(now){
      var nx2=r.x+dx/dist*sp,nz2=r.z+dz/dist*sp;
      if(!blocked(nx2,nz2)){r.x=nx2;r.z=nz2}else r.t=0;}
  });
+ monsterTimer-=dt;
+ if(monsterTimer<=0&&monsters.length<2){spawnMonster();monsterTimer=45+Math.random()*30}
+ if(shake>0)shake-=dt;
+ floaters.forEach(function(f){f.t-=dt});
+ monsters.forEach(function(m){
+   m.phase+=dt*7;if(m.hit>0)m.hit-=dt;if(m.atk>0)m.atk-=dt;
+   var dx=cam.x-m.x,dz=cam.z-m.z,dist=Math.hypot(dx,dz);
+   if(dist>2.6){var sp=2.1*dt,nx3=m.x+dx/dist*sp,nz3=m.z+dz/dist*sp;
+     if(!blocked(nx3,nz3)){m.x=nx3;m.z=nz3}else{m.x+=sp*0.6}}
+   else if(m.atk<=0){m.atk=1.6;shake=0.35;playerHp=Math.max(0,playerHp-1);renderHud();
+     if(playerHp<=0){playerHp=5;cam.x=0;cam.z=18;renderHud();
+       say("やられた…！広場に戻ったよ。モンスターを倒して経験値をためよう！");}
+     else say("💥 "+m.name+"の攻撃！❤️残り"+playerHp+"　「たたかう」で反撃しよう！");}
+ });
  draw();
  requestAnimationFrame(step);
 }
@@ -437,6 +498,9 @@ canvas.addEventListener("pointermove",function(e){if(!drag)return;
 canvas.addEventListener("pointerup",function(e){
  if(drag&&drag.moved<8){
    var r=canvas.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;
+   var hitM=null;
+   monsters.forEach(function(m){if(m._sx!=null&&mx>m._sx-m._w/2&&mx<m._sx+m._w/2&&my>m._top&&my<m._sy+8)hitM=m});
+   if(hitM){fightBtn.click();drag=null;return}
    var best=null,bd=1e9;
    residents.forEach(function(res){
      if(res._sx==null)return;
@@ -446,6 +510,25 @@ canvas.addEventListener("pointerup",function(e){
  }
  drag=null;});
 canvas.addEventListener("pointercancel",function(){drag=null});
+fightBtn.addEventListener("click",function(){
+ var best=null,bd=1e9;
+ monsters.forEach(function(m){var d=Math.hypot(m.x-cam.x,m.z-cam.z);if(d<bd){bd=d;best=m}});
+ if(!best){say("今はモンスターがいないよ。定期的に襲ってくるから待っててね。");return}
+ if(bd>7){say(best.name+"はまだ遠いよ。近づいてから「たたかう」を押してね。");return}
+ best.hp-=1;best.hit=0.25;
+ if(best.hp<=0){
+   monsters=monsters.filter(function(m){return m!==best});
+   monsterXp+=best.xp;islandXp=xp+monsterXp;
+   try{localStorage.setItem("questIslandMonsterXp",String(monsterXp))}catch(e){}
+   var oldLv=lv;lv=1;levels.forEach(function(l,i){if(islandXp>=l.xp)lv=i+1});
+   floaters.push({text:"+"+best.xp+" XP！",t:1.6});
+   renderHud();
+   say("🎉 "+best.name+"を倒した！経験値 +"+best.xp+" XP（合計"+monsterXp+" XP）"+
+     (lv>oldLv?"　🌴 島レベルが"+lv+"に上がった！":""));
+ }else{
+   say("⚔️ "+best.name+"に当たった！残りHP "+best.hp);
+ }
+});
 talkBtn.addEventListener("click",function(){
  var best=null,bd=1e9;
  residents.forEach(function(r){var d=Math.hypot(r.x-cam.x,r.z-cam.z);if(d<bd){bd=d;best=r}});
