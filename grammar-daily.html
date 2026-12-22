@@ -81,7 +81,7 @@
       <div class="missionTitle">今日のミッション　10問クリアしよう</div>
       <div class="stars" aria-hidden="true">★★★</div>
       <p class="muted" style="margin:6px 0 0">日付が変わると、出る問題も変わります。4択・記述に加えて、定式ゲームが2問入ります。</p>
-      <p style="margin:8px 0 0;font-weight:900">英語の定式：A（主語＝だれが）＋B（動詞＝どうする）＋C（その他）<br>例：My son(A) plays(B) soccer(C).</p><!-- formula-game-v1 -->
+      <p style="margin:8px 0 0;font-weight:900">英語は <span style="color:#e03131">A（主語＝だれが）</span>＋<span style="color:#1971c2">B（動詞＝どうする）</span>＋<span style="color:#2b8a3e">C（その他）</span> という方程式で考えると分かりやすいよ。<br>例：<span style="color:#e03131">My son(A)</span> <span style="color:#1971c2">plays(B)</span> <span style="color:#2b8a3e">soccer(C)</span>.</p><!-- formula-game-v1 -->
     </div>
     <button id="startButton" type="button">今日の問題を始める</button>
     <p id="lastResult" class="muted small"></p>
@@ -294,7 +294,7 @@ function renderQuestion() {
   $("questionText").textContent = q.prompt;
   formulaStep = 0; formulaFirstTry = 0; formulaStepWrong = false;
   $("questionSub").textContent = q.formula
-    ? "英語は A（主語＝だれが）＋B（動詞＝どうする）＋C（その他）の順だよ。A（主語）はどれ？　意味：" + q.jp
+    ? "英語は A（主語）＋B（動詞）＋C（その他）という方程式で考えると分かりやすいよ。まずA（主語＝だれが）はどれ？　意味：" + q.jp
     : (q.choice ? "空欄に入るものを選ぼう（4択）" : "空欄に入る英語を書こう（記述）") + "　意味：" + q.jp;
   $("choices").classList.toggle("hidden", !q.choice);
   $("typingArea").classList.toggle("hidden", q.choice);
@@ -352,7 +352,10 @@ function answerFormula(choice, button) {
   if (!correct) missed.push(q);
   const feedback = $("feedback");
   feedback.className = `feedback ${correct ? "ok" : "ng"}`;
-  feedback.textContent = `${correct ? "正解です。" : "おしい！"} ${q.sentence}（${q.jp}） ${q.exp}`;
+  feedback.innerHTML = `${correct ? "正解です。" : "おしい！"} ${q.sentence}（${q.jp}）<br>` +
+    `<span style="color:#e03131">A（主語）=${q.parts[0]}</span> / ` +
+    `<span style="color:#1971c2">B（動詞）=${q.parts[1]}</span> / ` +
+    `<span style="color:#2b8a3e">C（その他）=${q.parts[2]}</span>`;
   speak(q.sentence);
   $("progress").style.width = `${((current + 1) / questions.length) * 100}%`;
   $("nextButton").classList.remove("hidden");
