@@ -274,6 +274,17 @@
       <p id="noAnalysis" class="muted small"></p>
     </section>
     <p class="muted small" style="margin-top:20px">このページをブックマークしておくと、ここから全部のクエストに行けます。</p>
+    <p style="margin:6px 0 0;text-align:center"><button id="homeAddGuideButton" type="button" data-marker="home-add-guide-v1" style="border:2px solid var(--border);border-radius:999px;padding:4px 12px;font:inherit;font-size:12px;font-weight:800;cursor:pointer;background:#fff;color:var(--text)">📱 ホーム画面に追加する方法</button></p>
+    <div id="homeAddGuide" data-marker="home-add-guide-v1" style="display:none;margin-top:8px;background:#fff7e6;border:3px dashed var(--border);border-radius:14px;padding:10px 12px;font-size:13px;font-weight:700;line-height:1.7;text-align:left">
+      <div style="font-weight:900">📱 ホーム画面に追加する方法</div>
+      <div>① LINEで開いている場合は、右上の「…」→「ブラウザで開く」を押して、Chrome／Safariで開いてね（LINEの中からは追加できないよ）。</div>
+      <div>② ブラウザのメニュー（Chromeは右上の⋮、Safariは共有ボタン）→「ホーム画面に追加」を押してね。</div>
+      <div>③ 追加すると、魔法の本のアイコンでホーム画面からすぐ開けるよ。</div>
+      <p style="margin:6px 0 0;text-align:center"><button id="homeAddGuideClose" type="button" style="border:2px solid var(--border);border-radius:999px;padding:4px 16px;font:inherit;font-size:12px;font-weight:900;cursor:pointer;background:#fff;color:var(--text)">閉じる</button></p>
+    </div>
+    <script>
+    (function(){var b=document.getElementById("homeAddGuideButton"),g=document.getElementById("homeAddGuide"),c=document.getElementById("homeAddGuideClose");if(!b||!g)return;b.addEventListener("click",function(){g.style.display=(g.style.display==="none"||!g.style.display)?"block":"none";});if(c)c.addEventListener("click",function(){g.style.display="none";});})();
+    </script>
   </section>
 </main>
 
