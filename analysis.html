@@ -158,9 +158,9 @@
             <button id="petButton" type="button" class="secondary">なでる</button>
             <button id="passportButton" type="button" style="background:#7c3aed;width:100%">🎫 村へのパスポート生成</button>
           </div>
-          <div id="passportBox" data-marker="village-passport-v1" style="display:none;margin-top:10px;background:#fff7e6;border:3px dashed #7c3aed;border-radius:14px;padding:10px">
+          <div id="passportBox" data-marker="village-passport-v2" style="display:none;margin-top:10px;background:#fff7e6;border:3px dashed #7c3aed;border-radius:14px;padding:10px">
             <div style="font-weight:900;font-size:13px">村へのパスポートコード</div>
-            <div id="passportCode" style="font-size:17px;font-weight:900;word-break:break-all;margin:6px 0"></div>
+            <div id="passportCode" style="font-size:40px;font-weight:900;letter-spacing:6px;margin:6px 0"></div>
             <button id="passportCopyButton" type="button" style="border:3px solid var(--border);border-radius:12px;padding:8px 14px;font:inherit;font-weight:900;cursor:pointer;background:#fff;color:var(--text)">コピーする</button>
             <div id="passportMsg" style="font-size:12px;font-weight:800;margin-top:6px"></div>
           </div>
@@ -760,10 +760,17 @@ $("passportButton").addEventListener("click", () => {
     return;
   }
   const stage = STAGES.find((st) => totalXP >= st.min) || STAGES[STAGES.length - 1];
-  const payload = { v: 1, species: petState.species, name: petState.name || SPECIES[petState.species].label, stage: stage.label };
-  const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(payload)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-  codeEl.textContent = "VILLAGE1-" + b64;
-  msg.textContent = "このコードを村づくりゲームで入力してね。";
+  // 6桁パスポートコード: 1桁目=種類, 2桁目=成長段階(0赤ちゃん/1子ども/2大人), 3-6桁目=確認番号
+  const SPECIES_CODE = { chick: 1, slime: 2, girl: 3, boy: 4, ojisan: 5, angel: 6, gundam: 7, corgi: 8 };
+  const speciesCode = SPECIES_CODE[petState.species] || 2;
+  const stageCode = stage.label === "大人" ? 2 : stage.label === "子ども" ? 1 : 0;
+  const petName = petState.name || SPECIES[petState.species].label;
+  const seed = petState.species + "|" + petName;
+  let h = 0;
+  for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
+  const check = String(h % 10000).padStart(4, "0");
+  codeEl.textContent = String(speciesCode) + String(stageCode) + check;
+  msg.textContent = "この6桁コードを村づくりゲームで入力してね。村に入るとき名前も入れてね。";
 });
 $("passportCopyButton").addEventListener("click", async () => {
   const code = $("passportCode").textContent.trim();
