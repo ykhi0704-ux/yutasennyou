@@ -323,6 +323,17 @@ function makeQuestions(dateKey) {
     return `${n / g}/${d / g}`;
   };
 
+  // 分野別統計で自動調整: 正答率80%以上（4問以上解いた分野）は少し難しい問題、低い分野は基礎問題。
+  const topicLevel = (topic) => {
+    try {
+      if (typeof localStorage === "undefined") return 1;
+      const all = JSON.parse(localStorage.getItem("questTopicStats") || "{}") || {};
+      const e = (all["数学"] || {})[topic];
+      if (e && e.total >= 4 && e.correct / e.total >= 0.8) return 2;
+    } catch (_) {}
+    return 1;
+  };
+
   // ---- 割合（基礎） ----
   const wariai = [
     () => { // 小数 → %
@@ -431,8 +442,69 @@ function makeQuestions(dateKey) {
     }
   ];
 
+
+  // ---- レベルアップ用（できている分野だけ少し難しく） ----
+  const wariaiHard = [
+    () => { const base=pick([500,800,1000,1500,2000]); const rate=pick([10,20,25,30,40,50]);
+      return { grade:"レベルアップ", topic:"割合", prompt:`${base}円の品物が ${rate}% 引きです。代金は何円ですか。`,
+        answer: base*(100-rate)/100, explanation:`${rate}%引きは、元の ${100-rate}% の値段だよ。${base} × ${(100-rate)/100} = ${base*(100-rate)/100}円です。` }; },
+    () => { const rate=pick([10,20,25,40,50]); const part=pick([20,30,40,50,60,80,100]); const total=part*100/rate;
+      if(!Number.isInteger(total)) return wariaiHard[0]();
+      return { grade:"レベルアップ", topic:"割合", prompt:`全体の ${rate}% が ${part}人です。全体は何人ですか。`,
+        answer: total, explanation:`${rate}%は小数で ${rate/100} だよ。${part} ÷ ${rate/100} = ${total}人です。` }; },
+    () => { const base=pick([200,400,500,1000]); const rate=pick([5,15,35,45,65,85]);
+      return { grade:"レベルアップ", topic:"割合", prompt:`${base}円の ${rate}% は何円ですか。`,
+        answer: base*rate/100, explanation:`${base} × ${rate/100} = ${base*rate/100}円です。` }; },
+    () => { const total=pick([40,80,120,200]); const part=pick([10,20,30,40,60]); if(part>=total) return wariaiHard[2]();
+      const p=part/total*100; if(!Number.isInteger(p)) return wariaiHard[2]();
+      return { grade:"レベルアップ", topic:"割合", prompt:`${total}人中 ${part}人は全体の何%ですか。数字だけ答えてください。`,
+        answer:p, explanation:`${part} ÷ ${total} = ${part/total} だから ${p}% です。` }; },
+    () => { const [d,p]=pick([[0.05,5],[0.15,15],[0.35,35],[0.45,45],[0.125,12.5],[1.2,120]]);
+      return { grade:"レベルアップ", topic:"割合", prompt:`${d} は何%ですか。数字だけ答えてください。`,
+        answer:p, explanation:`${d} × 100 = ${p} だから ${p}% です。` }; },
+    () => { const base=pick([100,200,500]); const rate=pick([10,20,50]);
+      return { grade:"レベルアップ", topic:"割合", prompt:`${base}人が ${rate}% 増えると何人になりますか。`,
+        answer: base*(100+rate)/100, explanation:`増えたあとは元の ${100+rate}% だよ。${base} × ${(100+rate)/100} = ${base*(100+rate)/100}人です。` }; }
+  ];
+  const kakuritsuHard = [
+    () => { const t=ri(2,5), c=6-t;
+      return { grade:"レベルアップ", topic:"確率", prompt:`サイコロを1回投げるとき、${t} より大きい目が出る確率を分数で答えなさい。`,
+        answer:c/6, explanation:`当てはまる目は ${c} 通り、全部で6通り。確率は ${c}/6 = ${fracText(c,6)} です。` }; },
+    () => { const both=rng()<0.5;
+      return { grade:"レベルアップ", topic:"確率", prompt: both?`コインを2枚同時に投げるとき、2枚とも表が出る確率を分数で答えなさい。`:`コインを2枚同時に投げるとき、表と裏が1枚ずつ出る確率を分数で答えなさい。`,
+        answer: both?1/4:2/4, explanation: both?`出方は4通りで、2枚とも表は1通り。確率は 1/4 です。`:`出方は4通りで、表と裏が1枚ずつは2通り。確率は 2/4 = 1/2 です。` }; },
+    () => { const red=ri(2,5), blue=ri(2,5), total=red+blue; const askRed=rng()<0.5; const c=askRed?red:blue;
+      return { grade:"レベルアップ", topic:"確率", prompt:`袋の中に赤玉が ${red} 個、青玉が ${blue} 個入っています。玉を1個取り出すとき、${askRed?"赤":"青"}玉が出る確率を分数で答えなさい。`,
+        answer:c/total, explanation:`全部で ${total} 個、${askRed?"赤":"青"}玉は ${c} 個。確率は ${c}/${total} = ${fracText(c,total)} です。` }; },
+    () => { const kind=pick(["even","multiple5","greater"]);
+      if(kind==="even") return { grade:"レベルアップ", topic:"確率", prompt:`1から10までのカードが10枚あります。1枚引くとき、偶数が出る確率を分数で答えなさい。`, answer:5/10, explanation:`偶数は5枚、全部で10枚。確率は 5/10 = 1/2 です。` };
+      if(kind==="multiple5") return { grade:"レベルアップ", topic:"確率", prompt:`1から10までのカードが10枚あります。1枚引くとき、5の倍数が出る確率を分数で答えなさい。`, answer:2/10, explanation:`5の倍数は5と10の2枚、全部で10枚。確率は 2/10 = 1/5 です。` };
+      const t=ri(4,8), c=10-t;
+      return { grade:"レベルアップ", topic:"確率", prompt:`1から10までのカードが10枚あります。1枚引くとき、${t} より大きい数字が出る確率を分数で答えなさい。`, answer:c/10, explanation:`当てはまるのは ${c} 枚、全部で10枚。確率は ${c}/10 = ${fracText(c,10)} です。` }; },
+    () => { const total=pick([12,15,20]); const win=ri(2,6);
+      return { grade:"レベルアップ", topic:"確率", prompt:`${total}本のくじの中に当たりが ${win} 本あります。1本引くとき当たる確率を分数で答えなさい。`,
+        answer:win/total, explanation:`全部で ${total} 本、当たりは ${win} 本。確率は ${win}/${total} = ${fracText(win,total)} です。` }; }
+  ];
+
   // ---- 分数・小数・平均（基礎） ----
-  const bunsu = () => {
+  const bunsu = (level) => {
+    if (level >= 2) {
+      const kind = pick(["diff", "mul", "part"]);
+      if (kind === "diff") {
+        const [a,b,c,d] = pick([[1,2,1,3],[1,2,1,4],[1,3,1,6],[2,3,1,6],[1,4,1,2],[3,4,1,8]]);
+        const ans = a/b + c/d;
+        return { grade:"レベルアップ", topic:"分数", prompt:`${a}/${b} + ${c}/${d} を計算しなさい。分数で答えてください。`,
+          answer: ans, explanation:`分母をそろえて（通分して）足すよ。答えは ${fracText(Math.round(ans*24),24)} です。` };
+      }
+      if (kind === "mul") {
+        const a=ri(2,5), b=pick([3,4,5,6,8]), c=ri(2,5);
+        return { grade:"レベルアップ", topic:"分数", prompt:`${a}/${b} × ${c} を計算しなさい。分数で答えてください。`,
+          answer:a*c/b, explanation:`分子に ${c} をかけるよ。${a*c}/${b} = ${fracText(a*c,b)} です。` };
+      }
+      const d=pick([3,4,5,6]), unit=ri(2,6), n=d*unit, m=ri(2,d-1);
+      return { grade:"レベルアップ", topic:"分数", prompt:`${n} の ${m}/${d} はいくつですか。`,
+        answer:unit*m, explanation:`${n} ÷ ${d} = ${unit} が1つ分。${m}つ分で ${unit} × ${m} = ${unit*m} です。` };
+    }
     const kind = pick(["add", "half", "part"]);
     if (kind === "add") {
       const d = pick([4, 5, 6, 8, 10]);
@@ -457,7 +529,25 @@ function makeQuestions(dateKey) {
       explanation: `1/${d}は${d}等分した1つ分だよ。${n} ÷ ${d} = ${unit} です。` };
   };
 
-  const shosu = () => {
+  const shosu = (level) => {
+    if (level >= 2) {
+      const kind = pick(["mul", "div", "add2"]);
+      if (kind === "mul") {
+        const a=pick([1.25,2.5,3.5,0.75,1.5]), b=pick([4,6,8,10]);
+        const ans=Math.round(a*b*100)/100;
+        return { grade:"レベルアップ", topic:"小数", prompt:`${a} × ${b} を計算しなさい。`, answer:ans,
+          explanation:`${a} × ${b} = ${ans} です。` };
+      }
+      if (kind === "div") {
+        const b=pick([0.5,0.9,1.2,0.4]), ans=pick([2,3,4,5,6]);
+        const a=Math.round(b*ans*100)/100;
+        return { grade:"レベルアップ", topic:"小数", prompt:`${a} ÷ ${b} を計算しなさい。`, answer:ans,
+          explanation:`${b} × ${ans} = ${a} だから、答えは ${ans} です。` };
+      }
+      const a=ri(105,495)/100, b=ri(105,495)/100, ans=Math.round((a+b)*100)/100;
+      return { grade:"レベルアップ", topic:"小数", prompt:`${a} + ${b} を計算しなさい。`, answer:ans,
+        explanation:`小数点の位置をそろえて足すよ。${a} + ${b} = ${ans} です。` };
+    }
     const kind = pick(["add", "sub", "mul", "div"]);
     if (kind === "add") {
       const a = ri(11, 49) / 10, b = ri(11, 49) / 10;
@@ -493,7 +583,17 @@ function makeQuestions(dateKey) {
       explanation: `${b} × ${ans} = ${a} だから、${a} ÷ ${b} = ${ans} です。` };
   };
 
-  const heikin = () => {
+  const heikin = (level) => {
+    if (level >= 2) {
+      if (rng() < 0.5) {
+        const avg=ri(6,15), a=avg-ri(1,3), b=avg+ri(1,3), c=avg-ri(1,2), d=avg*4-a-b-c;
+        return { grade:"レベルアップ", topic:"平均", prompt:`${a}、${b}、${c}、${d} の4つの数の平均を求めなさい。`,
+          answer:avg, explanation:`合計は ${a+b+c+d}。平均は ${a+b+c+d} ÷ 4 = ${avg} です。` };
+      }
+      const avg=ri(6,15), a=avg-ri(1,4), b=avg+ri(1,4), c=avg*3-a-b;
+      return { grade:"レベルアップ", topic:"平均", prompt:`3つの数の平均が ${avg} で、2つは ${a} と ${b} です。残りの数はいくつですか。`,
+        answer:c, explanation:`合計は ${avg} × 3 = ${avg*3}。残りは ${avg*3} - ${a} - ${b} = ${c} です。` };
+    }
     if (rng() < 0.5) {
       const avg = ri(5, 15), diff = ri(1, 4);
       const a = avg - diff, b = avg + diff;
@@ -511,20 +611,34 @@ function makeQuestions(dateKey) {
   };
 
   // ---- その他（易しい1問） ----
-  const sonota = () => {
-    const kind = pick(["signed", "speed", "area"]);
-    if (kind === "signed") {
-      const a = ri(2, 9), b = ri(1, 9);
-      if (rng() < 0.5) {
-        return { grade: "基礎", topic: "正負の数",
-          prompt: `(-${a}) + ${b} を計算しなさい。`,
-          answer: b - a,
-          explanation: `数直線で、-${a}から右へ${b}進むと ${b - a} だよ。` };
+  const sonota = (level) => {
+    if (level >= 2) {
+      const kind = pick(["speed2", "triangle", "ratio"]);
+      if (kind === "speed2") {
+        const speed=pick([40,50,60,80]), time=pick([2,3,4]);
+        return { grade:"レベルアップ", topic:"速さ", prompt:`${speed*time}km の道のりを ${time} 時間で進みました。時速は何kmですか。`,
+          answer:speed, explanation:`速さ = 距離 ÷ 時間 だよ。${speed*time} ÷ ${time} = 時速 ${speed}km です。` };
       }
-      return { grade: "基礎", topic: "正負の数",
-        prompt: `${a} - ${a + b} を計算しなさい。`,
-        answer: -b,
-        explanation: `${a}から${a + b}引くと、0より${b}小さい数になるよ。答えは -${b} です。` };
+      if (kind === "triangle") {
+        const base=pick([6,8,10,12]), h=pick([4,5,6,8]);
+        return { grade:"レベルアップ", topic:"面積", prompt:`底辺 ${base}cm、高さ ${h}cm の三角形の面積は何cm²ですか。`,
+          answer:base*h/2, explanation:`三角形の面積 = 底辺 × 高さ ÷ 2 だよ。${base} × ${h} ÷ 2 = ${base*h/2}cm² です。` };
+      }
+      const a=ri(2,5), b=ri(2,5), k=ri(2,6);
+      return { grade:"レベルアップ", topic:"比", prompt:`x : ${b*k} = ${a} : ${b} のとき、x の値を求めなさい。`,
+        answer:a*k, explanation:`右の比を ${k} 倍すると左になるよ。x = ${a} × ${k} = ${a*k} です。` };
+    }
+    const kind = pick(["speed", "area", "unit", "ratioBasic"]);
+    if (kind === "unit") {
+      const kind2 = pick(["m", "kg", "min"]);
+      if (kind2 === "m") { const n=pick([2,3,5,10,15]); return { grade:"基礎", topic:"単位", prompt:`${n}m は何cmですか。`, answer:n*100, explanation:`1m = 100cm だよ。${n} × 100 = ${n*100}cm です。` }; }
+      if (kind2 === "kg") { const n=pick([2,3,5,10]); return { grade:"基礎", topic:"単位", prompt:`${n}kg は何gですか。`, answer:n*1000, explanation:`1kg = 1000g だよ。${n} × 1000 = ${n*1000}g です。` }; }
+      const n=pick([2,3,5]); return { grade:"基礎", topic:"単位", prompt:`${n}時間は何分ですか。`, answer:n*60, explanation:`1時間 = 60分 だよ。${n} × 60 = ${n*60}分です。` };
+    }
+    if (kind === "ratioBasic") {
+      const a=pick([1,2,3]), k=pick([2,3,4,5]);
+      return { grade:"基礎", topic:"比", prompt:`赤い玉と青い玉の比が ${a} : 1 で、青い玉が ${k} 個あります。赤い玉は何個ですか。`,
+        answer:a*k, explanation:`青が1つ分で ${k} 個だから、赤は ${a} × ${k} = ${a*k} 個です。` };
     }
     if (kind === "speed") {
       const speed = pick([30, 40, 50, 60]), time = pick([2, 3]);
@@ -542,20 +656,20 @@ function makeQuestions(dateKey) {
 
   const questions = [];
   const seenPrompts = new Set();
-  const add = (make) => {
+  const add = (make, topic) => {
     for (let i = 0; i < 30; i++) {
-      const q = make();
+      const q = make(topic ? topicLevel(topic) : 1);
       if (!seenPrompts.has(q.prompt)) { seenPrompts.add(q.prompt); questions.push(q); return; }
     }
-    questions.push(make());
+    questions.push(make(topic ? topicLevel(topic) : 1));
   };
-  shuffle(wariai).slice(0, 4).forEach((make) => add(make));
-  shuffle(kakuritsu).slice(0, 4).forEach((make) => add(make));
-  add(bunsu); add(bunsu);
-  add(shosu); add(shosu);
-  add(heikin); add(heikin);
-  add(sonota);
-  return shuffle(questions);
+  shuffle(topicLevel("割合") >= 2 ? wariaiHard : wariai).slice(0, 4).forEach((make) => add(make));
+  shuffle(topicLevel("確率") >= 2 ? kakuritsuHard : kakuritsu).slice(0, 4).forEach((make) => add(make));
+  add(bunsu, "分数"); add(bunsu, "分数");
+  add(shosu, "小数"); add(shosu, "小数");
+  add(heikin, "平均"); add(heikin, "平均");
+  add(sonota, "速さ");
+  return shuffle(questions).map((q) => ({ ...q, grade: q.grade === "レベルアップ" ? "算数レベルアップ" : "算数の基礎" }));
 }
 return makeQuestions;
 })();
