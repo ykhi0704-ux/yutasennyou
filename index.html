@@ -853,15 +853,25 @@ renderPet();
 
 </script>
 <script>
-/* review-quest-v1: トップの復習クエストカードに前回・次の目安を表示 */
+/* review-quest-v2: 復習クエストは金曜日のみ表示。金曜日は国語・数学・英単語を出さない
+   （復習・数独・スペイン語・英文法・おつり検定・分析は出す）。金曜日以外は通常表示で復習なし。 */
 (function(){
+  var weekday=new Intl.DateTimeFormat("en-US",{timeZone:"Asia/Tokyo",weekday:"short"}).format(new Date());
+  var isFriday = weekday === "Fri";
+  function hide(href){
+    document.querySelectorAll('a.app[href="'+href+'"]').forEach(function(a){ a.style.display="none"; });
+  }
+  if (isFriday){
+    hide("math-daily.html"); hide("english-daily.html"); hide("japanese-daily.html");
+  } else {
+    hide("review-quest.html");
+  }
   var el=document.getElementById("reviewStatus"); if(!el) return;
   try{
     var last=JSON.parse(localStorage.getItem("reviewQuestLastResult")||"null");
-    if(!last){ el.textContent="まだ記録なし"; return; }
     var today=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Tokyo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
-    var diff=Math.round((Date.parse(today)-Date.parse(last.date))/86400000);
-    el.textContent = diff>=7 ? "今週の復習の時期だよ！" : ("前回 "+last.score+"/"+last.total+"問・次はあと"+(7-diff)+"日ごろ");
+    if (last && last.date===today) el.textContent="今日は合格済み "+last.score+"/"+last.total+"問";
+    else el.textContent = last ? ("前回の合格 "+last.score+"/"+last.total+"問・70点で合格") : "70点で合格・やり直しあり";
   }catch(e){}
 })();
 </script>
