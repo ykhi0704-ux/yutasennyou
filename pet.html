@@ -5,14 +5,14 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
 <style>
-*{box-sizing:border-box}html,body{margin:0;padding:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#7ec8f7;font-family:"Hiragino Maru Gothic ProN","Yu Gothic UI",sans-serif}
+*{box-sizing:border-box}html,body{margin:0;padding:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#fff8e7;font-family:"Hiragino Maru Gothic ProN","Yu Gothic UI",sans-serif}
 #town{position:fixed;inset:0;width:100dvw;height:100dvh;margin:0;padding:0;border:none;border-radius:0;box-shadow:none;overflow:hidden;touch-action:none}
 </style></head><body>
 <div id="town"></div>
 <div id="note"></div>
 <script>
 
-/* village-copy-v1 island-3d-v3-fullscreen: 町づくりゲームそっくりそのまま（一人称3D・全画面） */
+/* village-real-ui-v2 island-3d-v3-fullscreen: 町づくりゲームそっくりそのまま（一人称3D・全画面） */
 (function(){
 "use strict";
 var town=document.getElementById("town"); if(!town) return;
@@ -22,7 +22,8 @@ var monsterXp=0;try{monsterXp=parseInt(localStorage.getItem("questIslandMonsterX
 var islandXp=monsterXp;
 var eggMode=false;
 var VS=load("questVillageState",null);
-if(!VS||typeof VS!=="object")VS={wood:60,food:40,houses:0,fields:0,born:0,day:1,season:0,festival:0,jobShift:0};
+if(!VS||typeof VS!=="object"||VS.v!==2)VS={v:2,wood:60,food:120,houses:0,fields:0,born:0,day:1,season:0,festival:0,jobShift:0,xp:40,happiness:75,year:1,month:4,date:1};
+var islandXp=VS.xp;
 function saveVS(){try{localStorage.setItem("questVillageState",JSON.stringify(VS))}catch(e){}}
 var SEASONS=["春","夏","秋","冬"],SEASON_ICON=["🌸","🌻","🍁","⛄"];
 var JOBS=["畑仕事","料理","魚取り","狩り","木こり"];
@@ -115,30 +116,39 @@ town.style.width="100vw";town.style.width="100dvw";town.style.height="100vh";tow
 town.style.margin="0";town.style.padding="0";town.style.border="none";town.style.borderRadius="0";town.style.boxShadow="none";
 town.style.overflow="hidden";town.style.touchAction="none";town.style.zIndex="60";
 town.style.minWidth="0";town.style.minHeight="0";town.style.maxWidth="none";town.style.maxHeight="none";
-if(note){note.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:calc(136px + env(safe-area-inset-bottom));z-index:70;width:max-content;max-width:min(94vw,560px);margin:0;background:rgba(255,255,255,.92);border:3px solid #263238;border-radius:14px;padding:7px 11px;font-weight:800;font-size:13px;line-height:1.4;text-align:center;pointer-events:none"}
+if(note){note.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:calc(178px + env(safe-area-inset-bottom));z-index:70;width:max-content;max-width:min(94vw,560px);margin:0;background:rgba(255,255,255,.92);border:3px solid #263238;border-radius:14px;padding:7px 11px;font-weight:800;font-size:13px;line-height:1.4;text-align:center;pointer-events:none"}
 var homeBtn=document.createElement("a");homeBtn.href="index.html";homeBtn.textContent="🏠 ホーム";homeBtn.setAttribute("aria-label","ホーム（トップページ）に戻る");
-homeBtn.style.cssText="position:absolute;left:calc(10px + env(safe-area-inset-left));top:calc(10px + env(safe-area-inset-top));z-index:8;display:inline-block;border:3px solid #263238;border-radius:999px;background:rgba(255,255,255,.92);color:#172033;text-decoration:none;font-weight:900;font-size:12px;line-height:1;padding:7px 11px;box-shadow:0 3px 0 #263238;touch-action:none";
+homeBtn.style.cssText="position:absolute;left:calc(8px + env(safe-area-inset-left));top:calc(8px + env(safe-area-inset-top));z-index:9;display:inline-block;border:3px solid #263238;border-radius:999px;background:rgba(255,255,255,.92);color:#172033;text-decoration:none;font-weight:900;font-size:12px;line-height:1;padding:7px 11px;box-shadow:0 3px 0 #263238;touch-action:none";
 town.appendChild(homeBtn);
 var canvas=document.createElement("canvas");
-canvas.style.cssText="position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none";
+canvas.style.cssText="position:absolute;left:8px;right:8px;top:118px;bottom:154px;width:calc(100% - 16px);height:calc(100% - 272px);display:block;touch-action:none;border:3px solid #263238;border-radius:18px;background:#7ec8f7";town.style.background="#fff8e7";
 town.appendChild(canvas);
 var ctx=canvas.getContext("2d");
 var hud=document.createElement("div");
+function card(icon,label,val){return '<div style="flex:1;background:#fff;border:2px solid #263238;border-radius:12px;padding:4px 2px;text-align:center;min-width:0"><div style="font-size:15px;line-height:1">'+icon+'</div><div style="font-size:10px;font-weight:800;color:#6d4c41">'+label+'</div><div style="font-size:15px;font-weight:900;line-height:1.1">'+val+'</div></div>'}
 function renderHud(){
- hud.innerHTML="<b>🏘️ 町づくり</b> "+SEASON_ICON[VS.season%4]+SEASONS[VS.season%4]+"・"+VS.day+"日目　住人"+residents.length+"人<br><small>"+
-  "🪵木材"+VS.wood+"　🍞食料"+VS.food+"　🏠家"+(20+(VS.houses||0))+"軒　🌾畑"+(1+(VS.fields||0))+"<br>"+
-  "⭐経験値"+islandXp+"　⚔️モンスター撃破XP"+monsterXp+"　❤️"+playerHp+"</small>";
+ islandXp=VS.xp;
+ hud.innerHTML=card("👥","人口",residents.length+"人")+card("🏠","家",(20+(VS.houses||0))+"軒")+card("🍞","食料",VS.food)+card("🪵","木材",VS.wood)+card("😊","幸福度",VS.happiness)+card("⭐","経験値",VS.xp);
+ var d=document.getElementById("villageDate");if(d)d.textContent=VS.year+"年"+VS.month+"月"+VS.date+"日 "+SEASON_ICON[VS.season%4]+SEASONS[VS.season%4];
 }
 var playerHp=5;
 renderHud();
-hud.style.cssText="position:absolute;left:calc(10px + env(safe-area-inset-left));top:calc(52px + env(safe-area-inset-top));z-index:5;background:rgba(255,248,225,.94);border:3px solid #263238;border-radius:14px;padding:6px 10px;font-weight:700;font-size:12px;line-height:1.35;max-width:78%";
+hud.style.cssText="position:absolute;left:8px;right:8px;top:58px;z-index:5;display:flex;gap:5px";
 town.appendChild(hud);
+var topBar=document.createElement("div");
+topBar.style.cssText="position:absolute;left:104px;right:8px;top:calc(8px + env(safe-area-inset-top));z-index:8;display:flex;align-items:center;gap:5px;justify-content:flex-end";
+topBar.innerHTML='<div id="villageDate" style="background:#fff;border:2px solid #263238;border-radius:999px;padding:6px 9px;font-weight:900;font-size:12px;white-space:nowrap"></div>';
+var speedMode=1;
+[["⏸ 止める",0],["▶ 進める",1],["⏩ 早送り",3]].forEach(function(x){var b=document.createElement("button");b.type="button";b.textContent=x[0];
+ b.style.cssText="border:2px solid #263238;border-radius:999px;background:#fff;font-weight:900;font-size:11px;padding:6px 7px;box-shadow:0 2px 0 #263238;white-space:nowrap";
+ b.addEventListener("click",function(){speedMode=x[1];say(x[1]===0?"時間を止めたよ。":(x[1]===3?"早送り中だよ。":"時間を進めるよ。"))});topBar.appendChild(b);});
+town.appendChild(topBar);renderHud();
 var compass=document.createElement("div");
-compass.style.cssText="position:absolute;right:calc(10px + env(safe-area-inset-right));top:calc(10px + env(safe-area-inset-top));z-index:5;background:rgba(255,255,255,.9);border:3px solid #263238;border-radius:999px;width:44px;height:44px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:18px";
+compass.style.cssText="position:absolute;right:16px;top:126px;z-index:5;background:rgba(255,255,255,.9);border:3px solid #263238;border-radius:999px;width:44px;height:44px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:18px";
 town.appendChild(compass);
 /* コントローラー（左下・村づくりと同じ） */
 var pad=document.createElement("div");
-pad.style.cssText="position:absolute;left:calc(12px + env(safe-area-inset-left));bottom:calc(12px + env(safe-area-inset-bottom));z-index:6;display:grid;grid-template-columns:repeat(3,54px);grid-template-rows:repeat(2,54px);gap:6px";
+pad.style.cssText="position:absolute;left:calc(12px + env(safe-area-inset-left));bottom:calc(162px + env(safe-area-inset-bottom));z-index:6;display:grid;grid-template-columns:repeat(3,50px);grid-template-rows:repeat(2,50px);gap:5px";
 function btn(label,act,col,row){
  var b=document.createElement("button");b.type="button";b.textContent=label;b.setAttribute("aria-label",label);
  b.style.cssText="grid-column:"+col+";grid-row:"+row+";border:3px solid #263238;border-radius:16px;background:rgba(255,248,225,.95);font-weight:900;font-size:13px;box-shadow:0 4px 0 #263238;touch-action:none;-webkit-user-select:none;user-select:none;padding:0";
@@ -153,62 +163,65 @@ var keysDown={};
 btn("◀ 左","left",1,2);btn("▲ 前へ","fwd",2,1);btn("右 ▶","right",3,2);btn("▼ 後ろ","back",2,2);
 town.appendChild(pad);
 var talkBtn=document.createElement("button");talkBtn.type="button";talkBtn.textContent="はなす";
-talkBtn.style.cssText="position:absolute;right:calc(14px + env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));z-index:6;width:76px;height:76px;border-radius:50%;border:3px solid #263238;background:#ffca28;font-weight:900;font-size:16px;box-shadow:0 5px 0 #263238;touch-action:none";
+talkBtn.style.cssText="position:absolute;right:calc(14px + env(safe-area-inset-right));bottom:calc(162px + env(safe-area-inset-bottom));z-index:6;width:68px;height:68px;border-radius:50%;border:3px solid #263238;background:#ffca28;font-weight:900;font-size:16px;box-shadow:0 5px 0 #263238;touch-action:none";
 town.appendChild(talkBtn);
 /* 町づくりメニュー: 建てる・仕事・村の様子 */
 var menuBar=document.createElement("div");
-menuBar.style.cssText="position:absolute;right:calc(10px + env(safe-area-inset-right));top:calc(112px + env(safe-area-inset-top));z-index:7;display:flex;flex-direction:column;gap:6px";
+menuBar.style.cssText="position:absolute;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:7;display:flex;gap:6px;background:#fff8e7;padding-top:4px";
 var panel=document.createElement("div");
-panel.style.cssText="position:absolute;right:calc(10px + env(safe-area-inset-right));top:calc(248px + env(safe-area-inset-top));z-index:7;display:none;background:rgba(255,248,225,.96);border:3px solid #263238;border-radius:14px;padding:9px 11px;font-weight:800;font-size:12.5px;line-height:1.55;max-width:72vw;box-shadow:0 4px 0 #263238";
+panel.style.cssText="position:absolute;left:8px;right:8px;bottom:calc(56px + env(safe-area-inset-bottom));z-index:7;display:none;background:#fffdf4;border:3px solid #263238;border-radius:14px;padding:8px 10px;font-weight:800;font-size:12.5px;line-height:1.45;max-height:132px;overflow:auto;box-shadow:0 4px 0 #263238";
 town.appendChild(panel);
 function menuBtn2(label,fn){var b=document.createElement("button");b.type="button";b.textContent=label;
- b.style.cssText="border:3px solid #263238;border-radius:999px;background:rgba(255,248,225,.95);font-weight:900;font-size:13px;padding:8px 12px;box-shadow:0 3px 0 #263238;touch-action:none";
+ b.style.cssText="flex:1;border:3px solid #263238;border-radius:14px;background:#fff;font-weight:900;font-size:15px;padding:11px 4px;box-shadow:0 3px 0 #263238;touch-action:none";
  b.addEventListener("click",fn);menuBar.appendChild(b);return b}
 function showPanel(html){panel.innerHTML=html;panel.style.display="block";
  panel.querySelectorAll("button[data-act]").forEach(function(b){b.addEventListener("click",function(){villageAction(b.getAttribute("data-act"))})});}
 function actBtn(act,label){return '<button data-act="'+act+'" style="display:block;width:100%;margin:5px 0;border:3px solid #263238;border-radius:10px;background:#fff;font-weight:900;font-size:13px;padding:8px">'+label+'</button>'}
 menuBtn2("🔨 建てる",function(){showPanel("<b>🔨 建てる</b>（🪵"+VS.wood+"／⭐"+islandXp+"）"+
- actBtn("house","🏠 家を建てる（木材30）")+actBtn("field","🌾 畑を増やす（木材15）")+
+ actBtn("house","🏠 家を増築（木材25＋経験値10）")+actBtn("field","🌾 畑を増やす（木材15＋経験値5）")+
  actBtn("wood","🪓 木を切る（木材+10）")+actBtn("close","閉じる"))});
 menuBtn2("💼 仕事",function(){var counts={};residents.forEach(function(r){if(r.job)counts[r.job]=(counts[r.job]||0)+1});
  showPanel("<b>💼 村人の仕事</b><br>"+JOBS.map(function(j){return j+"："+(counts[j]||0)+"人"}).join("<br>")+
  actBtn("jobs","🔀 仕事を交代する")+actBtn("close","閉じる"))});
 menuBtn2("🏘️ 村の様子",function(){showPanel("<b>🏘️ 村の様子</b><br>"+
  SEASON_ICON[VS.season%4]+SEASONS[VS.season%4]+"・"+VS.day+"日目<br>住人 "+residents.length+"人（村人20人＋村の子供"+(VS.born||0)+"人＋たまごっちの子"+petChildren.length+"人）<br>"+
- "🏠家 "+(20+(VS.houses||0))+"軒　🌾畑 "+(1+(VS.fields||0))+"<br>🪵木材 "+VS.wood+"　🍞食料 "+VS.food+"<br>⭐経験値 "+islandXp+"　🎉お祭り "+(VS.festival||0)+"回"+
- actBtn("festival","🎉 お祭りを開く（食料20）")+actBtn("close","閉じる"))});
+ "🏠家 "+(20+(VS.houses||0))+"軒　🌾畑 "+(6+(VS.fields||0))+"面<br>🪵木材 "+VS.wood+"　🍞食料 "+VS.food+"　😊幸福度 "+VS.happiness+"<br>⭐経験値 "+VS.xp+"　🎉お祭り "+(VS.festival||0)+"回"+
+ actBtn("festival","🎉 お祭りを開く（食料30）")+actBtn("close","閉じる"))});
 town.appendChild(menuBar);
 function villageAction(act){
  if(act==="close"){panel.style.display="none";return}
  if(act==="wood"){VS.wood+=10;say("🪓 木を切った！木材 +10（合計"+VS.wood+"）");}
- else if(act==="house"){if(VS.wood<30){say("木材が足りないよ。木を切って集めよう（必要30）");return}
+ else if(act==="house"){if(VS.wood<25||VS.xp<10){say("木材25と経験値10が必要だよ。");return}
    if((VS.houses||0)>=8){say("家はこれ以上建てられないよ。");return}
-   VS.wood-=30;VS.houses=(VS.houses||0)+1;
+   VS.wood-=25;VS.xp-=10;VS.houses=(VS.houses||0)+1;
    var sp=extraSpots[VS.houses-1];add({type:"house",x:sp[0],z:sp[1],w:6.4,h:5,wall:WALLS[(VS.houses+1)%6],roof:ROOFS[(VS.houses+2)%6],label:"新しい家"});
    say("🏠 新しい家が建った！家は全部で"+(20+VS.houses)+"軒だよ。");}
- else if(act==="field"){if(VS.wood<15){say("木材が足りないよ（必要15）");return}
+ else if(act==="field"){if(VS.wood<15||VS.xp<5){say("木材15と経験値5が必要だよ。");return}
    if((VS.fields||0)>=4){say("畑はこれ以上増やせないよ。");return}
-   VS.wood-=15;VS.fields=(VS.fields||0)+1;say("🌾 畑を増やした！畑は"+(1+VS.fields)+"か所だよ。");}
+   VS.wood-=15;VS.xp-=5;VS.fields=(VS.fields||0)+1;say("🌾 畑を増やした！畑は"+(6+VS.fields)+"面だよ。");}
  else if(act==="jobs"){VS.jobShift=((VS.jobShift||0)+1)%JOBS.length;
    residents.forEach(function(r,i){if(r.job)r.job=JOBS[(i+VS.jobShift)%JOBS.length]});
    say("💼 村人の仕事を交代したよ。");}
- else if(act==="festival"){if(VS.food<20){say("食料が足りないよ（必要20）。畑や狩りで集めよう。");return}
-   VS.food-=20;VS.festival=(VS.festival||0)+1;festivalT=20;
+ else if(act==="festival"){if(VS.food<30){say("食料が足りないよ（必要30）。畑や狩りで集めよう。");return}
+   VS.food-=30;VS.happiness=Math.min(100,VS.happiness+5);VS.festival=(VS.festival||0)+1;festivalT=20;
    residents.forEach(function(r){r.tx=-6+Math.random()*12;r.tz=2+Math.random()*10;r.t=6});
    say("🎉 お祭りだ！みんな広場に集まってきたよ♪");}
  saveVS();renderHud();panel.style.display="none";}
 var festivalT=0;
 var fightBtn=document.createElement("button");fightBtn.type="button";fightBtn.textContent="たたかう";
-fightBtn.style.cssText="position:absolute;right:calc(14px + env(safe-area-inset-right));bottom:calc(104px + env(safe-area-inset-bottom));z-index:6;width:76px;height:76px;border-radius:50%;border:3px solid #263238;background:#ef5350;color:#fff;font-weight:900;font-size:15px;box-shadow:0 5px 0 #263238;touch-action:none";
+fightBtn.style.cssText="position:absolute;right:calc(90px + env(safe-area-inset-right));bottom:calc(162px + env(safe-area-inset-bottom));z-index:6;width:68px;height:68px;border-radius:50%;border:3px solid #263238;background:#ef5350;color:#fff;font-weight:900;font-size:15px;box-shadow:0 5px 0 #263238;touch-action:none";
 town.appendChild(fightBtn);
+var jumpBtn=document.createElement("button");jumpBtn.type="button";jumpBtn.textContent="ジャンプ";
+jumpBtn.style.cssText="position:absolute;right:calc(14px + env(safe-area-inset-right));bottom:calc(238px + env(safe-area-inset-bottom));z-index:6;width:68px;height:52px;border-radius:16px;border:3px solid #263238;background:#81d4fa;font-weight:900;font-size:13px;box-shadow:0 4px 0 #263238;touch-action:none";
+jumpBtn.addEventListener("click",function(){if(cam.jump<=0)cam.jumpV=4.2});town.appendChild(jumpBtn);
 function say(text){if(note)note.textContent=text}
 say("町づくりの村だよ。住人"+residents.length+"人が畑・料理・魚取り・狩りをして暮らしてるよ。コントローラーで歩いて、ドラッグで見回せるよ。");
 /* モンスター: 定期的に襲ってくる */
 var monsters=[],monsterTimer=12,shake=0,floaters=[],villageT=0;
 var MONSTER_TYPES=[
- {name:"スライム",emoji:"🟣",hp:3,xp:10,color:"#9c27b0"},
- {name:"ゴブリン",emoji:"👺",hp:4,xp:15,color:"#43a047"},
- {name:"オオカミ",emoji:"🐺",hp:5,xp:20,color:"#546e7a"}];
+ {name:"スライム",emoji:"🟣",hp:60,xp:10,color:"#9c27b0"},
+ {name:"ゴブリン",emoji:"👺",hp:90,xp:15,color:"#43a047"},
+ {name:"オオカミ",emoji:"🐺",hp:75,xp:20,color:"#546e7a"}];
 function spawnMonster(){
  var t=MONSTER_TYPES[Math.floor(Math.random()*MONSTER_TYPES.length)];
  var a=Math.random()*Math.PI*2;
@@ -234,9 +247,9 @@ function drawMonster(m,p){
  m._sx=p.x;m._sy=p.y;m._top=by-18;m._w=bw;
 }
 /* カメラ */
-var cam={x:0,z:18,angle:0,pitch:0,bob:0};var isNight=false; /* angle: 0=北(-z)、時計回り */
+var cam={x:0,z:18,angle:0,pitch:0,bob:0,jump:0,jumpV:0};var isNight=false; /* angle: 0=北(-z)、時計回り */
 var W=0,H=0,DPR=1;
-function resize(){var r=town.getBoundingClientRect();DPR=Math.min(2,window.devicePixelRatio||1);
+function resize(){var r=canvas.getBoundingClientRect();DPR=Math.min(2,window.devicePixelRatio||1);
  W=Math.max(280,r.width);H=Math.max(320,r.height);
  canvas.width=Math.round(W*DPR);canvas.height=Math.round(H*DPR);}
 window.addEventListener("resize",resize);window.addEventListener("orientationchange",function(){setTimeout(resize,60)});if(window.visualViewport)window.visualViewport.addEventListener("resize",resize);resize();
@@ -251,7 +264,7 @@ function project(x,z,y){
  var focal=H*0.95;
  var sx=W/2+(c.right/c.fwd)*focal;
  var horizon=H*0.46+cam.pitch*H;
- var sy=horizon+((1.7-(y||0))/c.fwd)*focal+Math.sin(cam.bob)*4;
+ var sy=horizon+((1.7+cam.jump-(y||0))/c.fwd)*focal+Math.sin(cam.bob)*4;
  return{x:sx,y:sy,scale:focal/c.fwd,depth:c.fwd};
 }
 function projectClipped(pts){
@@ -448,8 +461,8 @@ function draw(){
  groundPoly([[pond.x-pond.rx-2,4.4],[pond.x+pond.rx+2,4.4],[pond.x+pond.rx+2,7.6],[pond.x-pond.rx-2,7.6]],"#c98a5a");
  for(var bp=0;bp<6;bp++)groundPoly([[pond.x-pond.rx-2+bp*2.4,4.4],[pond.x-pond.rx-1.2+bp*2.4,4.4],[pond.x-pond.rx-1.2+bp*2.4,7.6],[pond.x-pond.rx-2+bp*2.4,7.6]],"#a96f42");
  /* 畑（増築分も） */
- var fieldSpots=[[-30,16],[-30,24],[12,24],[-12,24],[14,-20]];
- for(var fd=0;fd<1+Math.min(4,VS.fields||0);fd++){var fx=fieldSpots[fd][0],fz=fieldSpots[fd][1];
+ var fieldSpots=[[-30,16],[-30,24],[12,24],[-12,24],[14,-20],[-38,-20],[24,24],[24,-34],[-38,4],[6,-38]];
+ for(var fd=0;fd<6+Math.min(4,VS.fields||0);fd++){var fx=fieldSpots[fd][0],fz=fieldSpots[fd][1];
   groundPoly([[fx,fz],[fx+12,fz],[fx+12,fz+8],[fx,fz+8]],VS.season%4===3?"#eceff1":"#8a5a33");
   for(var r=0;r<4;r++)groundPoly([[fx,fz+1.2+r*1.8],[fx+12,fz+1.2+r*1.8],[fx+12,fz+2+r*1.8],[fx,fz+2+r*1.8]],VS.season%4===3?"#ffffff":"#66bb4a");}
  /* オブジェクト＋住人を奥から */
@@ -491,7 +504,7 @@ function blocked(x,z){
 }
 var last=performance.now();
 function step(now){
- var dt=Math.min(0.05,(now-last)/1000);last=now;
+ var dt=Math.min(0.05,(now-last)/1000);last=now;var sdt=dt*speedMode;if(cam.jumpV||cam.jump>0){cam.jump+=cam.jumpV*dt;cam.jumpV-=11*dt;if(cam.jump<=0){cam.jump=0;cam.jumpV=0}}
  var turn=1.9*dt,speed=7*dt,moving=false;
  if(keysDown.left)cam.angle-=turn;
  if(keysDown.right)cam.angle+=turn;
@@ -506,40 +519,40 @@ function step(now){
    cam.bob+=dt*9;
  }
  residents.forEach(function(r){
-   r.t-=dt;r.phase+=dt*6;
+   r.t-=sdt;r.phase+=sdt*6;
    if(r.t<=0){r.t=3+Math.random()*4;
      if(r.job&&JOB_SPOT[r.job]&&festivalT<=0){var sp=JOB_SPOT[r.job];
        r.tx=sp[0]+(Math.random()*8-4);r.tz=sp[1]+(Math.random()*6-3);}
      else{r.tx=-30+Math.random()*60;r.tz=-34+Math.random()*56;}
      if(blocked(r.tx,r.tz)){r.tx=r.x;r.tz=r.z}}
    var dx=r.tx-r.x,dz=r.tz-r.z,dist=Math.hypot(dx,dz);
-   if(dist>0.4){var sp=(r.kind==="pet"?1.5:1.2)*dt;
+   if(dist>0.4){var sp=(r.kind==="pet"?1.5:1.2)*sdt;
      var nx2=r.x+dx/dist*sp,nz2=r.z+dz/dist*sp;
      if(!blocked(nx2,nz2)){r.x=nx2;r.z=nz2}else r.t=0;}
  });
  /* 村の時間: 資源・1日・季節・子供の誕生 */
- villageT+=dt;if(festivalT>0)festivalT-=dt;
+ villageT+=sdt;if(festivalT>0)festivalT-=sdt;
  if(villageT>20){villageT=0;
    var farmN=0,cookN=0,fishN=0,huntN=0,woodN=0;
    residents.forEach(function(r){if(r.job==="畑仕事")farmN++;else if(r.job==="料理")cookN++;
      else if(r.job==="魚取り")fishN++;else if(r.job==="狩り")huntN++;else if(r.job==="木こり")woodN++;});
    VS.food=Math.max(0,VS.food+farmN+fishN+huntN+cookN-2);
    VS.wood+=woodN;
-   VS.day++;if(VS.day%7===0){VS.season=(VS.season+1)%4;
+   VS.day++;VS.date++;if(VS.date>30){VS.date=1;VS.month++;if(VS.month>12){VS.month=1;VS.year++}}if(VS.day%7===0){VS.season=(VS.season+1)%4;
      say(SEASON_ICON[VS.season]+" 季節が"+SEASONS[VS.season]+"になったよ！");}
    if(VS.food>60&&(VS.born||0)<10&&Math.random()<0.5){VS.born=(VS.born||0)+1;VS.food-=20;
      var nb={name:"子供"+VS.born,line:"村で生まれたよ！",body:"#f2a541",hair:"#333333",skin:"#ffe3c2",hat:"none",small:true};
      residents.push({kind:"villager",name:nb.name,line:nb.line,v:nb,job:"畑仕事",x:0,z:8,tx:0,tz:0,t:2,phase:0});
      say("👶 子供が生まれた！住人は"+residents.length+"人になったよ。");}
    saveVS();renderHud();}
- monsterTimer-=dt;
+ monsterTimer-=sdt;
  if(monsterTimer<=0&&monsters.length<2){spawnMonster();monsterTimer=45+Math.random()*30}
  if(shake>0)shake-=dt;
  floaters.forEach(function(f){f.t-=dt});
  monsters.forEach(function(m){
-   m.phase+=dt*7;if(m.hit>0)m.hit-=dt;if(m.atk>0)m.atk-=dt;
+   m.phase+=sdt*7;if(m.hit>0)m.hit-=dt;if(m.atk>0)m.atk-=sdt;
    var dx=cam.x-m.x,dz=cam.z-m.z,dist=Math.hypot(dx,dz);
-   if(dist>2.6){var sp=2.1*dt,nx3=m.x+dx/dist*sp,nz3=m.z+dz/dist*sp;
+   if(dist>2.6){var sp=2.1*sdt,nx3=m.x+dx/dist*sp,nz3=m.z+dz/dist*sp;
      if(!blocked(nx3,nz3)){m.x=nx3;m.z=nz3}else{m.x+=sp*0.6}}
    else if(m.atk<=0){m.atk=1.6;shake=0.35;playerHp=Math.max(0,playerHp-1);renderHud();
      if(playerHp<=0){playerHp=5;cam.x=0;cam.z=18;renderHud();
@@ -577,10 +590,10 @@ fightBtn.addEventListener("click",function(){
  monsters.forEach(function(m){var d=Math.hypot(m.x-cam.x,m.z-cam.z);if(d<bd){bd=d;best=m}});
  if(!best){say("今はモンスターがいないよ。定期的に襲ってくるから待っててね。");return}
  if(bd>7){say(best.name+"はまだ遠いよ。近づいてから「たたかう」を押してね。");return}
- best.hp-=1;best.hit=0.25;
+ best.hp-=15;best.hit=0.25;
  if(best.hp<=0){
    monsters=monsters.filter(function(m){return m!==best});
-   monsterXp+=best.xp;islandXp=monsterXp;
+   monsterXp+=best.xp;VS.xp+=best.xp;saveVS();
    try{localStorage.setItem("questIslandMonsterXp",String(monsterXp))}catch(e){}
    floaters.push({text:"+"+best.xp+" XP！",t:1.6});
    renderHud();
