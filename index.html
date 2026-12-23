@@ -156,7 +156,7 @@ body.openingLock{overflow:hidden}
 <noscript><style>#openingScreen{display:none}</style></noscript>
 <script>
 (function(){
-  var OPENING_VERSION=175; /* バージョン表記: 修正のたびにこの数字を1増やす（GitHubのコミット数に合わせる） */
+  var OPENING_VERSION=176; /* バージョン表記: 修正のたびにこの数字を1増やす（GitHubのコミット数に合わせる） */
   var versionEl=document.getElementById("openingVersion");
   if(versionEl)versionEl.textContent="ver."+OPENING_VERSION;
   /* 季節感: 12月・1月だけ雪がちらつく（Asia/Tokyoの月で自動切替） */
@@ -201,7 +201,7 @@ body.openingLock{overflow:hidden}
   });
 })();
 </script>
-<button id="petFloat" class="petFloat" type="button" aria-label="村づくりゲームへ移動" data-marker="village-link-v1" onclick="location.href='https://muse.ai/s/cun-dukurigemu-xmxg71x0rxbaxw4a/KE7EF0qQIizjpPsedoS_a3FIxDYIlGWwWfkEyj25CXc'"><span id="petFloatImage"></span><div id="petFloatLabel" class="petFloatLabel"></div></button>
+<button id="petFloat" class="petFloat" type="button" aria-label="村づくりゲームへ移動" data-marker="village-link-v2" data-village-link="1"><span id="petFloatImage"></span><div id="petFloatLabel" class="petFloatLabel"></div></button>
 <main>
   <section class="card">
     <div class="hero">
@@ -222,19 +222,12 @@ body.openingLock{overflow:hidden}
 
     <section class="pet" aria-label="育成">
       <h2>そだてる</h2>
-      <p style="margin:8px 0"><a href="https://muse.ai/s/cun-dukurigemu-xmxg71x0rxbaxw4a/KE7EF0qQIizjpPsedoS_a3FIxDYIlGWwWfkEyj25CXc" data-marker="village-link-v1" style="font-weight:900">🥚 たまごっち村へ行く</a></p>
+      <p style="margin:8px 0"><a href="https://muse.ai/s/cun-dukurigemu-xmxg71x0rxbaxw4a/KE7EF0qQIizjpPsedoS_a3FIxDYIlGWwWfkEyj25CXc" data-marker="village-link-v2" data-village-link="1" style="font-weight:900">🥚 たまごっち村へ行く</a></p>
       <p class="muted small" style="margin:0">クエストをクリアすると「ごはん」がもらえます。正解数で経験値がたまって進化します。</p>
       <div class="petMain" style="margin-top:16px">
         <div class="petLeft"><div class="petStage"><div id="petImage" aria-hidden="true"></div></div><div class="petButtons">
             <button id="feedButton" type="button">ごはんをあげる</button>
             <button id="petButton" type="button" class="secondary">なでる</button>
-            <button id="passportButton" type="button" style="background:#7c3aed;width:100%">🎫 村へのパスポート生成</button>
-          </div>
-          <div id="passportBox" data-marker="village-passport-v2" style="display:none;margin-top:10px;background:#fff7e6;border:3px dashed #7c3aed;border-radius:14px;padding:10px">
-            <div style="font-weight:900;font-size:13px">村へのパスポートコード</div>
-            <div id="passportCode" style="font-size:40px;font-weight:900;letter-spacing:6px;margin:6px 0"></div>
-            <button id="passportCopyButton" type="button" style="border:3px solid var(--border);border-radius:12px;padding:8px 14px;font:inherit;font-weight:900;cursor:pointer;background:#fff;color:var(--text)">コピーする</button>
-            <div id="passportMsg" style="font-size:12px;font-weight:800;margin-top:6px"></div>
           </div>
           </div>
         <div class="petInfo">
@@ -849,38 +842,6 @@ $("petButton").addEventListener("click", () => {
   speakPet(petMessage);
 });
 
-$("passportButton").addEventListener("click", () => {
-  const box = $("passportBox"), codeEl = $("passportCode"), msg = $("passportMsg");
-  box.style.display = "block";
-  if (!(petState.fed >= 1 && petState.species)) {
-    codeEl.textContent = "";
-    msg.textContent = "まだキャラクターが生まれていないよ。ごはんをあげて孵化させてね。";
-    return;
-  }
-  const stage = STAGES.find((st) => totalXP >= st.min) || STAGES[STAGES.length - 1];
-  // 6桁パスポートコード: 1桁目=種類, 2桁目=成長段階(0赤ちゃん/1子ども/2大人), 3-6桁目=確認番号
-  const SPECIES_CODE = { chick: 1, slime: 2, girl: 3, boy: 4, ojisan: 5, angel: 6, gundam: 7, corgi: 8 };
-  const speciesCode = SPECIES_CODE[petState.species] || 2;
-  const stageCode = stage.label === "大人" ? 2 : stage.label === "子ども" ? 1 : 0;
-  const petName = petState.name || SPECIES[petState.species].label;
-  const seed = petState.species + "|" + petName;
-  let h = 0;
-  for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
-  const check = String(h % 10000).padStart(4, "0");
-  codeEl.textContent = String(speciesCode) + String(stageCode) + check;
-  msg.textContent = "この6桁コードを村づくりゲームで入力してね。村に入るとき名前も入れてね。";
-});
-$("passportCopyButton").addEventListener("click", async () => {
-  const code = $("passportCode").textContent.trim();
-  if (!code) { $("passportMsg").textContent = "先にパスポートを生成してね。"; return; }
-  try { await navigator.clipboard.writeText(code); $("passportMsg").textContent = "コピーしたよ！"; }
-  catch (_) {
-    const ta = document.createElement("textarea"); ta.value = code; document.body.appendChild(ta);
-    ta.select(); try { document.execCommand("copy"); $("passportMsg").textContent = "コピーしたよ！"; } catch (e) { $("passportMsg").textContent = "コピーできなかったら、コードを長押ししてコピーしてね。"; }
-    ta.remove();
-  }
-});
-
 $("saveStudentButton").addEventListener("click", () => {
   petState.studentName = $("studentNameInput").value.trim().slice(0, 20);
   savePet();
@@ -1007,6 +968,34 @@ if(d<"2026-12-23")return;
 document.querySelectorAll(".appDesc,.badge").forEach(function(el){
  el.textContent=el.textContent.replace(/毎日(10|15|20)問/g,"毎日30問").replace(/^(10|15|20)問$/,"30問")
   .replace("前半5問は4択、後半5問は記述","前半15問は4択、後半15問は記述");});})();
+</script>
+<script>
+/* village-link-v2: パスコードなし。たまごっちの種類・段階・名前・卵色を村リンクへ自動で付ける */
+(function(){
+  var BASE="https://muse.ai/s/cun-dukurigemu-xmxg71x0rxbaxw4a/KE7EF0qQIizjpPsedoS_a3FIxDYIlGWwWfkEyj25CXc";
+  var SPECIES={chick:1,slime:1,girl:1,boy:1,ojisan:1,angel:1,gundam:1,corgi:1};
+  var HIST=["mathDailyHistory","englishDailyHistory","grammarDailyHistory","spanishDailyHistory","japaneseDailyHistory","sudokuDailyHistory","reviewQuestHistory"];
+  function villageUrl(){
+    try{
+      var pet=JSON.parse(localStorage.getItem("questPet")||"{}")||{};
+      if(!(pet.fed>=1&&SPECIES[pet.species]))return BASE;
+      var xp=0;
+      HIST.forEach(function(k){
+        try{var h=JSON.parse(localStorage.getItem(k)||"{}")||{};
+          Object.keys(h).forEach(function(d){var e=h[d];if(e&&typeof e.score==="number")xp+=e.score;});
+        }catch(_){}
+      });
+      var stage=xp>=150?3:xp>=50?2:1;
+      var q="?species="+encodeURIComponent(pet.species)+"&stage="+stage;
+      if(pet.name)q+="&name="+encodeURIComponent(pet.name);
+      if(pet.eggColor==="white"||pet.eggColor==="gold")q+="&egg="+pet.eggColor;
+      return BASE+q;
+    }catch(_){return BASE;}
+  }
+  document.querySelectorAll("[data-village-link]").forEach(function(el){
+    el.addEventListener("click",function(ev){ev.preventDefault();location.href=villageUrl();});
+  });
+})();
 </script>
 </body>
 </html>
