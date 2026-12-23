@@ -129,6 +129,10 @@
 #openingScreen .openVersion{position:absolute;left:0;right:0;bottom:14px;font-size:12px;font-weight:800;color:#6b6480;opacity:.8}
 body.openingLock{overflow:hidden}
 @media (max-height:640px){#openingScreen .openIcon{width:min(34vw,125px,21dvh)}#openingScreen h1{font-size:32px}#openingStartButton{font-size:29px;padding:17px 36px}}
+/*card-start-v1*/
+.apps .go{display:block!important;width:fit-content;margin:6px auto 0;padding:5px 18px;border-radius:999px;font-size:13px;box-shadow:0 3px 0 var(--border)}
+.apps a.app>p{margin:0!important}
+.apps .status{margin-top:6px;font-size:12px}
 </style>
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
@@ -152,7 +156,7 @@ body.openingLock{overflow:hidden}
 <noscript><style>#openingScreen{display:none}</style></noscript>
 <script>
 (function(){
-  var OPENING_VERSION=174; /* バージョン表記: 修正のたびにこの数字を1増やす（GitHubのコミット数に合わせる） */
+  var OPENING_VERSION=175; /* バージョン表記: 修正のたびにこの数字を1増やす（GitHubのコミット数に合わせる） */
   var versionEl=document.getElementById("openingVersion");
   if(versionEl)versionEl.textContent="ver."+OPENING_VERSION;
   /* 季節感: 12月・1月だけ雪がちらつく（Asia/Tokyoの月で自動切替） */
@@ -283,7 +287,7 @@ body.openingLock{overflow:hidden}
         <span class="badge pink">10問</span>
         <span class="badge">中1・中2</span>
         <div id="mathStatus" class="status"></div>
-        <p style="margin:16px 0 0"><span class="go">数学を始める</span></p>
+        <p style="margin:16px 0 0"><span class="go">▶ スタート</span></p>
       </a>
 
       <a class="app" href="english-daily.html">
@@ -294,7 +298,7 @@ body.openingLock{overflow:hidden}
         <span class="badge blue">20問</span>
         <span class="badge">4択＋記述</span>
         <div id="englishStatus" class="status"></div>
-        <p style="margin:16px 0 0"><span class="go blue">英単語を始める</span></p>
+        <p style="margin:16px 0 0"><span class="go blue">▶ スタート</span></p>
       </a>
 
       <a class="app" href="grammar-daily.html">
@@ -305,7 +309,7 @@ body.openingLock{overflow:hidden}
         <span class="badge green2">10問</span>
         <span class="badge">4択＋記述</span>
         <div id="grammarStatus" class="status"></div>
-        <p style="margin:16px 0 0"><span class="go green2">英文法を始める</span></p>
+        <p style="margin:16px 0 0"><span class="go green2">▶ スタート</span></p>
       </a>
 
       <a class="app" href="japanese-daily.html">
@@ -316,7 +320,7 @@ body.openingLock{overflow:hidden}
         <span class="badge pink">10問</span>
         <span class="badge">4択＋記述</span>
         <div id="japaneseStatus" class="status"></div>
-        <p style="margin:16px 0 0"><span class="go">国語を始める</span></p>
+        <p style="margin:16px 0 0"><span class="go">▶ スタート</span></p>
       </a>
       <a class="app" href="sudoku-daily.html">
         <div id="sudokuBoss" aria-hidden="true"></div>
@@ -326,8 +330,8 @@ body.openingLock{overflow:hidden}
         <span class="badge pink">1問</span>
         <span class="badge">パズル</span>
         <div id="sudokuStatus" class="status"></div>
-        <p style="margin:16px 0 0"><span class="go">数独を始める</span></p>
-      </a><a class="app" href="otsuri-daily.html"><span class="boss" style="background:#ffe082">¥</span><span><b>おつり検定クエスト</b><small>毎日10問・おつり計算</small><small class="today" data-app="otsuri"></small></span></a><a class="app" href="review-quest.html"><span class="boss" style="background:#96f2d7">復</span><span><b>復習クエスト</b><small>週1回・英語/数学/国語30問</small><small class="today" id="reviewStatus"></small></span></a><a class="app" href="analysis.html"><span class="boss" style="background:#ce93d8">分</span><span><b class="appTitle">苦手・得意分析</b></span></a>
+        <p style="margin:16px 0 0"><span class="go">▶ スタート</span></p>
+      </a><a class="app" href="otsuri-daily.html"><span class="boss" style="background:#ffe082">¥</span><span><b>おつり検定クエスト</b><small>毎日10問・おつり計算</small><small class="today" data-app="otsuri"></small><span class="go">▶ スタート</span></span></a><a class="app" href="review-quest.html"><span class="boss" style="background:#96f2d7">復</span><span><b>復習クエスト</b><small>週1回・英語/数学/国語30問</small><small class="today" id="reviewStatus"></small><span class="go green2">▶ スタート</span></span></a><a class="app" href="analysis.html"><span class="boss" style="background:#ce93d8">分</span><span><b class="appTitle">苦手・得意分析</b></span></a>
     </div>
 
     <section class="grades" aria-label="成績">
