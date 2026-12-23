@@ -122,6 +122,10 @@
 @keyframes openFloat{0%,100%{transform:translateY(-5px)}50%{transform:translateY(5px)}}
 #openingStartButton{min-width:min(84vw,370px);padding:22px 44px;border:4px solid var(--border);border-radius:999px;background:var(--accent);color:#fff;font:inherit;font-size:34px;font-weight:900;letter-spacing:3px;cursor:pointer;box-shadow:0 9px 0 var(--border)}
 #openingStartButton:active{transform:translateY(5px);box-shadow:0 4px 0 var(--border)}
+#openingSnow{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+#openingSnow .snowFlake{position:absolute;top:0;left:var(--x);color:#fff;text-shadow:0 1px 3px rgba(90,140,190,.55);opacity:.9;animation:snowFall var(--dur) linear var(--delay) infinite;will-change:transform}
+@keyframes snowFall{0%{transform:translate3d(0,-6dvh,0) rotate(0deg)}100%{transform:translate3d(var(--drift),106dvh,0) rotate(320deg)}}
+@media (prefers-reduced-motion:reduce){#openingSnow{display:none}#openingScreen .openDeco,#openingScreen .openBadge,#openingScreen .openIcon,#openingScreen h1,#openingScreen .openSub{animation:none}}
 #openingScreen .openVersion{position:absolute;left:0;right:0;bottom:14px;font-size:12px;font-weight:800;color:#6b6480;opacity:.8}
 body.openingLock{overflow:hidden}
 @media (max-height:640px){#openingScreen .openIcon{width:min(34vw,125px,21dvh)}#openingScreen h1{font-size:32px}#openingStartButton{font-size:29px;padding:17px 36px}}
@@ -131,6 +135,7 @@ body.openingLock{overflow:hidden}
 </head>
 <body>
 <div id="openingScreen" data-marker="opening-screen-v1" role="dialog" aria-label="オープニング画面">
+  <div id="openingSnow" aria-hidden="true"></div>
   <span class="openDeco" style="top:6%;left:8%" aria-hidden="true">⭐</span>
   <span class="openDeco" style="top:10%;right:9%;animation-delay:.5s" aria-hidden="true">🌈</span>
   <span class="openDeco" style="bottom:12%;left:10%;animation-delay:.9s" aria-hidden="true">🥚</span>
@@ -147,9 +152,29 @@ body.openingLock{overflow:hidden}
 <noscript><style>#openingScreen{display:none}</style></noscript>
 <script>
 (function(){
-  var OPENING_VERSION=173; /* バージョン表記: 修正のたびにこの数字を1増やす（GitHubのコミット数に合わせる） */
+  var OPENING_VERSION=174; /* バージョン表記: 修正のたびにこの数字を1増やす（GitHubのコミット数に合わせる） */
   var versionEl=document.getElementById("openingVersion");
   if(versionEl)versionEl.textContent="ver."+OPENING_VERSION;
+  /* 季節感: 12月・1月だけ雪がちらつく（Asia/Tokyoの月で自動切替） */
+  try{
+    var month=Number(new Intl.DateTimeFormat("en-US",{timeZone:"Asia/Tokyo",month:"numeric"}).format(new Date()));
+    if(month===12||month===1){
+      var snowBox=document.getElementById("openingSnow");
+      if(snowBox){
+        for(var i=0;i<26;i++){
+          var flake=document.createElement("span");
+          flake.className="snowFlake";
+          flake.textContent="❄";
+          flake.style.setProperty("--x",(Math.random()*100)+"%");
+          flake.style.setProperty("--drift",((Math.random()*70)-35)+"px");
+          flake.style.setProperty("--dur",(7+Math.random()*7)+"s");
+          flake.style.setProperty("--delay",(-Math.random()*14)+"s");
+          flake.style.fontSize=(10+Math.random()*13)+"px";
+          snowBox.appendChild(flake);
+        }
+      }
+    }
+  }catch(_){}
   var opening=document.getElementById("openingScreen");
   var startButton=document.getElementById("openingStartButton");
   if(!opening||!startButton)return;
