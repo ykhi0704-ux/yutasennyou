@@ -597,6 +597,8 @@ function recordTopicStats(subject, topic, correct) {
     e.lastDate = new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Tokyo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
     all[subject][topic] = e;
     localStorage.setItem("questTopicStats", JSON.stringify(all));
+    /* gold-v1: 正解1問で1ゴールド（累計獲得。村側で使用分を引く） */
+    if (correct) { var g = parseInt(localStorage.getItem("questGoldEarned") || "0", 10); if (!(g >= 0)) g = 0; localStorage.setItem("questGoldEarned", String(g + 1)); }
   } catch (_) {}
 }
 

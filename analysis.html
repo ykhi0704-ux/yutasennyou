@@ -143,6 +143,7 @@
           <div class="row">
             <span id="petStageBadge" class="badge pink"></span>
             <span id="petFoodBadge" class="badge green"></span>
+            <span id="goldBadge" class="badge" data-marker="gold-v1" style="background:#ffe066">🪙 ゴールド 0</span>
           </div>
           <div id="petNameLabel" style="font-size:30px;font-weight:900;margin:10px 0 4px"></div>
           <div id="petSpeech" class="speech"></div>
@@ -864,15 +865,16 @@ renderPet();
 })();
 </script>
 <script>
-/* village-link-v2: パスコードなし。たまごっちの種類・段階・名前・卵色を村リンクへ自動で付ける */
+/* village-link-v3 gold-v1: パスコードなし。たまごっちの種類・段階・名前・卵色・累計獲得ゴールドを村リンクへ自動で付ける */
 (function(){
   var BASE="https://muse.ai/s/cun-dukurigemu-xmxg71x0rxbaxw4a/KE7EF0qQIizjpPsedoS_a3FIxDYIlGWwWfkEyj25CXc";
   var SPECIES={chick:1,slime:1,girl:1,boy:1,ojisan:1,angel:1,gundam:1,corgi:1};
   var HIST=["mathDailyHistory","englishDailyHistory","grammarDailyHistory","spanishDailyHistory","japaneseDailyHistory","sudokuDailyHistory","reviewQuestHistory"];
+  function goldEarned(){var g=parseInt(localStorage.getItem("questGoldEarned")||"0",10);return g>=0?g:0;}
   function villageUrl(){
     try{
       var pet=JSON.parse(localStorage.getItem("questPet")||"{}")||{};
-      if(!(pet.fed>=1&&SPECIES[pet.species]))return BASE;
+      if(!(pet.fed>=1&&SPECIES[pet.species]))return BASE+"?gold="+goldEarned();
       var xp=0;
       HIST.forEach(function(k){
         try{var h=JSON.parse(localStorage.getItem(k)||"{}")||{};
@@ -883,9 +885,11 @@ renderPet();
       var q="?species="+encodeURIComponent(pet.species)+"&stage="+stage;
       if(pet.name)q+="&name="+encodeURIComponent(pet.name);
       if(pet.eggColor==="white"||pet.eggColor==="gold")q+="&egg="+pet.eggColor;
+      q+="&gold="+goldEarned();
       return BASE+q;
     }catch(_){return BASE;}
   }
+  var gb=document.getElementById("goldBadge");if(gb)gb.textContent="🪙 ゴールド "+goldEarned();
   document.querySelectorAll("[data-village-link]").forEach(function(el){
     el.addEventListener("click",function(ev){ev.preventDefault();location.href=villageUrl();});
   });

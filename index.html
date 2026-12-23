@@ -156,7 +156,7 @@ body.openingLock{overflow:hidden}
 <noscript><style>#openingScreen{display:none}</style></noscript>
 <script>
 (function(){
-  var OPENING_VERSION=176; /* バージョン表記: 修正のたびにこの数字を1増やす（GitHubのコミット数に合わせる） */
+  var OPENING_VERSION=177; /* バージョン表記: 修正のたびにこの数字を1増やす（GitHubのコミット数に合わせる） */
   var versionEl=document.getElementById("openingVersion");
   if(versionEl)versionEl.textContent="ver."+OPENING_VERSION;
   /* 季節感: 12月・1月だけ雪がちらつく（Asia/Tokyoの月で自動切替） */
@@ -223,7 +223,7 @@ body.openingLock{overflow:hidden}
     <section class="pet" aria-label="育成">
       <h2>そだてる</h2>
       <p style="margin:8px 0"><a href="https://muse.ai/s/cun-dukurigemu-xmxg71x0rxbaxw4a/KE7EF0qQIizjpPsedoS_a3FIxDYIlGWwWfkEyj25CXc" data-marker="village-link-v2" data-village-link="1" style="font-weight:900">🥚 たまごっち村へ行く</a></p>
-      <p class="muted small" style="margin:0">クエストをクリアすると「ごはん」がもらえます。正解数で経験値がたまって進化します。</p>
+      <p class="muted small" style="margin:0">クエストをクリアすると「ごはん」がもらえます。正解1問で経験値と1ゴールドがたまり、ゴールドはたまごっち村で買い物や修理に使えます。</p>
       <div class="petMain" style="margin-top:16px">
         <div class="petLeft"><div class="petStage"><div id="petImage" aria-hidden="true"></div></div><div class="petButtons">
             <button id="feedButton" type="button">ごはんをあげる</button>
@@ -234,6 +234,7 @@ body.openingLock{overflow:hidden}
           <div class="row">
             <span id="petStageBadge" class="badge pink"></span>
             <span id="petFoodBadge" class="badge green"></span>
+            <span id="goldBadge" class="badge" data-marker="gold-v1" style="background:#ffe066">🪙 ゴールド 0</span>
           </div>
           <div id="petNameLabel" style="font-size:30px;font-weight:900;margin:10px 0 4px"></div>
           <div id="petSpeech" class="speech"></div>
@@ -970,15 +971,16 @@ document.querySelectorAll(".appDesc,.badge").forEach(function(el){
   .replace("前半5問は4択、後半5問は記述","前半15問は4択、後半15問は記述");});})();
 </script>
 <script>
-/* village-link-v2: パスコードなし。たまごっちの種類・段階・名前・卵色を村リンクへ自動で付ける */
+/* village-link-v3 gold-v1: パスコードなし。たまごっちの種類・段階・名前・卵色・累計獲得ゴールドを村リンクへ自動で付ける */
 (function(){
   var BASE="https://muse.ai/s/cun-dukurigemu-xmxg71x0rxbaxw4a/KE7EF0qQIizjpPsedoS_a3FIxDYIlGWwWfkEyj25CXc";
   var SPECIES={chick:1,slime:1,girl:1,boy:1,ojisan:1,angel:1,gundam:1,corgi:1};
   var HIST=["mathDailyHistory","englishDailyHistory","grammarDailyHistory","spanishDailyHistory","japaneseDailyHistory","sudokuDailyHistory","reviewQuestHistory"];
+  function goldEarned(){var g=parseInt(localStorage.getItem("questGoldEarned")||"0",10);return g>=0?g:0;}
   function villageUrl(){
     try{
       var pet=JSON.parse(localStorage.getItem("questPet")||"{}")||{};
-      if(!(pet.fed>=1&&SPECIES[pet.species]))return BASE;
+      if(!(pet.fed>=1&&SPECIES[pet.species]))return BASE+"?gold="+goldEarned();
       var xp=0;
       HIST.forEach(function(k){
         try{var h=JSON.parse(localStorage.getItem(k)||"{}")||{};
@@ -989,9 +991,11 @@ document.querySelectorAll(".appDesc,.badge").forEach(function(el){
       var q="?species="+encodeURIComponent(pet.species)+"&stage="+stage;
       if(pet.name)q+="&name="+encodeURIComponent(pet.name);
       if(pet.eggColor==="white"||pet.eggColor==="gold")q+="&egg="+pet.eggColor;
+      q+="&gold="+goldEarned();
       return BASE+q;
     }catch(_){return BASE;}
   }
+  var gb=document.getElementById("goldBadge");if(gb)gb.textContent="🪙 ゴールド "+goldEarned();
   document.querySelectorAll("[data-village-link]").forEach(function(el){
     el.addEventListener("click",function(ev){ev.preventDefault();location.href=villageUrl();});
   });
