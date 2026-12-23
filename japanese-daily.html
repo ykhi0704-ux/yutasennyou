@@ -60,6 +60,110 @@
   /*compact-quest*/body{padding:6px!important}main,.wrap,.container{padding:6px!important}.card{padding:10px!important}h1{font-size:20px!important;margin:2px 0!important}.boss{width:56px!important;height:56px!important;font-size:28px!important}button{padding:8px 12px!important;font-size:15px!important;margin:4px!important}input{font-size:18px!important;padding:8px!important}.q,.question{font-size:20px!important;margin:8px 0!important}p{margin:4px 0!important}/*compact-q2*/.choices,.choiceGrid{display:grid!important;grid-template-columns:1fr 1fr!important;gap:6px!important}.choice{padding:8px!important;font-size:15px!important}.bossCard,.enemy{padding:6px!important}.progress{height:8px!important}/*compact-q3*/.choice{min-height:44px!important}.progressWrap,.progress{margin:4px 0!important}.feedback,.explain,.explanation{padding:8px!important;margin:6px 0!important;font-size:14px!important}.boss{width:44px!important;height:44px!important}</style>
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
+<script>
+/* adaptive-v1: 端末に保存された記録（分野別正解率・直近成績）で難易度を自動調整。
+   目標は全体で約7割正解。記録が少ない端末は基礎中心から始める。
+   名前・プロフィールは使わない（端末ごとの記録でその人用に調整される）。 */
+window.QuestAdaptive = (function(){
+  var HISTORY_KEYS = {"数学":"mathDailyHistory","英単語":"englishDailyHistory","英文法":"grammarDailyHistory","国語":"japaneseDailyHistory"};
+  function readJSON(key, fallback){
+    try { var v = JSON.parse(localStorage.getItem(key) || "null"); return v == null ? fallback : v; }
+    catch(e){ return fallback; }
+  }
+  function stats(subject){
+    var all = readJSON("questTopicStats", {}) || {};
+    return all[subject] || {};
+  }
+  function entry(subject, topic){
+    var e = stats(subject)[topic];
+    if (!e || !e.total) return null;
+    return {correct:e.correct||0, total:e.total, rate:(e.correct||0)/e.total};
+  }
+  function subjectTotal(subject){
+    var s = stats(subject), t = 0;
+    Object.keys(s).forEach(function(k){ t += (s[k] && s[k].total) || 0; });
+    return t;
+  }
+  /* 直近3日分の成績（重み付き）。記録が少なければ null */
+  function recentRate(subject){
+    var key = HISTORY_KEYS[subject];
+    if (!key) return null;
+    var h = readJSON(key, {}) || {};
+    var dates = Object.keys(h).sort().slice(-3);
+    var score = 0, total = 0;
+    dates.forEach(function(d){
+      var r = h[d] || {};
+      if (r.total) { score += r.score || 0; total += r.total; }
+    });
+    if (total < 10) return null;
+    return score / total;
+  }
+  /* easy: 基礎寄り / hard: 少し難しく / normal: そのまま */
+  function mode(subject){
+    var recent = recentRate(subject);
+    if (recent === null) return subjectTotal(subject) < 20 ? "easy" : "normal";
+    if (recent < 0.55) return "easy";
+    if (recent > 0.85) return "hard";
+    return "normal";
+  }
+  function isWeak(subject, topic){
+    var e = entry(subject, topic);
+    return !!(e && e.total >= 3 && e.rate < 0.6);
+  }
+  function isStrong(subject, topic){
+    var e = entry(subject, topic);
+    return !!(e && e.total >= 3 && e.rate >= 0.8);
+  }
+  /* 苦手分野を多めに、得意分野も少し、基礎/標準の配分はモードで変える重み付き抽選。
+     pool: 問題配列, topicOf: 問題→分野, isBasic: 問題→基礎かどうか, rng: 0-1乱数, cap: 同じ分野の上限 */
+  function pick(pool, n, subject, topicOf, isBasic, rng, cap){
+    var m = mode(subject);
+    var scored = pool.map(function(q){
+      var topic = topicOf(q), w = 1;
+      if (isWeak(subject, topic)) w *= 3;
+      else if (isStrong(subject, topic)) w *= 1.3;
+      var basic = isBasic ? isBasic(q) : true;
+      if (m === "easy") w *= basic ? 2.2 : 0.35;
+      else if (m === "hard") w *= basic ? 0.8 : 1.9;
+      var r = Math.max(rng(), 1e-9);
+      return {q:q, topic:topic, key:Math.pow(r, 1/w)};
+    });
+    scored.sort(function(a,b){ return b.key - a.key; });
+    var picked = [], counts = {}, limit = cap || Infinity;
+    for (var pass = 0; pass < 2 && picked.length < n; pass++){
+      for (var i = 0; i < scored.length && picked.length < n; i++){
+        var s = scored[i];
+        if (picked.indexOf(s.q) >= 0) continue;
+        if (pass === 0 && (counts[s.topic] || 0) >= limit) continue;
+        counts[s.topic] = (counts[s.topic] || 0) + 1;
+        picked.push(s.q);
+      }
+    }
+    return picked;
+  }
+  /* 分野ごとの出題数を、苦手分野へ寄せて調整する（合計は変えない） */
+  function adjustCounts(subject, counts, shift){
+    var topics = Object.keys(counts);
+    var weak = topics.filter(function(t){ return isWeak(subject, t); })
+      .sort(function(a,b){ return entry(subject,a).rate - entry(subject,b).rate; });
+    if (!weak.length || mode(subject) === "hard") return counts;
+    var donors = topics.filter(function(t){ return weak.indexOf(t) < 0 && counts[t] > 2; })
+      .sort(function(a,b){
+        var ea = entry(subject,a), eb = entry(subject,b);
+        return ((eb ? eb.rate : 0.5) - (ea ? ea.rate : 0.5));
+      });
+    var moved = 0;
+    for (var i = 0; i < donors.length && moved < shift; i++){
+      var give = Math.min(shift - moved, counts[donors[i]] - 2);
+      if (give > 0) { counts[donors[i]] -= give; moved += give; }
+    }
+    if (moved > 0) counts[weak[0]] += moved;
+    return counts;
+  }
+  return {stats:stats, entry:entry, recentRate:recentRate, mode:mode,
+          isWeak:isWeak, isStrong:isStrong, pick:pick, adjustCounts:adjustCounts};
+})();
+</script>
 </head>
 <body>
 <main>
@@ -267,8 +371,15 @@ function makeQuestions(dateKey) {
   };
   const weakOrder = shuffle(weak.slice());
   const half = isWinter30 ? 15 : 5;
-  const choiceRaw = pickSet(CHOICE, weakOrder.slice(0, 3), half);
-  const typedRaw = pickSet(TYPED, weakOrder.slice(1, 4), half);
+  // adaptive-v1: 端末の分野別記録で苦手分野を多めに。記録が少ない/直近が低いときは基礎分野（漢字・語句など）中心
+  const BASIC_TOPICS = new Set(["漢字の読み","漢字の書き","語句","四字熟語","文の成分","表現"]);
+  const QA = (typeof window !== "undefined" && window.QuestAdaptive) ? window.QuestAdaptive : null;
+  const choiceRaw = QA
+    ? QA.pick(CHOICE, half, "国語", (q) => q[0], (q) => BASIC_TOPICS.has(q[0]), rng, 4)
+    : pickSet(CHOICE, weakOrder.slice(0, 3), half);
+  const typedRaw = QA
+    ? QA.pick(TYPED, half, "国語", (q) => q[0], (q) => BASIC_TOPICS.has(q[0]), rng, 4)
+    : pickSet(TYPED, weakOrder.slice(1, 4), half);
   const choiceQs = choiceRaw.map(([topic,prompt,answer,choices,jp,exp]) => ({topic,prompt,answer,choices:shuffle(choices),jp,exp,choice:true,sentence:prompt.replace("___",answer)}));
   const typedQs = typedRaw.map(([topic,prompt,answer,variants,jp,exp]) => ({topic,prompt,answer,variants,jp,exp,choice:false,sentence:prompt.replace("___",answer)}));
   return [...choiceQs, ...typedQs];
