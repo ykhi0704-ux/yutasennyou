@@ -114,7 +114,7 @@
 <link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
 </head>
 <body>
-<button id="petFloat" class="petFloat" type="button" aria-label="村づくりゲームへ移動" data-marker="village-link-v2" data-village-link="1"><span id="petFloatImage"></span><div id="petFloatLabel" class="petFloatLabel"></div></button>
+<button id="petFloat" class="petFloat" type="button" aria-label="村づくりゲーム（外部サイト）へ移動" data-marker="village-link-v2" data-village-link="1"><span id="petFloatImage"></span><div id="petFloatLabel" class="petFloatLabel"></div></button>
 <main>
   <section class="card">
     <div class="hero">
@@ -135,7 +135,7 @@
 
     <section class="pet" aria-label="育成">
       <h2>そだてる</h2>
-      <p style="margin:8px 0"><a href="https://muse.ai/s/cun-dukurigemu-xmxg71x0rxbaxw4a/KE7EF0qQIizjpPsedoS_a3FIxDYIlGWwWfkEyj25CXc" data-marker="village-link-v2" data-village-link="1" target="_blank" rel="noopener" style="font-weight:900">🥚 たまごっち村へ行く</a></p>
+      <p style="margin:8px 0"><a href="https://muse.ai/s/cun-dukurigemu-xmxg71x0rxbaxw4a/KE7EF0qQIizjpPsedoS_a3FIxDYIlGWwWfkEyj25CXc" data-marker="village-link-v2" data-village-link="1" target="_blank" rel="noopener" style="font-weight:900">🥚 たまごっち村へ行く（外部サイト）</a></p>
       <p class="muted small" style="margin:0">クエストをクリアすると「ごはん」がもらえます。正解数で経験値がたまって進化します。正解50問ごとに村のキャラのレベルが1上がります（レベルは勉強クエストでだけ上がります）。</p>
       <div class="petMain" style="margin-top:16px">
         <div class="petStage"><div id="petImage" aria-hidden="true"></div></div>
@@ -892,8 +892,43 @@ renderPet();
   }
   var gb=document.getElementById("goldBadge");if(gb)gb.textContent="🪙 ゴールド "+goldEarned(); var lb=document.getElementById("levelBadge");if(lb){var ce=goldEarned();lb.textContent="⭐ レベル"+(1+Math.floor(ce/50))+"（次のレベルまであと"+(50-(ce%50))+"問正解）";}
   document.querySelectorAll("[data-village-link]").forEach(function(el){
-    el.addEventListener("click",function(ev){ev.preventDefault();var u=villageUrl();/* village-link-blank-v1: iframe内(PlayDrop等)では新規タブで開く */if(window.top!==window.self){var w=window.open(u,"_blank","noopener");if(!w)location.href=u;}else location.href=u;});
+    el.addEventListener("click",function(ev){ev.preventDefault();/* external-link-confirm-v1: 外部サイト確認を挟む */window.__confirmExternalVillage(villageUrl());});
   });
+})();
+</script>
+
+<!-- external-link-confirm-v1: 外部サイト(村)へ行く前の確認。ゲーム画面は置き換えない -->
+<div id="externalVillageOverlay" data-marker="external-link-confirm-v1" role="dialog" aria-modal="true" aria-label="外部サイトへ移動する確認" style="display:none;position:fixed;inset:0;z-index:4000;background:rgba(23,32,51,.55);padding:14px;font-family:inherit">
+  <div style="max-width:440px;margin:12dvh auto 0;background:#fffaf0;border:4px solid #263238;border-radius:24px;box-shadow:0 10px 0 #263238;padding:20px;text-align:center;color:#263238">
+    <div style="font-size:21px;font-weight:900;margin-bottom:10px">🏡 外部サイトへ移動します</div>
+    <p style="font-size:15px;font-weight:700;line-height:1.7;margin:0 0 16px">村づくりゲームは、このゲームの外の外部サイト（muse.ai）で新しいタブに開きます。この画面はそのまま残ります。キャラクターの種類・名前・ゴールドがアドレスに付いて渡されます。</p>
+    <button type="button" id="externalVillageOpen" style="display:block;width:100%;border:3px solid #263238;border-radius:999px;padding:12px;font:inherit;font-size:17px;font-weight:900;cursor:pointer;background:#20b486;color:#fff;box-shadow:0 4px 0 #263238;margin-bottom:10px">外部サイトで村を開く</button>
+    <button type="button" id="externalVillageCancel" style="display:block;width:100%;border:3px solid #263238;border-radius:999px;padding:12px;font:inherit;font-size:17px;font-weight:900;cursor:pointer;background:#fff;color:#263238;box-shadow:0 4px 0 #263238">やめる（この画面にとどまる）</button>
+  </div>
+</div>
+<script>
+/* external-link-confirm-v1: 村リンクは必ず確認を挟み、新規タブでだけ開く。location.hrefでは開かない */
+(function(){
+  var pending=null;
+  window.__confirmExternalVillage=function(u){
+    pending=u;
+    var ov=document.getElementById("externalVillageOverlay");
+    if(ov)ov.style.display="block";
+  };
+  function init(){
+    var ov=document.getElementById("externalVillageOverlay");
+    if(!ov)return;
+    document.getElementById("externalVillageOpen").addEventListener("click",function(){
+      ov.style.display="none";
+      if(pending)window.open(pending,"_blank","noopener,noreferrer");
+      pending=null;
+    });
+    document.getElementById("externalVillageCancel").addEventListener("click",function(){
+      ov.style.display="none";pending=null;
+    });
+    ov.addEventListener("click",function(e){if(e.target===ov){ov.style.display="none";pending=null;}});
+  }
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
 })();
 </script>
 </body>
