@@ -41,6 +41,9 @@
     .feedback.ng { display:block; background:#ffe1e0; }
     .score { font-size:56px; font-weight:900; margin:10px 0; }
     .hidden { display:none !important; }
+    /* next-visible-v1: 「次の問題へ」は画面下に固定して必ず見える・押せるようにする */
+    #nextButton { position:fixed; left:16px; right:16px; bottom:16px; z-index:9998; padding:18px 20px !important; font-size:22px !important; background:#20b486; }
+    #quizScreen { padding-bottom:96px !important; }
     .small { font-size:14px; }
     .hero { display:flex; gap:18px; align-items:center; }
     .heroText { flex:1; min-width:0; }
@@ -339,7 +342,7 @@ let formulaStep = 0;
 let formulaFirstTry = 0;
 let formulaStepWrong = false;
 
-$("todayLabel").textContent = `${dateKey} の問題です。全${CHOICE.length + TYPED.length + FORMULA.length}問の中から${questions.length}問出ます。`;
+$("todayLabel").textContent = `${dateKey} の問題です。全${CHOICE.length + TYPED.length + FORMULA.length}問の中から${questions.length}問出ます。（ver.190）`;
 
 function bossSVG(color, mark, small = false) {
   return `<svg class="boss${small ? " smallBoss" : ""}" viewBox="0 0 160 160" role="img" aria-label="英文法ボス">
@@ -495,6 +498,17 @@ function speak(word) {
   ], "formula-intro"));
 })();
 
+/* next-visible-v1: 次へ進むボタンを最優先で表示し、画面内へスクロールする。
+   解説音声の処理で例外が起きても進行が止まらないよう、表示を先に行う。 */
+function showNextButton() {
+  const b = $("nextButton");
+  b.classList.remove("hidden");
+  try { b.scrollIntoView({ behavior: "smooth", block: "center" }); } catch (_) {}
+}
+function showExplainVoiceSafe(parts) {
+  try { showExplainVoice(parts); } catch (_) {}
+}
+
 function renderQuestion() {
   hideExplainVoice();
   const q = questions[current];
@@ -572,7 +586,8 @@ function answerFormula(choice, button) {
     `<span style="color:#e03131">A（主語）=${q.parts[0]}</span> / ` +
     `<span style="color:#1971c2">B（動詞）=${q.parts[1]}</span> / ` +
     `<span style="color:#2b8a3e">C（その他）=${q.parts[2]}</span>`;
-  showExplainVoice([
+  showNextButton();
+  showExplainVoiceSafe([
     { text: q.sentence, lang: "en-US" },
     { text: "意味は" + q.jp + "。英語はA、B、Cの方程式で考えよう。A、主語は", lang: "ja-JP" },
     { text: q.parts[0], lang: "en-US" },
@@ -583,7 +598,6 @@ function answerFormula(choice, button) {
     { text: "です。", lang: "ja-JP" }
   ]);
   $("progress").style.width = `${((current + 1) / questions.length) * 100}%`;
-  $("nextButton").classList.remove("hidden");
 }
 
 function recordTopicStats(subject, topic, correct) {
@@ -618,9 +632,9 @@ function answer(choice, button) {
   const feedback = $("feedback");
   feedback.className = `feedback ${correct ? "ok" : "ng"}`;
   feedback.textContent = `${correct ? "正解です。" : "惜しいです。"} ${q.sentence}（${q.jp}） ${q.exp}`;
-  showExplainVoice([{ text: q.sentence, lang: "en-US" }, { text: "意味は" + q.jp + "。" + q.exp, lang: "ja-JP" }]);
+  showNextButton();
+  showExplainVoiceSafe([{ text: q.sentence, lang: "en-US" }, { text: "意味は" + q.jp + "。" + q.exp, lang: "ja-JP" }]);
   $("progress").style.width = `${((current + 1) / questions.length) * 100}%`;
-  $("nextButton").classList.remove("hidden");
 }
 
 function normalizeWord(raw) {
@@ -645,11 +659,11 @@ function answerTyped() {
   if (!correct) missed.push(q);
   feedback.className = `feedback ${correct ? "ok" : "ng"}`;
   feedback.textContent = `${correct ? "正解です。" : "惜しいです。"} ${q.sentence}（${q.jp}） ${q.exp}`;
-  showExplainVoice([{ text: q.sentence, lang: "en-US" }, { text: "意味は" + q.jp + "。" + q.exp, lang: "ja-JP" }]);
+  showNextButton();
+  showExplainVoiceSafe([{ text: q.sentence, lang: "en-US" }, { text: "意味は" + q.jp + "。" + q.exp, lang: "ja-JP" }]);
   $("answerInput").disabled = true;
   $("checkButton").classList.add("hidden");
   $("progress").style.width = `${((current + 1) / questions.length) * 100}%`;
-  $("nextButton").classList.remove("hidden");
 }
 
 function finish() {
