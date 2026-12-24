@@ -133,6 +133,20 @@ body.openingLock{overflow:hidden}
 .apps .go{display:block!important;width:fit-content;margin:6px auto 0;padding:5px 18px;border-radius:999px;font-size:13px;box-shadow:0 3px 0 var(--border)}
 .apps a.app>p{margin:0!important}
 .apps .status{margin-top:6px;font-size:12px}
+/*char-random-select-v1*/
+#charSelectScreen{position:fixed;inset:0;z-index:2100;height:100dvh;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px;text-align:center;overflow:hidden;background:radial-gradient(circle at 18px 18px,rgba(255,255,255,.5) 0 5px,transparent 6px) 0 0/46px 46px,linear-gradient(180deg,#aee7ff 0%,#fff3bf 58%,#ffd83d 100%)}
+#charSelectScreen.show{display:flex}
+#charSelectScreen h2{margin:0;font-size:clamp(26px,7vw,40px);font-weight:900;text-shadow:3px 3px 0 #fff}
+#charSelectImage{width:min(62vw,260px,34dvh);height:min(62vw,260px,34dvh);display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.65);border:4px solid var(--border);border-radius:32px;box-shadow:0 8px 0 rgba(23,32,51,.85);font-size:90px;overflow:hidden}
+#charSelectImage img,#charSelectImage svg{width:100%!important;height:100%!important;max-width:100%;max-height:100%;object-fit:contain}
+#charSelectName{margin:0;font-size:24px;font-weight:900;min-height:32px}
+#charRandomButton,#charGoButton{min-width:min(84vw,370px);padding:16px 32px;border:4px solid var(--border);border-radius:999px;font:inherit;font-size:24px;font-weight:900;cursor:pointer;box-shadow:0 7px 0 var(--border)}
+#charRandomButton{background:#fff;color:var(--text)}
+#charGoButton{background:var(--accent);color:#fff}
+#charGoButton:disabled{opacity:.45;cursor:default}
+#charRandomButton:active,#charGoButton:not(:disabled):active{transform:translateY(4px);box-shadow:0 3px 0 var(--border)}
+#charQuestTopButton{border:none;background:none;font:inherit;font-size:14px;font-weight:800;color:#5b4a1f;text-decoration:underline;cursor:pointer;padding:4px}
+@media (max-height:640px){#charSelectImage{width:min(52vw,200px,28dvh);height:min(52vw,200px,28dvh)}#charRandomButton,#charGoButton{font-size:20px;padding:12px 24px}}
 </style>
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
@@ -149,14 +163,22 @@ body.openingLock{overflow:hidden}
     <img class="openIcon" src="apple-touch-icon.png" alt="魔法の本と島">
     <h1>毎日勉強クエスト</h1>
   </div>
-  <!-- opening-start-village-v1: スタートで村づくりゲームへ（たまごっち情報・累計ゴールド付き） --><button id="openingStartButton" type="button" data-marker="opening-start-village-v1" data-village-link="1" aria-label="村づくりゲームへスタート">▶ スタート</button>
+  <!-- char-random-select-v1: スタートでキャラクター選択画面へ --><button id="openingStartButton" type="button" data-marker="char-random-select-v1" aria-label="キャラクター選択へスタート">▶ スタート</button>
   <p class="openSub">今日もクエストに出発しよう！</p>
   <div id="openingVersion" class="openVersion"></div>
+</div>
+<div id="charSelectScreen" data-marker="char-random-select-v1" role="dialog" aria-label="キャラクター選択画面">
+  <h2>キャラクターを選ぼう！</h2>
+  <div id="charSelectImage" aria-hidden="true">❓</div>
+  <p id="charSelectName">🎲を押してね</p>
+  <button id="charRandomButton" type="button">🎲 ランダムで選ぶ</button>
+  <button id="charGoButton" type="button" disabled>このキャラで村へ行く</button>
+  <button id="charQuestTopButton" type="button">クエスト一覧へ</button>
 </div>
 <noscript><style>#openingScreen{display:none}</style></noscript>
 <script>
 (function(){
-  var OPENING_VERSION=179; /* バージョン表記: 修正のたびにこの数字を1増やす（GitHubのコミット数に合わせる） */
+  var OPENING_VERSION=180; /* バージョン表記: 修正のたびにこの数字を1増やす（GitHubのコミット数に合わせる） */
   var versionEl=document.getElementById("openingVersion");
   if(versionEl)versionEl.textContent="ver."+OPENING_VERSION;
   /* 季節感: 12月・1月だけ雪がちらつく（Asia/Tokyoの月で自動切替） */
@@ -195,9 +217,9 @@ body.openingLock{overflow:hidden}
   if(fromInside){opening.remove();return;}
   document.body.classList.add("openingLock");
   startButton.addEventListener("click",function(){
-    opening.classList.add("hide");
-    document.body.classList.remove("openingLock");
-    setTimeout(function(){opening.remove();},280);
+    var cs=document.getElementById("charSelectScreen");
+    if(cs){cs.classList.add("show");}
+    else{opening.classList.add("hide");document.body.classList.remove("openingLock");setTimeout(function(){opening.remove();},280);}
   });
 })();
 </script>
@@ -220,57 +242,17 @@ body.openingLock{overflow:hidden}
     <p style="font-weight:800">今日はどちらのクエストに挑戦する？　日付が変わると、問題も変わります。</p>
 
 
-    <section class="pet" aria-label="育成">
-      <h2>そだてる</h2>
+    <section class="pet" aria-label="村とレベル" data-marker="top-pet-removed-v1">
+      <h2>村とレベル</h2>
       <p style="margin:8px 0"><a href="https://muse.ai/s/cun-dukurigemu-xmxg71x0rxbaxw4a/KE7EF0qQIizjpPsedoS_a3FIxDYIlGWwWfkEyj25CXc" data-marker="village-link-v2" data-village-link="1" style="font-weight:900">🥚 たまごっち村へ行く</a></p>
-      <p class="muted small" style="margin:0">クエストをクリアすると「ごはん」がもらえます。正解1問で経験値と1ゴールドがたまり、ゴールドはたまごっち村で買い物や修理に使えます。正解50問ごとに村のキャラのレベルが1上がります（レベルは勉強クエストでだけ上がります）。</p>
-      <div class="petMain" style="margin-top:16px">
-        <div class="petLeft"><div class="petStage"><div id="petImage" aria-hidden="true"></div></div><div class="petButtons">
-            <button id="feedButton" type="button">ごはんをあげる</button>
-            <button id="petButton" type="button" class="secondary">なでる</button>
-          </div>
-          </div>
-        <div class="petInfo">
-          <div class="row">
-            <span id="petStageBadge" class="badge pink"></span>
-            <span id="petFoodBadge" class="badge green"></span>
-            <span id="goldBadge" class="badge" data-marker="gold-v1" style="background:#ffe066">🪙 ゴールド 0</span>
-            <span id="levelBadge" class="badge" data-marker="level-v1" style="background:#b2f2bb">⭐ レベル1（次のレベルまであと50問正解）</span>
-          </div>
-          <div id="petNameLabel" style="font-size:30px;font-weight:900;margin:10px 0 4px"></div>
-          <div id="petSpeech" class="speech"></div>
-          <div class="meterLabel"><span>おなか</span><span id="hungerValue"></span></div>
-          <div class="meter"><div id="hungerFill" class="meterFill hunger"></div></div>
-          <div class="meterLabel"><span>ごきげん</span><span id="moodValue"></span></div>
-          <div class="meter"><div id="moodFill" class="meterFill mood"></div></div>
-          <div class="meterLabel"><span id="xpLabel">経験値</span><span id="xpValue"></span></div>
-          <div class="meter"><div id="xpFill" class="meterFill xp"></div></div>
-          <div id="petItems" class="items"></div>
-          
-          <div class="nameRow">
-            <input id="studentNameInput" maxlength="20" placeholder="生徒の名前" autocomplete="off">
-            <button id="saveStudentButton" type="button">生徒の名前を決める</button>
-          </div>
-          <div class="nameRow">
-            <input id="petNameInput" maxlength="12" placeholder="名前を付けてね（例：モコ）" autocomplete="off">
-            <button id="saveNameButton" type="button">名前を決める</button>
-          </div>
-          <div class="chatBox">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px"><div style="font-weight:900">はなしかける</div><button id="voiceToggleButton" type="button" style="border:3px solid var(--border);border-radius:999px;padding:7px 13px;font:inherit;font-size:14px;font-weight:900;cursor:pointer;background:#fff;color:var(--text)"></button></div>
-            <div id="chatLog" class="chatLog" aria-live="polite"></div>
-            <div class="chatChips">
-              <button type="button" data-chat="おはよう">おはよう</button>
-              <button type="button" data-chat="勉強したよ">勉強したよ</button>
-              <button type="button" data-chat="疲れた">疲れた</button>
-              <button type="button" data-chat="かわいい">かわいい</button>
-              <button type="button" data-chat="おやすみ">おやすみ</button>
-            </div>
-            <div class="chatRow">
-              <input id="chatInput" maxlength="60" placeholder="話しかけてみて（例：今日がんばったよ）" autocomplete="off">
-              <button id="chatSendButton" type="button">話す</button>
-            </div>
-          </div>
-        </div>
+      <p class="muted small" style="margin:0">正解1問で1ゴールドがたまり、ゴールドは村で買い物や修理に使えます。正解50問ごとに村のキャラのレベルが1上がります（レベルは勉強クエストでだけ上がります）。</p>
+      <div class="row" style="margin-top:10px">
+        <span id="goldBadge" class="badge" data-marker="gold-v1" style="background:#ffe066">🪙 ゴールド 0</span>
+        <span id="levelBadge" class="badge" data-marker="level-v1" style="background:#b2f2bb">⭐ レベル1（次のレベルまであと50問正解）</span>
+      </div>
+      <div class="nameRow">
+        <input id="studentNameInput" maxlength="20" placeholder="生徒の名前" autocomplete="off">
+        <button id="saveStudentButton" type="button">生徒の名前を決める</button>
       </div>
     </section>
     <div class="apps">
@@ -762,9 +744,18 @@ function renderPet() {
   if (lastStudyDate === dateKey) mood += 10;
   mood = Math.max(10, Math.min(100, mood));
 
+  var chosenChar=null; try{chosenChar=JSON.parse(localStorage.getItem("questVillageChar")||"null");}catch(_){}
+  if(chosenChar&&SPECIES[chosenChar.species]){
+    var keepSpecies=petState.species; petState.species=chosenChar.species;
+    $("petFloatImage").innerHTML = petSVG(stage, true);
+    petState.species=keepSpecies;
+    $("petFloatLabel").textContent = `${chosenChar.name || SPECIES[chosenChar.species].label}${["①","②","③"][stage.num-1]||""}`;
+  }else{
+    $("petFloatImage").innerHTML = petSVG(stage, hatched);
+    $("petFloatLabel").textContent = hatched ? `${petState.name || SPECIES[petState.species || "slime"].label}${["①","②","③"][stage.num-1]||""}` : "たまご";
+  }
+  if(!$("petImage")) return;
   $("petImage").innerHTML = petSVG(stage, hatched);
-  $("petFloatImage").innerHTML = petSVG(stage, hatched);
-  $("petFloatLabel").textContent = hatched ? `${petState.name || SPECIES[petState.species || "slime"].label}${["①","②","③"][stage.num-1]||""}` : "たまご";
   $("petStageBadge").textContent = hatched ? `${SPECIES[petState.species || "slime"].label}（第${stage.num}段階・${stage.label}）` : (petState.eggColor === "gold" ? "ゴールドのたまご（1%！）" : "白いたまご");
   $("petFoodBadge").textContent = isUnlimited() ? "ごはん × ∞" : `ごはん × ${availableFood}`;
   $("petNameLabel").textContent = petState.name || (hatched ? "名前はまだないよ" : (petState.eggColor === "gold" ? "ゴールドのたまご" : "たまご"));
@@ -815,7 +806,7 @@ function bouncePet() {
   svg.classList.add("bounce");
 }
 
-$("feedButton").addEventListener("click", () => {
+if($("feedButton"))$("feedButton").addEventListener("click", () => {
   if (availableFoodNow() <= 0) return;
   const wasEgg = petState.fed < 1;
   if (wasEgg && !petState.species) {
@@ -831,7 +822,7 @@ $("feedButton").addEventListener("click", () => {
   speakPet(petMessage);
 });
 
-$("petButton").addEventListener("click", () => {
+if($("petButton"))$("petButton").addEventListener("click", () => {
   petState.lastPet = dateKey;
   petState.petCount += 1;
   savePet();
@@ -852,7 +843,7 @@ $("saveStudentButton").addEventListener("click", () => {
   bouncePet();
 });
 
-$("saveNameButton").addEventListener("click", () => {
+if($("saveNameButton"))$("saveNameButton").addEventListener("click", () => {
   const name = $("petNameInput").value.trim().slice(0, 12);
   petState.name = name;
   savePet();
@@ -865,7 +856,7 @@ $("saveNameButton").addEventListener("click", () => {
 // --- 発話 ---
 petState.voice = petState.voice !== false;
 function updateVoiceButton() {
-  $("voiceToggleButton").textContent = petState.voice ? "声：ON" : "声：OFF";
+  if($("voiceToggleButton"))$("voiceToggleButton").textContent = petState.voice ? "声：ON" : "声：OFF";
 }
 try{speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=function(){speechSynthesis.getVoices()};}catch(_){}
 function speakPet(text) {
@@ -880,7 +871,7 @@ function speakPet(text) {
     speechSynthesis.resume();speechSynthesis.speak(u);
   } catch (_) {}
 }
-$("voiceToggleButton").addEventListener("click", () => {
+if($("voiceToggleButton"))$("voiceToggleButton").addEventListener("click", () => {
   petState.voice = !petState.voice;
   savePet();
   updateVoiceButton();
@@ -888,7 +879,6 @@ $("voiceToggleButton").addEventListener("click", () => {
   else { try { speechSynthesis.cancel(); } catch (_) {} }
 });
 updateVoiceButton();
-if(!document.getElementById("voice-test-btn")){var vb=document.createElement("button");vb.id="voice-test-btn";vb.textContent="🔊 声テスト";vb.style.cssText="position:fixed;left:12px;top:12px;z-index:99;font-weight:900;border:3px solid #172033;border-radius:999px;padding:8px 12px;background:#fff";vb.onclick=function(){petState.voice=true;savePet();updateVoiceButton();speakPet("こんにちは、声が聞こえるかな")};document.body.appendChild(vb);}
 
 // --- かんたん会話 ---
 const CHAT_LINES = {
@@ -931,8 +921,8 @@ function sendChat(raw) {
   const reply = petReply(text);
   setTimeout(() => { addChat(reply, "pet"); petMessage = reply; renderPet(); bouncePet(); speakPet(reply); }, 350);
 }
-$("chatSendButton").addEventListener("click", () => { sendChat($("chatInput").value); $("chatInput").value = ""; });
-$("chatInput").addEventListener("keydown", (event) => {
+if($("chatSendButton"))$("chatSendButton").addEventListener("click", () => { sendChat($("chatInput").value); $("chatInput").value = ""; });
+if($("chatInput"))$("chatInput").addEventListener("keydown", (event) => {
   if (event.key !== "Enter") return;
   sendChat($("chatInput").value); $("chatInput").value = "";
 });
@@ -981,6 +971,8 @@ document.querySelectorAll(".appDesc,.badge").forEach(function(el){
   function villageUrl(){
     try{
       var pet=JSON.parse(localStorage.getItem("questPet")||"{}")||{};
+      var chosen=null; try{chosen=JSON.parse(localStorage.getItem("questVillageChar")||"null");}catch(_){}
+      if(chosen&&SPECIES[chosen.species]){pet.species=chosen.species;pet.fed=Math.max(pet.fed||0,1);if(chosen.name)pet.name=chosen.name;}
       if(!(pet.fed>=1&&SPECIES[pet.species]))return BASE+"?gold="+goldEarned();
       var xp=0;
       HIST.forEach(function(k){
@@ -999,6 +991,50 @@ document.querySelectorAll(".appDesc,.badge").forEach(function(el){
   var gb=document.getElementById("goldBadge");if(gb)gb.textContent="🪙 ゴールド "+goldEarned(); var lb=document.getElementById("levelBadge");if(lb){var ce=goldEarned();lb.textContent="⭐ レベル"+(1+Math.floor(ce/50))+"（次のレベルまであと"+(50-(ce%50))+"問正解）";}
   document.querySelectorAll("[data-village-link]").forEach(function(el){
     el.addEventListener("click",function(ev){ev.preventDefault();location.href=villageUrl();});
+  });
+})();
+</script>
+<script>
+/* char-random-select-v1: スタート後のランダムキャラクター選択 */
+(function(){
+  var BASE="https://muse.ai/s/cun-dukurigemu-xmxg71x0rxbaxw4a/KE7EF0qQIizjpPsedoS_a3FIxDYIlGWwWfkEyj25CXc";
+  var KEYS=["chick","slime","girl","boy","ojisan","angel","gundam","corgi"];
+  var NAMES={chick:"ひよこ",slime:"スライム",girl:"女の子",boy:"男の子",ojisan:"おじさん",angel:"天使",gundam:"ガンダム",corgi:"コーギー"};
+  var screen=document.getElementById("charSelectScreen");
+  var imgBox=document.getElementById("charSelectImage");
+  var nameEl=document.getElementById("charSelectName");
+  var randomBtn=document.getElementById("charRandomButton");
+  var goBtn=document.getElementById("charGoButton");
+  var topBtn=document.getElementById("charQuestTopButton");
+  if(!screen||!randomBtn||!goBtn)return;
+  var chosen=null;
+  function stageNum(){var xp=(typeof totalXP==="number")?totalXP:0;return xp>=150?3:xp>=50?2:1;}
+  function goldEarned(){var g=parseInt(localStorage.getItem("questGoldEarned")||"0",10);return g>=0?g:0;}
+  randomBtn.addEventListener("click",function(){
+    chosen=KEYS[Math.floor(Math.random()*KEYS.length)];
+    var stage=(typeof STAGES!=="undefined")?(STAGES.find(function(st){return st.num===stageNum();})||STAGES[STAGES.length-1]):{num:stageNum(),scale:1};
+    try{
+      var keep=petState.species; petState.species=chosen;
+      imgBox.innerHTML=petSVG(stage,true);
+      petState.species=keep;
+    }catch(_){imgBox.textContent="🥚";}
+    nameEl.textContent=NAMES[chosen]+"（第"+stageNum()+"段階）";
+    goBtn.disabled=false;
+  });
+  goBtn.addEventListener("click",function(){
+    if(!chosen)return;
+    var name=(petState&&petState.name)?petState.name:NAMES[chosen];
+    try{localStorage.setItem("questVillageChar",JSON.stringify({species:chosen,name:name}));}catch(_){}
+    var q="?species="+encodeURIComponent(chosen)+"&stage="+stageNum()+"&name="+encodeURIComponent(name);
+    if(petState&&(petState.eggColor==="white"||petState.eggColor==="gold"))q+="&egg="+petState.eggColor;
+    q+="&gold="+goldEarned();
+    location.href=BASE+q;
+  });
+  if(topBtn)topBtn.addEventListener("click",function(){
+    screen.classList.remove("show");
+    var opening=document.getElementById("openingScreen");
+    if(opening){opening.classList.add("hide");setTimeout(function(){opening.remove();},280);}
+    document.body.classList.remove("openingLock");
   });
 })();
 </script>
