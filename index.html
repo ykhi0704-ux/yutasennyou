@@ -170,6 +170,7 @@ body.openingLock{overflow:hidden}
   <div class="openButtons">
   <!-- char-random-select-v1: スタートでキャラクター選択画面へ --><button id="openingStartButton" type="button" data-marker="char-random-select-v1" aria-label="キャラクター選択へスタート">▶ スタート</button>
   <!-- opening-sudoku-v1: 数独へ直接 --><a id="openingSudokuButton" href="sudoku-daily.html" data-marker="opening-sudoku-v1" aria-label="数独クエストへ">🔢 数独</a>
+  <!-- manual-v1: 取扱説明書 --><button id="openingManualButton" type="button" data-marker="manual-v1" aria-label="取扱説明書を開く" style="display:inline-block;padding:10px 34px;border:3px solid var(--border);border-radius:999px;background:#fff;color:var(--text);font:inherit;font-size:18px;font-weight:900;letter-spacing:2px;cursor:pointer;box-shadow:0 5px 0 var(--border)">📖 取扱説明書</button>
   </div>
   <p class="openSub">今日もクエストに出発しよう！</p>
   <div id="openingVersion" class="openVersion"></div>
@@ -182,10 +183,79 @@ body.openingLock{overflow:hidden}
   <button id="charGoButton" type="button" disabled>このキャラで村へ行く</button>
   <button id="charQuestTopButton" type="button">クエスト一覧へ</button>
 </div>
+
+<!-- manual-v1: 取扱説明書モーダル -->
+<div id="manualOverlay" data-marker="manual-v1" role="dialog" aria-modal="true" aria-label="取扱説明書" style="display:none;position:fixed;inset:0;z-index:3000;background:rgba(23,32,51,.55);padding:14px">
+  <div style="max-width:640px;margin:0 auto;background:#fffaf0;border:4px solid var(--border);border-radius:24px;box-shadow:0 10px 0 var(--border);max-height:calc(100dvh - 28px);display:flex;flex-direction:column;overflow:hidden">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 18px;border-bottom:3px solid var(--border);background:#fff3bf">
+      <div style="font-size:22px;font-weight:900">📖 取扱説明書</div>
+      <button type="button" class="manualCloseButton" aria-label="説明書を閉じる" style="border:3px solid var(--border);border-radius:999px;padding:6px 18px;font:inherit;font-size:16px;font-weight:900;cursor:pointer;background:#fff;color:var(--text);box-shadow:0 3px 0 var(--border)">✕ とじる</button>
+    </div>
+    <div style="overflow-y:auto;padding:16px 20px;font-size:15px;font-weight:700;line-height:1.8;text-align:left">
+      <p style="margin:0 0 10px">「毎日勉強クエスト」は、毎日少しずつ問題を解いて、村づくりゲームとつながって遊べる勉強アプリです。使う前に、この説明書を読んでね。</p>
+      <h3 style="margin:16px 0 6px;font-size:18px">🎮 あそびかた</h3>
+      <ul style="margin:0;padding-left:22px">
+        <li>スタート画面で「▶ スタート」を押すと、キャラクター選択画面になります。「🎲 ランダムで選ぶ」でキャラクターを決めて、「このキャラで村へ行く」で村づくりゲームへ行けます。</li>
+        <li>勉強をしたいときは、キャラクター選択画面の「クエスト一覧へ」を押すと、クエスト一覧（トップ画面）に行けます。村の学校から入ったときは、スタート画面とキャラクター選択を飛ばして、クエスト一覧に直接行きます。</li>
+        <li>クエストは、数学・英単語・英文法・国語・復習クエスト（毎週金曜日だけ）・数独・おつり検定があります。問題は日付が変わると新しくなります。</li>
+        <li>数学・英単語・英文法・国語・復習クエストでは、1問正解するごとに1ゴールドもらえます（数独とおつり検定ではゴールドはもらえません）。ゴールドは村で買い物などに使えます。</li>
+        <li>正解した問題が50問たまるごとに、レベルが1つ上がります。</li>
+        <li>問題のむずかしさは、これまでの記録に合わせて自動で調整されます。だいたい7割くらい正解できる難しさを目指しています。</li>
+      </ul>
+      <h3 style="margin:16px 0 6px;font-size:18px">💾 記録について</h3>
+      <ul style="margin:0;padding-left:22px">
+        <li>ゴールド・レベル・分野ごとの記録は、使っている端末とブラウザの中に保存されます。端末やブラウザを変えたり、ブラウザのデータを消したりすると、記録が引き継がれない場合があります。</li>
+        <li>クエストを最後まで終わらせると、成績（日付・教科・正解数など）が送信され、保護者や管理者が確認できるようになっています。</li>
+        <li>本名・住所・学校名・電話番号などの個人情報は、名前の入力欄などに書かないでください。</li>
+      </ul>
+      <h3 style="margin:16px 0 6px;font-size:18px">🚫 禁止事項</h3>
+      <p style="margin:0 0 6px">次のことはしないでください。</p>
+      <ul style="margin:0;padding-left:22px">
+        <li>他の人になりすますこと</li>
+        <li>記録やゴールド、レベルなどを不正に操作・改ざんすること</li>
+        <li>他の人を傷つける言葉や行為（村の音声会話も含みます）</li>
+        <li>自分や他の人の個人情報を公開すること</li>
+        <li>法律に反する行為</li>
+        <li>このアプリを複製・再配布したり、商売に使ったりすること</li>
+        <li>アプリの運営を妨げる行為</li>
+      </ul>
+      <h3 style="margin:16px 0 6px;font-size:18px">⚠️ 注意・免責事項</h3>
+      <ul style="margin:0;padding-left:22px">
+        <li>このアプリは学習の手助けを目的としたもので、学習効果や成績の向上を保証するものではありません。</li>
+        <li>記録データが消えてしまったり、アプリの内容が変更・終了したりする場合があります。その場合でも、運営者は責任を負いかねます。</li>
+        <li>アプリの利用は自己責任でお願いします。未成年の方は、保護者の同意のもとで使ってください。</li>
+        <li>長時間続けて使わず、適度に休憩を取ってください。体調が悪くなったら、すぐに使用をやめてください。</li>
+        <li>ゲーム内のゴールドや武器などのアイテムは、現実のお金や物ではありません。現実のお金と交換することもできません。</li>
+        <li>通信にかかる料金は、利用する方の負担となります。</li>
+        <li>この説明書の内容は、予告なく変更される場合があります。</li>
+      </ul>
+      <p style="margin:16px 0 4px;text-align:center"><button type="button" class="manualCloseButton" aria-label="説明書を閉じる" style="border:3px solid var(--border);border-radius:999px;padding:10px 34px;font:inherit;font-size:17px;font-weight:900;cursor:pointer;background:var(--accent);color:#fff;box-shadow:0 5px 0 var(--border)">✕ とじる</button></p>
+    </div>
+  </div>
+</div>
+<script>
+/* manual-v1: 取扱説明書の開閉 */
+(function(){
+  function initManual(){
+  var overlay=document.getElementById("manualOverlay");
+  if(!overlay)return;
+  function openManual(){overlay.style.display="block";}
+  function closeManual(){overlay.style.display="none";}
+  ["openingManualButton","topManualButton"].forEach(function(id){
+    var b=document.getElementById(id);
+    if(b)b.addEventListener("click",openManual);
+  });
+  overlay.querySelectorAll(".manualCloseButton").forEach(function(b){b.addEventListener("click",closeManual);});
+  overlay.addEventListener("click",function(e){if(e.target===overlay)closeManual();});
+  }
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",initManual);
+  else initManual();
+})();
+</script>
 <noscript><style>#openingScreen{display:none}</style></noscript>
 <script>
 (function(){
-  var OPENING_VERSION=182; /* バージョン表記: 修正のたびにこの数字を1増やす（GitHubのコミット数に合わせる） */
+  var OPENING_VERSION=183; /* バージョン表記: 修正のたびにこの数字を1増やす（GitHubのコミット数に合わせる） */
   var versionEl=document.getElementById("openingVersion");
   if(versionEl)versionEl.textContent="ver."+OPENING_VERSION;
   /* 季節感: 12月・1月だけ雪がちらつく（Asia/Tokyoの月で自動切替） */
@@ -355,7 +425,7 @@ body.openingLock{overflow:hidden}
       <p id="noAnalysis" class="muted small"></p>
     </section>
     <p class="muted small" style="margin-top:20px">このページをブックマークしておくと、ここから全部のクエストに行けます。</p>
-    <p style="margin:6px 0 0;text-align:center"><button id="homeAddGuideButton" type="button" data-marker="home-add-guide-v1" style="border:2px solid var(--border);border-radius:999px;padding:4px 12px;font:inherit;font-size:12px;font-weight:800;cursor:pointer;background:#fff;color:var(--text)">📱 ホーム画面に追加する方法</button></p>
+    <p style="margin:6px 0 0;text-align:center"><button id="homeAddGuideButton" type="button" data-marker="home-add-guide-v1" style="border:2px solid var(--border);border-radius:999px;padding:4px 12px;font:inherit;font-size:12px;font-weight:800;cursor:pointer;background:#fff;color:var(--text)">📱 ホーム画面に追加する方法</button> <button id="topManualButton" type="button" data-marker="manual-v1" aria-label="取扱説明書を開く" style="border:2px solid var(--border);border-radius:999px;padding:4px 12px;font:inherit;font-size:12px;font-weight:800;cursor:pointer;background:#fff;color:var(--text)">📖 取扱説明書</button></p>
     <div id="homeAddGuide" data-marker="home-add-guide-v1" style="display:none;margin-top:8px;background:#fff7e6;border:3px dashed var(--border);border-radius:14px;padding:10px 12px;font-size:13px;font-weight:700;line-height:1.7;text-align:left">
       <div style="font-weight:900">📱 ホーム画面に追加する方法</div>
       <div>① LINEで開いている場合は、右上の「…」→「ブラウザで開く」を押して、Chrome／Safariで開いてね（LINEの中からは追加できないよ）。</div>
