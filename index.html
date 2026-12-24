@@ -122,6 +122,10 @@
 @keyframes openFloat{0%,100%{transform:translateY(-5px)}50%{transform:translateY(5px)}}
 #openingStartButton{min-width:min(84vw,370px);padding:22px 44px;border:4px solid var(--border);border-radius:999px;background:var(--accent);color:#fff;font:inherit;font-size:34px;font-weight:900;letter-spacing:3px;cursor:pointer;box-shadow:0 9px 0 var(--border)}
 #openingStartButton:active{transform:translateY(5px);box-shadow:0 4px 0 var(--border)}
+/*opening-sudoku-v1*/
+#openingScreen .openButtons{display:flex;flex-direction:column;align-items:center;gap:14px}
+#openingSudokuButton{display:inline-block;padding:10px 34px;border:3px solid var(--border);border-radius:999px;background:#fff;color:var(--text);font:inherit;font-size:18px;font-weight:900;letter-spacing:2px;text-decoration:none;cursor:pointer;box-shadow:0 5px 0 var(--border)}
+#openingSudokuButton:active{transform:translateY(3px);box-shadow:0 2px 0 var(--border)}
 #openingSnow{position:absolute;inset:0;overflow:hidden;pointer-events:none}
 #openingSnow .snowFlake{position:absolute;top:0;left:var(--x);color:#fff;text-shadow:0 1px 3px rgba(90,140,190,.55);opacity:.9;animation:snowFall var(--dur) linear var(--delay) infinite;will-change:transform}
 @keyframes snowFall{0%{transform:translate3d(0,-6dvh,0) rotate(0deg)}100%{transform:translate3d(var(--drift),106dvh,0) rotate(320deg)}}
@@ -163,7 +167,10 @@ body.openingLock{overflow:hidden}
     <img class="openIcon" src="apple-touch-icon.png" alt="魔法の本と島">
     <h1>毎日勉強クエスト</h1>
   </div>
+  <div class="openButtons">
   <!-- char-random-select-v1: スタートでキャラクター選択画面へ --><button id="openingStartButton" type="button" data-marker="char-random-select-v1" aria-label="キャラクター選択へスタート">▶ スタート</button>
+  <!-- opening-sudoku-v1: 数独へ直接 --><a id="openingSudokuButton" href="sudoku-daily.html" data-marker="opening-sudoku-v1" aria-label="数独クエストへ">🔢 数独</a>
+  </div>
   <p class="openSub">今日もクエストに出発しよう！</p>
   <div id="openingVersion" class="openVersion"></div>
 </div>
@@ -178,7 +185,7 @@ body.openingLock{overflow:hidden}
 <noscript><style>#openingScreen{display:none}</style></noscript>
 <script>
 (function(){
-  var OPENING_VERSION=180; /* バージョン表記: 修正のたびにこの数字を1増やす（GitHubのコミット数に合わせる） */
+  var OPENING_VERSION=181; /* バージョン表記: 修正のたびにこの数字を1増やす（GitHubのコミット数に合わせる） */
   var versionEl=document.getElementById("openingVersion");
   if(versionEl)versionEl.textContent="ver."+OPENING_VERSION;
   /* 季節感: 12月・1月だけ雪がちらつく（Asia/Tokyoの月で自動切替） */
