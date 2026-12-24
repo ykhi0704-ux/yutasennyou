@@ -195,7 +195,7 @@ body.openingLock{overflow:hidden}
       <p style="margin:0 0 10px">「毎日勉強クエスト」は、毎日少しずつ問題を解いて、村づくりゲームとつながって遊べる勉強アプリです。使う前に、この説明書を読んでね。</p>
       <h3 style="margin:16px 0 6px;font-size:18px">🎮 あそびかた</h3>
       <ul style="margin:0;padding-left:22px">
-        <li>スタート画面で「▶ スタート」を押すと、キャラクター選択画面になります。「🎲 ランダムで選ぶ」でキャラクターを決めて、「このキャラで村へ行く」で村づくりゲームへ行けます。</li>
+        <li>スタート画面で「▶ スタート」を押すと、キャラクター選択画面になります。「🎲 ランダムで選ぶ」でキャラクターを決めて、「このキャラで村へ行く」で村づくりゲームへ行けます。キャラクター選択は1日1回だけです。その日すでに選んでいたら、スタートを押すと選択画面は出ず、その日のキャラクターのまま直接村へ行きます。日付が変わると、また1回選べます。</li>
         <li>勉強をしたいときは、キャラクター選択画面の「クエスト一覧へ」を押すと、クエスト一覧（トップ画面）に行けます。村の学校から入ったときは、スタート画面とキャラクター選択を飛ばして、クエスト一覧に直接行きます。</li>
         <li>クエストは、数学・英単語・英文法・国語・復習クエスト（毎週金曜日だけ）・数独・おつり検定があります。問題は日付が変わると新しくなります。</li>
         <li>数学・英単語・英文法・国語・復習クエストでは、1問正解するごとに1ゴールドもらえます（数独とおつり検定ではゴールドはもらえません）。ゴールドは村で買い物などに使えます。</li>
@@ -203,6 +203,7 @@ body.openingLock{overflow:hidden}
         <li>問題のむずかしさは、これまでの記録に合わせて自動で調整されます。だいたい7割くらい正解できる難しさを目指しています。</li>
       </ul>
       <h3 style="margin:16px 0 6px;font-size:18px">💾 記録について</h3>
+      <p style="margin:0 0 10px;background:#ffe1e0;border:3px solid var(--border);border-radius:14px;padding:10px 14px">⚠️ <b>成績の自動送信について：</b>クエストを最後まで終わらせると、成績（日付・教科・正解数・問題数・分野別記録）が自動で送信され、保護者・管理者が確認できるようになっています。あらかじめご了承のうえでご利用ください。</p>
       <ul style="margin:0;padding-left:22px">
         <li>ゴールド・レベル・分野ごとの記録は、使っている端末とブラウザの中に保存されます。端末やブラウザを変えたり、ブラウザのデータを消したりすると、記録が引き継がれない場合があります。</li>
         <li>クエストを最後まで終わらせると、成績（日付・教科・正解数など）が送信され、保護者や管理者が確認できるようになっています。</li>
@@ -228,7 +229,10 @@ body.openingLock{overflow:hidden}
         <li>ゲーム内のゴールドや武器などのアイテムは、現実のお金や物ではありません。現実のお金と交換することもできません。</li>
         <li>通信にかかる料金は、利用する方の負担となります。</li>
         <li>この説明書の内容は、予告なく変更される場合があります。</li>
+        <li>免責事項：本アプリの利用により生じた損害（記録データの消失、端末や通信環境の不具合、他の利用者とのトラブルなどを含みます）について、運営者は一切の責任を負いません。本アプリの利用は、すべて利用者ご自身の責任（自己責任）において行ってください。</li>
       </ul>
+      <h3 style="margin:16px 0 6px;font-size:18px">🎭 フィクションについて</h3>
+      <p style="margin:0">本アプリおよび村づくりゲームに登場する人物・団体・地名・出来事はフィクションであり、実在のものとは関係ありません。ゲーム内の武器・爆発などの演出は架空のもので、現実の行為を推奨するものではありません。</p>
       <p style="margin:16px 0 4px;text-align:center"><button type="button" class="manualCloseButton" aria-label="説明書を閉じる" style="border:3px solid var(--border);border-radius:999px;padding:10px 34px;font:inherit;font-size:17px;font-weight:900;cursor:pointer;background:var(--accent);color:#fff;box-shadow:0 5px 0 var(--border)">✕ とじる</button></p>
     </div>
   </div>
@@ -255,7 +259,7 @@ body.openingLock{overflow:hidden}
 <noscript><style>#openingScreen{display:none}</style></noscript>
 <script>
 (function(){
-  var OPENING_VERSION=183; /* バージョン表記: 修正のたびにこの数字を1増やす（GitHubのコミット数に合わせる） */
+  var OPENING_VERSION=184; /* バージョン表記: 修正のたびにこの数字を1増やす（GitHubのコミット数に合わせる） */
   var versionEl=document.getElementById("openingVersion");
   if(versionEl)versionEl.textContent="ver."+OPENING_VERSION;
   /* 季節感: 12月・1月だけ雪がちらつく（Asia/Tokyoの月で自動切替） */
@@ -304,6 +308,12 @@ body.openingLock{overflow:hidden}
   if(fromInside){opening.remove();return;}
   document.body.classList.add("openingLock");
   startButton.addEventListener("click",function(){
+    /* char-once-daily-v1: キャラクター選択は1日1回。その日選択済みなら選択画面を出さず直接村へ */
+    try{
+      var today=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Tokyo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+      var saved=JSON.parse(localStorage.getItem("questVillageChar")||"null");
+      if(saved&&saved.date===today&&saved.species&&window.__goVillageWithChar){window.__goVillageWithChar(saved);return;}
+    }catch(_){}
     var cs=document.getElementById("charSelectScreen");
     if(cs){cs.classList.add("show");}
     else{opening.classList.add("hide");document.body.classList.remove("openingLock");setTimeout(function(){opening.remove();},280);}
@@ -1108,14 +1118,21 @@ document.querySelectorAll(".appDesc,.badge").forEach(function(el){
     nameEl.textContent=NAMES[chosen]+"（第"+stageNum()+"段階）";
     goBtn.disabled=false;
   });
-  goBtn.addEventListener("click",function(){
-    if(!chosen)return;
-    var name=(petState&&petState.name)?petState.name:NAMES[chosen];
-    try{localStorage.setItem("questVillageChar",JSON.stringify({species:chosen,name:name}));}catch(_){}
-    var q="?species="+encodeURIComponent(chosen)+"&stage="+stageNum()+"&name="+encodeURIComponent(name);
+  /* char-once-daily-v1: 選択した日付(Asia/Tokyo)を保存し、その日は再選択できない */
+  function todayStr(){try{return new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Tokyo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());}catch(_){return "";}}
+  window.__goVillageWithChar=function(c){
+    if(!c||!NAMES[c.species])return;
+    var name=c.name||NAMES[c.species];
+    var q="?species="+encodeURIComponent(c.species)+"&stage="+stageNum()+"&name="+encodeURIComponent(name);
     if(petState&&(petState.eggColor==="white"||petState.eggColor==="gold"))q+="&egg="+petState.eggColor;
     q+="&gold="+goldEarned();
     var u=BASE+q; if(window.top!==window.self){var w=window.open(u,"_blank","noopener");if(!w)location.href=u;}else location.href=u;
+  };
+  goBtn.addEventListener("click",function(){
+    if(!chosen)return;
+    var name=(petState&&petState.name)?petState.name:NAMES[chosen];
+    try{localStorage.setItem("questVillageChar",JSON.stringify({species:chosen,name:name,date:todayStr()}));}catch(_){}
+    window.__goVillageWithChar({species:chosen,name:name});
   });
   if(topBtn)topBtn.addEventListener("click",function(){
     screen.classList.remove("show");
