@@ -1297,6 +1297,7 @@ function answerTyped(){
   showFeedback(q, correct);
 }
 function sendGradeRecord(){
+  /* grade-consent-v1: 同意した場合のみ成績を送信 */try{if(localStorage.getItem("questGradeConsent")!=="yes")return;}catch(_){return;}
   try{
     let learner = localStorage.getItem("mathDailyLearnerCode") || "";
     if (!learner){ try{ learner = (JSON.parse(localStorage.getItem("questPet") || "{}").studentName || ""); }catch(_){} }

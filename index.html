@@ -203,7 +203,7 @@ body.openingLock{overflow:hidden}
         <li>問題のむずかしさは、これまでの記録に合わせて自動で調整されます。だいたい7割くらい正解できる難しさを目指しています。</li>
       </ul>
       <h3 style="margin:16px 0 6px;font-size:18px">💾 記録について</h3>
-      <p style="margin:0 0 10px;background:#ffe1e0;border:3px solid var(--border);border-radius:14px;padding:10px 14px">⚠️ <b>成績の自動送信について：</b>クエストを最後まで終わらせると、成績（日付・教科・正解数・問題数・分野別記録）が自動で送信され、保護者・管理者が確認できるようになっています。あらかじめご了承のうえでご利用ください。</p>
+      <p style="margin:0 0 10px;background:#ffe1e0;border:3px solid var(--border);border-radius:14px;padding:10px 14px">⚠️ <b>成績の自動送信について：</b>クエストを最後まで終わらせると、成績（日付・教科・正解数・問題数・分野別記録と学習者コード）が、保護者・管理者が確認できるよう、外部のGoogleフォームへ自動で送信されます。<b>送信されるのは、下の「同意する」ボタンを押して同意した場合だけです。</b>同意しない場合、成績は送信されず、この端末の中だけに記録されます。<br><button type="button" id="gradeConsentButton" data-marker="grade-consent-v1" style="margin-top:8px;border:3px solid var(--border);border-radius:999px;padding:8px 26px;font:inherit;font-size:16px;font-weight:900;cursor:pointer;background:#20b486;color:#fff;box-shadow:0 4px 0 var(--border)">成績の送信に同意する</button> <span id="gradeConsentStatus" style="font-weight:900"></span></p>
       <ul style="margin:0;padding-left:22px">
         <li>ゴールド・レベル・分野ごとの記録は、使っている端末とブラウザの中に保存されます。端末やブラウザを変えたり、ブラウザのデータを消したりすると、記録が引き継がれない場合があります。</li>
         <li>クエストを最後まで終わらせると、成績（日付・教科・正解数など）が送信され、保護者や管理者が確認できるようになっています。</li>
@@ -251,6 +251,12 @@ body.openingLock{overflow:hidden}
   });
   overlay.querySelectorAll(".manualCloseButton").forEach(function(b){b.addEventListener("click",closeManual);});
   overlay.addEventListener("click",function(e){if(e.target===overlay)closeManual();});
+  /* grade-consent-v1: 成績送信への同意(同意した場合のみGoogleフォームへ送信) */
+  var consentBtn=document.getElementById("gradeConsentButton");
+  var consentStatus=document.getElementById("gradeConsentStatus");
+  function showConsent(){try{if(consentStatus)consentStatus.textContent=(localStorage.getItem("questGradeConsent")==="yes")?"✅ 同意済み（成績が送信されます）":"未同意（成績は送信されません）";}catch(_){}}
+  if(consentBtn)consentBtn.addEventListener("click",function(){try{localStorage.setItem("questGradeConsent","yes");}catch(_){} showConsent();});
+  showConsent();
   }
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",initManual);
   else initManual();
@@ -259,7 +265,7 @@ body.openingLock{overflow:hidden}
 <noscript><style>#openingScreen{display:none}</style></noscript>
 <script>
 (function(){
-  var OPENING_VERSION=184; /* バージョン表記: 修正のたびにこの数字を1増やす（GitHubのコミット数に合わせる） */
+  var OPENING_VERSION=185; /* バージョン表記: 修正のたびにこの数字を1増やす（GitHubのコミット数に合わせる） */
   var versionEl=document.getElementById("openingVersion");
   if(versionEl)versionEl.textContent="ver."+OPENING_VERSION;
   /* 季節感: 12月・1月だけ雪がちらつく（Asia/Tokyoの月で自動切替） */

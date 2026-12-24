@@ -55,6 +55,7 @@ render();
 <script>
 // grade-record-v1: 成績記録フォームへ自動送信（モコが成績を見られるように）
 window.sendGradeRecord=function(subject,score,total,code){
+  /* grade-consent-v1: 同意した場合のみ成績を送信 */try{if(localStorage.getItem("questGradeConsent")!=="yes")return;}catch(_){return;}
   try{
     var learner=code||localStorage.getItem("mathDailyLearnerCode")||"";
     if(!learner){try{learner=(JSON.parse(localStorage.getItem("questPet")||"{}").studentName||"")}catch(e){}}
