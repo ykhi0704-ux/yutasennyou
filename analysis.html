@@ -136,7 +136,7 @@
     <section class="pet" aria-label="育成">
       <h2>そだてる</h2>
       <p style="margin:8px 0"><a href="https://muse.ai/s/cun-dukurigemu-xmxg71x0rxbaxw4a/KE7EF0qQIizjpPsedoS_a3FIxDYIlGWwWfkEyj25CXc" data-marker="village-link-v2" data-village-link="1" style="font-weight:900">🥚 たまごっち村へ行く</a></p>
-      <p class="muted small" style="margin:0">クエストをクリアすると「ごはん」がもらえます。正解数で経験値がたまって進化します。</p>
+      <p class="muted small" style="margin:0">クエストをクリアすると「ごはん」がもらえます。正解数で経験値がたまって進化します。正解50問ごとに村のキャラのレベルが1上がります（レベルは勉強クエストでだけ上がります）。</p>
       <div class="petMain" style="margin-top:16px">
         <div class="petStage"><div id="petImage" aria-hidden="true"></div></div>
         <div class="petInfo">
@@ -144,6 +144,7 @@
             <span id="petStageBadge" class="badge pink"></span>
             <span id="petFoodBadge" class="badge green"></span>
             <span id="goldBadge" class="badge" data-marker="gold-v1" style="background:#ffe066">🪙 ゴールド 0</span>
+            <span id="levelBadge" class="badge" data-marker="level-v1" style="background:#b2f2bb">⭐ レベル1（次のレベルまであと50問正解）</span>
           </div>
           <div id="petNameLabel" style="font-size:30px;font-weight:900;margin:10px 0 4px"></div>
           <div id="petSpeech" class="speech"></div>
@@ -865,7 +866,7 @@ renderPet();
 })();
 </script>
 <script>
-/* village-link-v3 gold-v1: パスコードなし。たまごっちの種類・段階・名前・卵色・累計獲得ゴールドを村リンクへ自動で付ける */
+/* village-link-v3 gold-v1 level-v1: パスコードなし。たまごっちの種類・段階・名前・卵色・累計獲得ゴールドを村リンクへ自動で付ける */
 (function(){
   var BASE="https://muse.ai/s/cun-dukurigemu-xmxg71x0rxbaxw4a/KE7EF0qQIizjpPsedoS_a3FIxDYIlGWwWfkEyj25CXc";
   var SPECIES={chick:1,slime:1,girl:1,boy:1,ojisan:1,angel:1,gundam:1,corgi:1};
@@ -889,7 +890,7 @@ renderPet();
       return BASE+q;
     }catch(_){return BASE;}
   }
-  var gb=document.getElementById("goldBadge");if(gb)gb.textContent="🪙 ゴールド "+goldEarned();
+  var gb=document.getElementById("goldBadge");if(gb)gb.textContent="🪙 ゴールド "+goldEarned(); var lb=document.getElementById("levelBadge");if(lb){var ce=goldEarned();lb.textContent="⭐ レベル"+(1+Math.floor(ce/50))+"（次のレベルまであと"+(50-(ce%50))+"問正解）";}
   document.querySelectorAll("[data-village-link]").forEach(function(el){
     el.addEventListener("click",function(ev){ev.preventDefault();location.href=villageUrl();});
   });
