@@ -665,30 +665,41 @@ window.addEventListener("keyup",function(e){
     <div style="font-size:21px;font-weight:900;margin-bottom:10px">🏡 外部サイトへ移動します</div>
     <p style="font-size:15px;font-weight:700;line-height:1.7;margin:0 0 16px">村づくりゲームは、このゲームの外の外部サイト（muse.ai）で新しいタブに開きます。この画面はそのまま残ります。キャラクターの種類・名前・ゴールドがアドレスに付いて渡されます。</p>
     <button type="button" id="externalVillageOpen" style="display:block;width:100%;border:3px solid #263238;border-radius:999px;padding:12px;font:inherit;font-size:17px;font-weight:900;cursor:pointer;background:#20b486;color:#fff;box-shadow:0 4px 0 #263238;margin-bottom:10px">外部サイトで村を開く</button>
+    <p id="externalVillageNotice" data-marker="external-open-notice-v1" style="display:none;font-size:14px;font-weight:800;line-height:1.6;margin:0 0 12px;background:#ffe1e0;border:3px solid #263238;border-radius:14px;padding:10px">新しいタブを開けませんでした。ブラウザのポップアップブロックを解除するか、もう一度「外部サイトで村を開く」を押してみてください。</p>
     <button type="button" id="externalVillageCancel" style="display:block;width:100%;border:3px solid #263238;border-radius:999px;padding:12px;font:inherit;font-size:17px;font-weight:900;cursor:pointer;background:#fff;color:#263238;box-shadow:0 4px 0 #263238">やめる（この画面にとどまる）</button>
   </div>
 </div>
 <script>
 /* external-link-confirm-v1: 村リンクは必ず確認を挟み、新規タブでだけ開く。location.hrefでは開かない */
 (function(){
-  var pending=null;
-  window.__confirmExternalVillage=function(u){
-    pending=u;
+  var pending=null;var pendingOpened=null;
+  window.__confirmExternalVillage=function(u,onOpened){
+    pending=u;pendingOpened=(typeof onOpened==="function")?onOpened:null;
     var ov=document.getElementById("externalVillageOverlay");
+    var notice=document.getElementById("externalVillageNotice");
+    if(notice)notice.style.display="none";
     if(ov)ov.style.display="block";
   };
   function init(){
     var ov=document.getElementById("externalVillageOverlay");
     if(!ov)return;
     document.getElementById("externalVillageOpen").addEventListener("click",function(){
-      ov.style.display="none";
-      if(pending)window.open(pending,"_blank","noopener,noreferrer");
-      pending=null;
+      if(!pending){ov.style.display="none";return;}
+      var w=null;
+      try{w=window.open(pending,"_blank","noopener,noreferrer");}catch(_){w=null;}
+      if(!w){/* external-open-notice-v1: ブロックされたら案内を出す(確認画面は閉じない) */
+        var notice=document.getElementById("externalVillageNotice");
+        if(notice)notice.style.display="block";
+        return;
+      }
+      ov.style.display="none";pending=null;
+      var cb=pendingOpened;pendingOpened=null;
+      if(cb)cb();
     });
     document.getElementById("externalVillageCancel").addEventListener("click",function(){
-      ov.style.display="none";pending=null;
+      ov.style.display="none";pending=null;pendingOpened=null;
     });
-    ov.addEventListener("click",function(e){if(e.target===ov){ov.style.display="none";pending=null;}});
+    ov.addEventListener("click",function(e){if(e.target===ov){ov.style.display="none";pending=null;pendingOpened=null;}});
   }
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
 })();

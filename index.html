@@ -132,6 +132,7 @@
 @media (prefers-reduced-motion:reduce){#openingSnow{display:none}#openingScreen .openDeco,#openingScreen .openBadge,#openingScreen .openIcon,#openingScreen h1,#openingScreen .openSub{animation:none}}
 #openingScreen .openVersion{position:absolute;left:0;right:0;bottom:14px;font-size:12px;font-weight:800;color:#6b6480;opacity:.8}
 body.openingLock{overflow:hidden}
+body.manualLock{overflow:hidden} /* fixes-v187: 説明書表示中は背景固定 */
 @media (max-height:640px){#openingScreen .openIcon{width:min(34vw,125px,21dvh)}#openingScreen h1{font-size:32px}#openingStartButton{font-size:29px;padding:17px 36px}}
 /*card-start-v1*/
 .apps .go{display:block!important;width:fit-content;margin:6px auto 0;padding:5px 18px;border-radius:999px;font-size:13px;box-shadow:0 3px 0 var(--border)}
@@ -203,7 +204,7 @@ body.openingLock{overflow:hidden}
         <li>問題のむずかしさは、これまでの記録に合わせて自動で調整されます。だいたい7割くらい正解できる難しさを目指しています。</li>
       </ul>
       <h3 style="margin:16px 0 6px;font-size:18px">💾 記録について</h3>
-      <p style="margin:0 0 10px;background:#ffe1e0;border:3px solid var(--border);border-radius:14px;padding:10px 14px">⚠️ <b>成績の自動送信について：</b>クエストを最後まで終わらせると、成績（日付・教科・正解数・問題数・分野別記録と学習者コード）が、保護者・管理者が確認できるよう、外部のGoogleフォームへ自動で送信されます。<b>送信されるのは、下の「同意する」ボタンを押して同意した場合だけです。</b>同意しない場合、成績は送信されず、この端末の中だけに記録されます。<br><button type="button" id="gradeConsentButton" data-marker="grade-consent-v1" style="margin-top:8px;border:3px solid var(--border);border-radius:999px;padding:8px 26px;font:inherit;font-size:16px;font-weight:900;cursor:pointer;background:#20b486;color:#fff;box-shadow:0 4px 0 var(--border)">成績の送信に同意する</button> <span id="gradeConsentStatus" style="font-weight:900"></span></p>
+      <p style="margin:0 0 10px;background:#ffe1e0;border:3px solid var(--border);border-radius:14px;padding:10px 14px">⚠️ <b>成績の自動送信について：</b>クエストを最後まで終わらせると、成績（日付・教科・正解数・問題数・分野別記録と学習者コード）が、保護者・管理者が確認できるよう、外部のGoogleフォームへ自動で送信されます。<b>送信されるのは、下の「同意する」ボタンを押して同意した場合だけです。</b>同意しない場合、成績は送信されず、この端末の中だけに記録されます。<br><button type="button" id="gradeConsentButton" data-marker="grade-consent-v1" style="margin-top:8px;border:3px solid var(--border);border-radius:999px;padding:8px 26px;font:inherit;font-size:16px;font-weight:900;cursor:pointer;background:#20b486;color:#fff;box-shadow:0 4px 0 var(--border)">成績の送信に同意する</button> <button type="button" id="gradeConsentRevokeButton" data-marker="consent-revoke-v1" style="display:none;margin-top:8px;border:3px solid var(--border);border-radius:999px;padding:8px 26px;font:inherit;font-size:16px;font-weight:900;cursor:pointer;background:#fff;color:var(--text);box-shadow:0 4px 0 var(--border)">同意を取り消す</button> <span id="gradeConsentStatus" style="font-weight:900"></span></p>
       <ul style="margin:0;padding-left:22px">
         <li>ゴールド・レベル・分野ごとの記録は、使っている端末とブラウザの中に保存されます。端末やブラウザを変えたり、ブラウザのデータを消したりすると、記録が引き継がれない場合があります。</li>
         <li>クエストを最後まで終わらせると、成績（日付・教科・正解数など）が送信され、保護者や管理者が確認できるようになっています。</li>
@@ -243,8 +244,8 @@ body.openingLock{overflow:hidden}
   function initManual(){
   var overlay=document.getElementById("manualOverlay");
   if(!overlay)return;
-  function openManual(){overlay.style.display="block";}
-  function closeManual(){overlay.style.display="none";}
+  function openManual(){overlay.style.display="block";document.body.classList.add("manualLock");}
+  function closeManual(){overlay.style.display="none";document.body.classList.remove("manualLock");}
   ["openingManualButton","topManualButton"].forEach(function(id){
     var b=document.getElementById(id);
     if(b)b.addEventListener("click",openManual);
@@ -253,9 +254,12 @@ body.openingLock{overflow:hidden}
   overlay.addEventListener("click",function(e){if(e.target===overlay)closeManual();});
   /* grade-consent-v1: 成績送信への同意(同意した場合のみGoogleフォームへ送信) */
   var consentBtn=document.getElementById("gradeConsentButton");
+  var consentRevokeBtn=document.getElementById("gradeConsentRevokeButton");
   var consentStatus=document.getElementById("gradeConsentStatus");
-  function showConsent(){try{if(consentStatus)consentStatus.textContent=(localStorage.getItem("questGradeConsent")==="yes")?"✅ 同意済み（成績が送信されます）":"未同意（成績は送信されません）";}catch(_){}}
+  function showConsent(){try{var yes=(localStorage.getItem("questGradeConsent")==="yes");if(consentStatus)consentStatus.textContent=yes?"✅ 同意済み（成績が送信されます）":"未同意（成績は送信されません）";if(consentBtn)consentBtn.style.display=yes?"none":"";if(consentRevokeBtn)consentRevokeBtn.style.display=yes?"":"none";}catch(_){}}
   if(consentBtn)consentBtn.addEventListener("click",function(){try{localStorage.setItem("questGradeConsent","yes");}catch(_){} showConsent();});
+  /* consent-revoke-v1: 同意の取り消し */
+  if(consentRevokeBtn)consentRevokeBtn.addEventListener("click",function(){try{localStorage.removeItem("questGradeConsent");}catch(_){} showConsent();});
   showConsent();
   }
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",initManual);
@@ -265,7 +269,7 @@ body.openingLock{overflow:hidden}
 <noscript><style>#openingScreen{display:none}</style></noscript>
 <script>
 (function(){
-  var OPENING_VERSION=186; /* バージョン表記: 修正のたびにこの数字を1増やす（GitHubのコミット数に合わせる） */
+  var OPENING_VERSION=187; /* バージョン表記: 修正のたびにこの数字を1増やす（GitHubのコミット数に合わせる） */
   var versionEl=document.getElementById("openingVersion");
   if(versionEl)versionEl.textContent="ver."+OPENING_VERSION;
   /* 季節感: 12月・1月だけ雪がちらつく（Asia/Tokyoの月で自動切替） */
@@ -1121,18 +1125,19 @@ document.querySelectorAll(".appDesc,.badge").forEach(function(el){
   });
   /* char-once-daily-v1: 選択した日付(Asia/Tokyo)を保存し、その日は再選択できない */
   function todayStr(){try{return new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Tokyo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());}catch(_){return "";}}
-  window.__goVillageWithChar=function(c){
-    if(!c||!NAMES[c.species])return;
+  window.__goVillageWithChar=function(c,onOpened){
+    if(!c||!NAMES[c.species]){/* fixes-v187: 不正な保存キャラは選択画面にフォールバック */chosen=null;randomBtn.disabled=false;goBtn.disabled=true;return;}
     var name=c.name||NAMES[c.species];
     var q="?species="+encodeURIComponent(c.species)+"&stage="+stageNum()+"&name="+encodeURIComponent(name);
     if(petState&&(petState.eggColor==="white"||petState.eggColor==="gold"))q+="&egg="+petState.eggColor;
     q+="&gold="+goldEarned();
-    var u=BASE+q; window.__confirmExternalVillage(u);
+    var u=BASE+q; window.__confirmExternalVillage(u,onOpened);
   };
   /* char-once-daily-v1: その日選択済みなら今日のキャラを表示し、再選択はできない */
   try{
     var savedChar=JSON.parse(localStorage.getItem("questVillageChar")||"null");
-    if(savedChar&&savedChar.date===todayStr()&&NAMES[savedChar.species]){
+    if(savedChar&&savedChar.date===todayStr()&&!NAMES[savedChar.species]){/* fixes-v187: 壊れた保存キャラは消して選び直せるようにする */try{localStorage.removeItem("questVillageChar");}catch(_){} }
+    else if(savedChar&&savedChar.date===todayStr()&&NAMES[savedChar.species]){
       chosen=savedChar.species;
       var st2=(typeof STAGES!=="undefined")?(STAGES.find(function(st){return st.num===stageNum();})||STAGES[STAGES.length-1]):{num:stageNum(),scale:1};
       try{var keep2=petState.species;petState.species=chosen;imgBox.innerHTML=petSVG(st2,true);petState.species=keep2;}catch(_){imgBox.textContent="🥚";}
@@ -1144,8 +1149,13 @@ document.querySelectorAll(".appDesc,.badge").forEach(function(el){
   goBtn.addEventListener("click",function(){
     if(!chosen)return;
     var name=(petState&&petState.name)?petState.name:NAMES[chosen];
-    try{localStorage.setItem("questVillageChar",JSON.stringify({species:chosen,name:name,date:todayStr()}));}catch(_){}
-    window.__goVillageWithChar({species:chosen,name:name});
+    var picked=chosen;
+    /* fixes-v187: 外部確認で「やめる」を押したらその日の選択を消費しない。実際に村を開けたときだけ保存する */
+    window.__goVillageWithChar({species:picked,name:name},function(){
+      try{localStorage.setItem("questVillageChar",JSON.stringify({species:picked,name:name,date:todayStr()}));}catch(_){}
+      randomBtn.disabled=true;randomBtn.textContent="🎲 今日のキャラは決まってるよ";
+      nameEl.textContent="今日のキャラ："+NAMES[picked]+"（第"+stageNum()+"段階）";
+    });
   });
   if(topBtn)topBtn.addEventListener("click",function(){
     screen.classList.remove("show");
@@ -1162,30 +1172,41 @@ document.querySelectorAll(".appDesc,.badge").forEach(function(el){
     <div style="font-size:21px;font-weight:900;margin-bottom:10px">🏡 外部サイトへ移動します</div>
     <p style="font-size:15px;font-weight:700;line-height:1.7;margin:0 0 16px">村づくりゲームは、このゲームの外の外部サイト（muse.ai）で新しいタブに開きます。この画面はそのまま残ります。キャラクターの種類・名前・ゴールドがアドレスに付いて渡されます。</p>
     <button type="button" id="externalVillageOpen" style="display:block;width:100%;border:3px solid #263238;border-radius:999px;padding:12px;font:inherit;font-size:17px;font-weight:900;cursor:pointer;background:#20b486;color:#fff;box-shadow:0 4px 0 #263238;margin-bottom:10px">外部サイトで村を開く</button>
+    <p id="externalVillageNotice" data-marker="external-open-notice-v1" style="display:none;font-size:14px;font-weight:800;line-height:1.6;margin:0 0 12px;background:#ffe1e0;border:3px solid #263238;border-radius:14px;padding:10px">新しいタブを開けませんでした。ブラウザのポップアップブロックを解除するか、もう一度「外部サイトで村を開く」を押してみてください。</p>
     <button type="button" id="externalVillageCancel" style="display:block;width:100%;border:3px solid #263238;border-radius:999px;padding:12px;font:inherit;font-size:17px;font-weight:900;cursor:pointer;background:#fff;color:#263238;box-shadow:0 4px 0 #263238">やめる（この画面にとどまる）</button>
   </div>
 </div>
 <script>
 /* external-link-confirm-v1: 村リンクは必ず確認を挟み、新規タブでだけ開く。location.hrefでは開かない */
 (function(){
-  var pending=null;
-  window.__confirmExternalVillage=function(u){
-    pending=u;
+  var pending=null;var pendingOpened=null;
+  window.__confirmExternalVillage=function(u,onOpened){
+    pending=u;pendingOpened=(typeof onOpened==="function")?onOpened:null;
     var ov=document.getElementById("externalVillageOverlay");
+    var notice=document.getElementById("externalVillageNotice");
+    if(notice)notice.style.display="none";
     if(ov)ov.style.display="block";
   };
   function init(){
     var ov=document.getElementById("externalVillageOverlay");
     if(!ov)return;
     document.getElementById("externalVillageOpen").addEventListener("click",function(){
-      ov.style.display="none";
-      if(pending)window.open(pending,"_blank","noopener,noreferrer");
-      pending=null;
+      if(!pending){ov.style.display="none";return;}
+      var w=null;
+      try{w=window.open(pending,"_blank","noopener,noreferrer");}catch(_){w=null;}
+      if(!w){/* external-open-notice-v1: ブロックされたら案内を出す(確認画面は閉じない) */
+        var notice=document.getElementById("externalVillageNotice");
+        if(notice)notice.style.display="block";
+        return;
+      }
+      ov.style.display="none";pending=null;
+      var cb=pendingOpened;pendingOpened=null;
+      if(cb)cb();
     });
     document.getElementById("externalVillageCancel").addEventListener("click",function(){
-      ov.style.display="none";pending=null;
+      ov.style.display="none";pending=null;pendingOpened=null;
     });
-    ov.addEventListener("click",function(e){if(e.target===ov){ov.style.display="none";pending=null;}});
+    ov.addEventListener("click",function(e){if(e.target===ov){ov.style.display="none";pending=null;pendingOpened=null;}});
   }
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
 })();
