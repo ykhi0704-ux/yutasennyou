@@ -577,7 +577,7 @@ function renderQuestion() {
 
   const box = $("choices");
   box.innerHTML = "";
-  q.choices.forEach((choice) => {
+  (q.choices || []).forEach((choice) => {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "choice";

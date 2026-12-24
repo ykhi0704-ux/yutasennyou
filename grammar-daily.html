@@ -524,7 +524,7 @@ function renderQuestion() {
 
   const box = $("choices");
   box.innerHTML = "";
-  q.choices.forEach((choice) => {
+  (q.choices || []).forEach((choice) => { /* formula-fix-v1: 記述問題はchoices未定義 */
     const button = document.createElement("button");
     button.type = "button";
     button.className = "choice";
@@ -542,7 +542,7 @@ function answerFormula(choice, button) {
   const q = questions[current];
   if (choice !== q.parts[formulaStep]) {
     formulaStepWrong = true;
-    button.disabled = true;
+    /* formula-fix-v1: 間違えたパーツは後のステップで必要になるため無効化しない（無効化すると先に進めなくなる） */
     button.classList.add("wrong");
     const fb = $("feedback");
     fb.className = "feedback ng";
@@ -552,6 +552,7 @@ function answerFormula(choice, button) {
   if (!formulaStepWrong) formulaFirstTry++;
   formulaStepWrong = false;
   button.disabled = true;
+  button.classList.remove("wrong");
   button.classList.add("correct");
   button.textContent = ["A: ", "B: ", "C: "][formulaStep] + choice;
   formulaStep++;
