@@ -398,7 +398,7 @@ let formulaStep = 0;
 let formulaFirstTry = 0;
 let formulaStepWrong = false;
 
-$("todayLabel").textContent = `${dateKey} の問題です。全${FORMULA.length}問の中から${questions.length}問出ます。（ver.191）`;
+$("todayLabel").textContent = `${dateKey} の問題です。全${FORMULA.length}問の中から${questions.length}問出ます。（ver.192）`;
 
 function bossSVG(color, mark, small = false) {
   return `<svg class="boss${small ? " smallBoss" : ""}" viewBox="0 0 160 160" role="img" aria-label="英文法ボス">
@@ -815,7 +815,6 @@ window.sendGradeRecord=function(subject,score,total,code){
   /* grade-consent-v1: 同意した場合のみ成績を送信 */try{if(localStorage.getItem("questGradeConsent")!=="yes")return;}catch(_){return;}
   try{
     var learner=code||localStorage.getItem("mathDailyLearnerCode")||"";
-    if(!learner){try{learner=(JSON.parse(localStorage.getItem("questPet")||"{}").studentName||"")}catch(e){}}
     if(!learner)learner="未設定";
     var date=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Tokyo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
     var topics={};try{topics=(JSON.parse(localStorage.getItem("questTopicStats")||"{}")[subject]||{})}catch(e){}

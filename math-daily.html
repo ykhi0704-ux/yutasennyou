@@ -1050,7 +1050,6 @@ window.sendGradeRecord=function(subject,score,total,code){
   /* grade-consent-v1: 同意した場合のみ成績を送信 */try{if(localStorage.getItem("questGradeConsent")!=="yes")return;}catch(_){return;}
   try{
     var learner=code||localStorage.getItem("mathDailyLearnerCode")||"";
-    if(!learner){try{learner=(JSON.parse(localStorage.getItem("questPet")||"{}").studentName||"")}catch(e){}}
     if(!learner)learner="未設定";
     var date=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Tokyo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
     var topics={};try{topics=(JSON.parse(localStorage.getItem("questTopicStats")||"{}")[subject]||{})}catch(e){}

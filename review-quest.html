@@ -1300,7 +1300,6 @@ function sendGradeRecord(){
   /* grade-consent-v1: 同意した場合のみ成績を送信 */try{if(localStorage.getItem("questGradeConsent")!=="yes")return;}catch(_){return;}
   try{
     let learner = localStorage.getItem("mathDailyLearnerCode") || "";
-    if (!learner){ try{ learner = (JSON.parse(localStorage.getItem("questPet") || "{}").studentName || ""); }catch(_){} }
     if (!learner) learner = "未設定";
     const body = new URLSearchParams();
     body.set("entry.706512054", dateKey);
