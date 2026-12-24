@@ -149,14 +149,14 @@ body.openingLock{overflow:hidden}
     <img class="openIcon" src="apple-touch-icon.png" alt="魔法の本と島">
     <h1>毎日勉強クエスト</h1>
   </div>
-  <button id="openingStartButton" type="button">▶ スタート</button>
+  <!-- opening-start-village-v1: スタートで村づくりゲームへ（たまごっち情報・累計ゴールド付き） --><button id="openingStartButton" type="button" data-marker="opening-start-village-v1" data-village-link="1" aria-label="村づくりゲームへスタート">▶ スタート</button>
   <p class="openSub">今日もクエストに出発しよう！</p>
   <div id="openingVersion" class="openVersion"></div>
 </div>
 <noscript><style>#openingScreen{display:none}</style></noscript>
 <script>
 (function(){
-  var OPENING_VERSION=178; /* バージョン表記: 修正のたびにこの数字を1増やす（GitHubのコミット数に合わせる） */
+  var OPENING_VERSION=179; /* バージョン表記: 修正のたびにこの数字を1増やす（GitHubのコミット数に合わせる） */
   var versionEl=document.getElementById("openingVersion");
   if(versionEl)versionEl.textContent="ver."+OPENING_VERSION;
   /* 季節感: 12月・1月だけ雪がちらつく（Asia/Tokyoの月で自動切替） */
