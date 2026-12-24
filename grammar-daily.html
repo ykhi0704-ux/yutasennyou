@@ -187,8 +187,8 @@ window.QuestAdaptive = (function(){
     <div class="mission">
       <div class="missionTitle">今日のミッション　10問クリアしよう</div>
       <div class="stars" aria-hidden="true">★★★</div>
-      <p class="muted" style="margin:6px 0 0">日付が変わると、出る問題も変わります。4択・記述に加えて、定式ゲームが2問入ります。</p>
-      <p style="margin:8px 0 0;font-weight:900">英語は <span style="color:#e03131">A（主語＝だれが）</span>＋<span style="color:#1971c2">B（動詞＝どうする）</span>＋<span style="color:#2b8a3e">C（その他）</span> という方程式で考えると分かりやすいよ。<br>例：<span style="color:#e03131">My son(A)</span> <span style="color:#1971c2">plays(B)</span> <span style="color:#2b8a3e">soccer(C)</span>.</p><!-- formula-game-v1 -->
+      <p class="muted" style="margin:6px 0 0">日付が変わると、出る問題も変わります。全問、言葉を正しい順番に押して英文を組み立てる問題です。</p>
+      <p style="margin:8px 0 0;font-weight:900">問題の日本語を見て、下の言葉を<span style="color:#e03131">正しい順番に押して</span>英文を組み立てよう。英語は <span style="color:#e03131">A（主語＝だれが）</span>＋<span style="color:#1971c2">B（動詞＝どうする）</span>＋<span style="color:#2b8a3e">C（その他）</span> の順番だよ。</p><!-- formula-game-v1 -->
       <button id="formulaVoiceButton" type="button" class="secondary">🔊 説明を聞く</button>
     </div>
     <button id="startButton" type="button">今日の問題を始める</button>
@@ -259,24 +259,78 @@ window.QuestAdaptive = (function(){
 const CHOICE = [["be動詞", "I ___ a student.", "am", ["am", "is", "are", "be"], "私は生徒です。", "I のあとは am。"], ["be動詞", "She ___ my sister.", "is", ["am", "is", "are", "be"], "彼女は私の妹です。", "She のあとは is。"], ["be動詞", "They ___ in the park.", "are", ["am", "is", "are", "was"], "彼らは公園にいます。", "They のあとは are。"], ["一般動詞", "I ___ soccer every day.", "play", ["play", "plays", "playing", "played"], "私は毎日サッカーをします。", "I のあとは動詞の原形。"], ["三単現", "He ___ tennis on Sundays.", "plays", ["play", "plays", "playing", "to play"], "彼は日曜日にテニスをします。", "He のあとは動詞に s。"], ["三単現", "She ___ English very well.", "speaks", ["speak", "speaks", "speaking", "to speak"], "彼女は英語をとても上手に話します。", "She のあとは動詞に s。"], ["否定文", "I ___ like natto.", "don't", ["don't", "doesn't", "isn't", "aren't"], "私は納豆が好きではありません。", "I の否定は don't。"], ["否定文", "He ___ watch TV.", "doesn't", ["don't", "doesn't", "isn't", "aren't"], "彼はテレビを見ません。", "He の否定は doesn't＋原形。"], ["疑問文", "___ you like music?", "Do", ["Do", "Does", "Is", "Are"], "あなたは音楽が好きですか。", "一般動詞の疑問文は Do で始める。"], ["疑問文", "___ she play the piano?", "Does", ["Do", "Does", "Is", "Are"], "彼女はピアノを弾きますか。", "She の疑問文は Does＋原形。"], ["過去形", "I ___ to school yesterday.", "went", ["go", "goes", "went", "gone"], "私は昨日学校へ行きました。", "go の過去形は went。"], ["過去形", "She ___ a letter last night.", "wrote", ["write", "writes", "wrote", "written"], "彼女は昨夜手紙を書きました。", "write の過去形は wrote。"], ["過去形", "We ___ soccer yesterday.", "played", ["play", "plays", "played", "playing"], "私たちは昨日サッカーをしました。", "yesterday があるので過去形。"], ["過去形", "He ___ busy yesterday.", "was", ["is", "are", "was", "were"], "彼は昨日忙しかったです。", "He の過去は was。"], ["過去形", "They ___ at home last night.", "were", ["is", "are", "was", "were"], "彼らは昨夜家にいました。", "They の過去は were。"], ["進行形", "I ___ studying now.", "am", ["am", "is", "are", "be"], "私は今勉強しています。", "now は進行形 am＋ing。"], ["進行形", "She is ___ a book.", "reading", ["read", "reads", "reading", "to read"], "彼女は本を読んでいます。", "is のあとは ing 形。"], ["進行形", "They ___ playing baseball.", "are", ["am", "is", "are", "was"], "彼らは野球をしています。", "They の進行形は are＋ing。"], ["未来", "I ___ visit Kyoto tomorrow.", "will", ["will", "am", "does", "did"], "私は明日京都を訪れます。", "tomorrow は will＋原形。"], ["未来", "She is ___ to study tonight.", "going", ["go", "goes", "going", "went"], "彼女は今夜勉強するつもりです。", "be going to で未来。"], ["助動詞", "I ___ swim very fast.", "can", ["can", "am", "does", "did"], "私はとても速く泳げます。", "can のあとは原形。"], ["助動詞", "You ___ be quiet in the library.", "must", ["must", "are", "does", "did"], "図書館では静かにしなければなりません。", "must のあとは原形。"], ["助動詞", "___ I open the window?", "May", ["May", "Am", "Does", "Did"], "窓を開けてもいいですか。", "許可は May I 〜?"], ["疑問詞", "___ is your name?", "What", ["What", "Where", "When", "Who"], "あなたの名前は何ですか。", "名前を聞くのは What。"], ["疑問詞", "___ do you live?", "Where", ["What", "Where", "When", "Why"], "あなたはどこに住んでいますか。", "場所は Where。"], ["疑問詞", "___ is your birthday?", "When", ["What", "Where", "When", "How"], "あなたの誕生日はいつですか。", "時は When。"], ["疑問詞", "___ is that girl?", "Who", ["What", "Where", "Who", "How"], "あの女の子は誰ですか。", "人は Who。"], ["疑問詞", "___ do you go to school? — By bus.", "How", ["What", "Where", "When", "How"], "どうやって学校へ行きますか。", "手段は How。"], ["代名詞", "This is ___ book.", "my", ["I", "my", "me", "mine"], "これは私の本です。", "名詞の前は my。"], ["代名詞", "I like ___.", "him", ["he", "his", "him", "himself"], "私は彼が好きです。", "動詞のあとは him。"], ["代名詞", "That bag is ___.", "hers", ["she", "her", "hers", "herself"], "あのバッグは彼女のものです。", "〜のものは hers。"], ["前置詞", "The cat is ___ the table.", "under", ["under", "between", "before", "after"], "猫はテーブルの下にいます。", "下は under。"], ["前置詞", "I get up ___ seven.", "at", ["at", "on", "in", "to"], "私は7時に起きます。", "時刻の前は at。"], ["前置詞", "My birthday is ___ May.", "in", ["at", "on", "in", "to"], "私の誕生日は5月です。", "月の前は in。"], ["前置詞", "We have a test ___ Monday.", "on", ["at", "on", "in", "to"], "月曜日にテストがあります。", "曜日の前は on。"], ["比較", "This book is ___ than that one.", "more interesting", ["interesting", "more interesting", "most interesting", "interestinger"], "この本はあの本より面白いです。", "長い形容詞は more。"], ["比較", "He is the ___ in our class.", "tallest", ["tall", "taller", "tallest", "more tall"], "彼はクラスで一番背が高いです。", "the＋最上級。"], ["比較", "I am ___ than my brother.", "younger", ["young", "younger", "youngest", "more young"], "私は兄より若いです。", "than の前は比較級。"], ["不定詞", "I want ___ a doctor.", "to be", ["be", "to be", "being", "am"], "私は医者になりたいです。", "want to＋原形。"], ["不定詞", "She went to the library ___ books.", "to read", ["read", "reads", "to read", "reading"], "彼女は本を読むために図書館へ行きました。", "目的は to＋原形。"], ["動名詞", "I enjoy ___ music.", "listening to", ["listen", "listens", "listening to", "to listen"], "私は音楽を聞くのが好きです。", "enjoy のあとは ing。"], ["接続詞", "I was tired, ___ I went to bed early.", "so", ["so", "but", "or", "if"], "疲れていたので早く寝ました。", "理由→結果は so。"], ["there is", "___ a park near my house.", "There is", ["There is", "There are", "It is", "They are"], "私の家の近くに公園があります。", "単数なので There is。"], ["受動態", "This house ___ built in 1990.", "was", ["is", "was", "are", "were"], "この家は1990年に建てられました。", "過去の受動態は was＋過去分詞。"], ["現在完了", "I have ___ finished my homework.", "already", ["already", "yet", "ever", "never"], "私はすでに宿題を終えました。", "肯定文では already。"], ["現在完了", "Have you ___ been to Hokkaido?", "ever", ["already", "ever", "yet", "just"], "北海道へ行ったことがありますか。", "経験の疑問文は ever。"]];
 const TYPED = [["be動詞", "You ___ a good singer.", "are", [], "あなたは歌が上手です。", "You のあとは are。"], ["三単現", "My father ___ to work by train.", "goes", [], "父は電車で仕事へ行きます。", "My father は三単現、go→goes。"], ["三単現", "She ___ her homework after dinner.", "does", [], "彼女は夕食後に宿題をします。", "do→does。"], ["一般動詞", "We ___ English at school.", "study", [], "私たちは学校で英語を勉強します。", "We のあとは原形。"], ["否定文", "She ___ like coffee.", "doesn't", ["does not"], "彼女はコーヒーが好きではありません。", "She の否定は doesn't。"], ["疑問文", "___ he speak Japanese?", "Does", [], "彼は日本語を話しますか。", "He の疑問文は Does。"], ["過去形", "I ___ a movie yesterday.", "saw", [], "私は昨日映画を見ました。", "see の過去形は saw。"], ["過去形", "They ___ to the zoo last Sunday.", "went", [], "彼らは先週の日曜日、動物園へ行きました。", "go の過去形は went。"], ["過去形", "She ___ breakfast at seven yesterday.", "ate", [], "彼女は昨日7時に朝食を食べました。", "eat の過去形は ate。"], ["過去形", "We ___ very happy then.", "were", [], "私たちはそのときとても幸せでした。", "We の過去は were。"], ["進行形", "He is ___ in the river.", "swimming", [], "彼は川で泳いでいます。", "swim→swimming。"], ["進行形", "I ___ reading a comic now.", "am", [], "私は今マンガを読んでいます。", "I の進行形は am＋ing。"], ["未来", "We ___ have a party tomorrow.", "will", [], "私たちは明日パーティーをします。", "tomorrow は will。"], ["未来", "I am going ___ buy a new bag.", "to", [], "私は新しいバッグを買うつもりです。", "be going to。"], ["助動詞", "She ___ speak English well.", "can", [], "彼女は英語を上手に話せます。", "できるは can。"], ["助動詞", "You ___ not run in the hall.", "must", [], "廊下を走ってはいけません。", "禁止は must not。"], ["疑問詞", "___ are you late? — Because I missed the bus.", "Why", [], "なぜ遅れたのですか。", "理由は Why。"], ["疑問詞", "___ old are you?", "How", [], "あなたは何歳ですか。", "How old で年齢。"], ["疑問詞", "___ book is this?", "Whose", [], "これは誰の本ですか。", "誰のものかは Whose。"], ["代名詞", "___ is my best friend.", "He", ["She"], "彼は私の親友です。", "主語は He。"], ["代名詞", "Please give ___ some water.", "me", [], "私に水をください。", "give のあとは me。"], ["代名詞", "This pen is ___.", "mine", [], "このペンは私のものです。", "私のものは mine。"], ["前置詞", "The station is ___ front of the park.", "in", [], "駅は公園の前にあります。", "in front of で〜の前に。"], ["前置詞", "I was born ___ 2012.", "in", [], "私は2012年に生まれました。", "年の前は in。"], ["前置詞", "She goes to school ___ foot.", "on", [], "彼女は歩いて学校へ行きます。", "on foot で歩いて。"], ["前置詞", "Thank you ___ your help.", "for", [], "助けてくれてありがとう。", "thank you for 〜。"], ["比較", "Tokyo is ___ than Osaka.", "bigger", [], "東京は大阪より大きいです。", "big→bigger。"], ["比較", "This is the ___ movie of all.", "best", [], "これは全部の中で一番いい映画です。", "good の最上級は best。"], ["比較", "He runs as ___ as me.", "fast", [], "彼は私と同じくらい速く走ります。", "as＋原級＋as。"], ["不定詞", "I like ___ play soccer.", "to", [], "私はサッカーをするのが好きです。", "like to＋原形。"], ["不定詞", "It is important ___ study every day.", "to", [], "毎日勉強することは大切です。", "It is 〜 to。"], ["動名詞", "___ English is fun.", "Studying", ["Learning"], "英語を勉強することは楽しいです。", "主語は ing 形。"], ["動名詞", "He finished ___ the room.", "cleaning", [], "彼は部屋の掃除を終えました。", "finish のあとは ing。"], ["接続詞", "Study hard, ___ you will pass the test.", "and", [], "一生懸命勉強しなさい、そうすれば合格します。", "命令文＋and。"], ["接続詞", "Hurry up, ___ you will be late.", "or", [], "急ぎなさい、さもないと遅れます。", "命令文＋or。"], ["there is", "There ___ two cats in the garden.", "are", [], "庭に猫が2匹います。", "複数なので There are。"], ["受動態", "English is ___ in many countries.", "spoken", [], "英語は多くの国で話されています。", "speak の過去分詞は spoken。"], ["現在完了", "I have lived here ___ 2020.", "since", [], "私は2020年からここに住んでいます。", "起点は since。"], ["現在完了", "She has been sick ___ three days.", "for", [], "彼女は3日間病気です。", "期間は for。"], ["現在完了", "I have not finished ___ .", "yet", [], "私はまだ終えていません。", "否定文では yet。"]];
 
-// formula-game-v1: 定式ゲーム A(主語)+B(動詞)+C(その他)
+// formula-all-v1: 全問並べ替え形式。問題は日本語だけ見せ、言葉を正しい順番に押して英文を組み立てる。
+// [分野, [言葉のパーツ...], 日本語の文] パーツは3〜6個、同じ文の中で重複させない。
 const FORMULA = [
-  ["My son", "plays", "soccer", "私の息子はサッカーをします。"],
-  ["I", "am", "a student", "私は生徒です。"],
-  ["She", "reads", "a book", "彼女は本を読みます。"],
-  ["The dog", "runs", "in the park", "その犬は公園を走ります。"],
-  ["We", "study", "English", "私たちは英語を勉強します。"],
-  ["He", "likes", "music", "彼は音楽が好きです。"],
-  ["My mother", "cooks", "dinner", "母は夕食を作ります。"],
-  ["They", "play", "baseball", "彼らは野球をします。"],
-  ["You", "are", "kind", "あなたは親切です。"],
-  ["The cat", "sleeps", "on the bed", "その猫はベッドで寝ます。"],
-  ["My father", "drives", "a car", "父は車を運転します。"],
-  ["She", "is", "my sister", "彼女は私の妹です。"],
-  ["I", "eat", "breakfast at seven", "私は7時に朝食を食べます。"],
-  ["My friend", "sings", "very well", "私の友達はとても上手に歌います。"],
-  ["We", "go", "to school by bus", "私たちはバスで学校へ行きます。"],
-  ["He", "watches", "TV every day", "彼は毎日テレビを見ます。"]
+  ["be動詞", ["I","am","a student"], "私は生徒です。"],
+  ["be動詞", ["She","is","my sister"], "彼女は私の妹です。"],
+  ["be動詞", ["They","are","in the park"], "彼らは公園にいます。"],
+  ["be動詞", ["You","are","very kind"], "あなたはとても親切です。"],
+  ["be動詞", ["This","is","my book"], "これは私の本です。"],
+  ["一般動詞", ["I","play","soccer","every day"], "私は毎日サッカーをします。"],
+  ["一般動詞", ["We","study","English","at school"], "私たちは学校で英語を勉強します。"],
+  ["一般動詞", ["They","play","baseball"], "彼らは野球をします。"],
+  ["一般動詞", ["I","eat","breakfast","at seven"], "私は7時に朝食を食べます。"],
+  ["三単現", ["He","likes","music"], "彼は音楽が好きです。"],
+  ["三単現", ["My son","plays","soccer"], "私の息子はサッカーをします。"],
+  ["三単現", ["She","reads","a book"], "彼女は本を読みます。"],
+  ["三単現", ["My mother","cooks","dinner"], "母は夕食を作ります。"],
+  ["三単現", ["He","watches","TV","every day"], "彼は毎日テレビを見ます。"],
+  ["三単現", ["My father","drives","a car"], "父は車を運転します。"],
+  ["三単現", ["The dog","runs","in the park"], "その犬は公園を走ります。"],
+  ["三単現", ["The cat","sleeps","on the bed"], "その猫はベッドで寝ます。"],
+  ["三単現", ["My friend","sings","very well"], "私の友達はとても上手に歌います。"],
+  ["否定文", ["I","don't","like","natto"], "私は納豆が好きではありません。"],
+  ["否定文", ["He","doesn't","watch","TV"], "彼はテレビを見ません。"],
+  ["否定文", ["She","isn't","my teacher"], "彼女は私の先生ではありません。"],
+  ["疑問文", ["Do","you","like","music?"], "あなたは音楽が好きですか。"],
+  ["疑問文", ["Does","she","play","the piano?"], "彼女はピアノを弾きますか。"],
+  ["疑問文", ["Are","you","a student?"], "あなたは生徒ですか。"],
+  ["疑問文", ["Is","this","your bag?"], "これはあなたのバッグですか。"],
+  ["疑問詞", ["What","is","your name?"], "あなたの名前は何ですか。"],
+  ["疑問詞", ["Where","do","you","live?"], "あなたはどこに住んでいますか。"],
+  ["疑問詞", ["When","is","your birthday?"], "あなたの誕生日はいつですか。"],
+  ["疑問詞", ["Who","is","that girl?"], "あの女の子は誰ですか。"],
+  ["疑問詞", ["How","do","you","go to school?"], "あなたはどうやって学校へ行きますか。"],
+  ["過去形", ["I","went","to school","yesterday"], "私は昨日学校へ行きました。"],
+  ["過去形", ["She","wrote","a letter","last night"], "彼女は昨夜手紙を書きました。"],
+  ["過去形", ["We","played","soccer","yesterday"], "私たちは昨日サッカーをしました。"],
+  ["過去形", ["He","was","busy","yesterday"], "彼は昨日忙しかったです。"],
+  ["過去形", ["They","were","at home","last night"], "彼らは昨夜家にいました。"],
+  ["過去形", ["I","saw","a movie","yesterday"], "私は昨日映画を見ました。"],
+  ["進行形", ["I","am","studying","now"], "私は今勉強しています。"],
+  ["進行形", ["She","is","reading","a book"], "彼女は本を読んでいます。"],
+  ["進行形", ["They","are","playing","baseball"], "彼らは野球をしています。"],
+  ["進行形", ["He","is","swimming","in the river"], "彼は川で泳いでいます。"],
+  ["未来", ["I","will","visit","Kyoto","tomorrow"], "私は明日京都を訪れます。"],
+  ["未来", ["She","is","going to","study","tonight"], "彼女は今夜勉強するつもりです。"],
+  ["未来", ["We","will","have","a party","tomorrow"], "私たちは明日パーティーをします。"],
+  ["助動詞", ["I","can","swim","very fast"], "私はとても速く泳げます。"],
+  ["助動詞", ["You","must","be quiet","in the library"], "あなたは図書館では静かにしなければなりません。"],
+  ["助動詞", ["She","can","speak","English","well"], "彼女は英語を上手に話せます。"],
+  ["助動詞", ["May","I","open","the window?"], "窓を開けてもいいですか。"],
+  ["代名詞", ["Please","give","me","some water"], "私に水をください。"],
+  ["代名詞", ["I","like","him","very much"], "私は彼がとても好きです。"],
+  ["代名詞", ["That bag","is","hers"], "あのバッグは彼女のものです。"],
+  ["前置詞", ["The cat","is","under","the table"], "その猫はテーブルの下にいます。"],
+  ["前置詞", ["I","get up","at","seven"], "私は7時に起きます。"],
+  ["前置詞", ["My birthday","is","in","May"], "私の誕生日は5月です。"],
+  ["前置詞", ["We","have","a test","on Monday"], "私たちは月曜日にテストがあります。"],
+  ["比較", ["He","is","taller","than","me"], "彼は私より背が高いです。"],
+  ["比較", ["Tokyo","is","bigger","than","Osaka"], "東京は大阪より大きいです。"],
+  ["比較", ["This book","is","more interesting","than","that one"], "この本はあの本より面白いです。"],
+  ["不定詞", ["I","want","to be","a doctor"], "私は医者になりたいです。"],
+  ["不定詞", ["She","went","to the library","to read","books"], "彼女は本を読むために図書館へ行きました。"],
+  ["動名詞", ["I","enjoy","listening to","music"], "私は音楽を聞くのが好きです。"],
+  ["動名詞", ["He","finished","cleaning","the room"], "彼は部屋の掃除を終えました。"],
+  ["接続詞", ["I","was tired","so","I went to bed early"], "私は疲れていたので早く寝ました。"],
+  ["there is", ["There","is","a park","near my house"], "私の家の近くに公園があります。"],
+  ["there is", ["There","are","two cats","in the garden"], "庭に猫が2匹います。"],
+  ["受動態", ["This house","was","built","in 1990"], "この家は1990年に建てられました。"],
+  ["受動態", ["English","is","spoken","in many countries"], "英語は多くの国で話されています。"],
+  ["現在完了", ["I","have","already","finished","my homework"], "私はすでに宿題を終えました。"],
+  ["現在完了", ["She","has","lived","here","since 2020"], "彼女は2020年からここに住んでいます。"],
+  ["現在完了", ["Have","you","ever","been to","Hokkaido?"], "あなたは北海道へ行ったことがありますか。"]
 ];
 function hashSeed(text) {
   let h = 2166136261;
@@ -303,22 +357,24 @@ function makeQuestions(dateKey) {
   const isWinter30 = dateKey >= WINTER_30_START;
   const rng = mulberry32(hashSeed("grammar-daily:" + dateKey));
   const shuffle = (arr) => { const a = arr.slice(); for (let i=a.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; };
-  const half = isWinter30 ? 15 : 5;
+  const total = isWinter30 ? 30 : 10;
   // adaptive-v1: 苦手分野を多めに。基礎分野と少し難しい分野（比較・不定詞・受動態・現在完了など）の配分を直近成績で調整
   const BASIC_TOPICS = new Set(["be動詞","一般動詞","三単現","否定文","疑問文","疑問詞","代名詞","前置詞","進行形","過去形","未来","助動詞"]);
   const QA = (typeof window !== "undefined" && window.QuestAdaptive) ? window.QuestAdaptive : null;
-  const pickAdaptive = (poolArr, n) => QA
-    ? QA.pick(poolArr, n, "英文法", (q) => q[0], (q) => BASIC_TOPICS.has(q[0]), rng, 3)
-    : shuffle(poolArr).slice(0, n);
-  const choiceQs = pickAdaptive(CHOICE, half-1).map(([topic,prompt,answer,choices,jp,exp]) => ({topic,prompt,answer,choices:shuffle(choices),jp,exp,choice:true,sentence:prompt.replace("___",answer)}));
-  const typedQs = pickAdaptive(TYPED, half-1).map(([topic,prompt,answer,variants,jp,exp]) => ({topic,prompt,answer,variants,jp,exp,choice:false,sentence:prompt.replace("___",answer)}));
-  const formulaQs = shuffle(FORMULA).slice(0,2).map(([a,b,c,jp]) => ({
-    topic:"文の組み立て", formula:true, choice:true, parts:[a,b,c], choices:shuffle([a,b,c]),
-    prompt:`${a} ${b} ${c}.`, answer:a, jp,
-    exp:`A（主語）=${a} / B（動詞）=${b} / C（その他）=${c}`,
-    sentence:`${a} ${b} ${c}.`
-  }));
-  return [...formulaQs, ...choiceQs, ...typedQs];
+  const picked = QA
+    ? QA.pick(FORMULA, total, "英文法", (q) => q[0], (q) => BASIC_TOPICS.has(q[0]), rng, 4)
+    : shuffle(FORMULA).slice(0, total);
+  const formulaQs = picked.map(([topic,parts,jp]) => {
+    const sentence = parts.join(" ").replace(/ \?$/, "?") + (/\?$/.test(parts[parts.length-1]) ? "" : ".");
+    return {
+      topic, formula:true, choice:true, parts:parts.slice(), choices:shuffle(parts),
+      /* formula-hide-answer-v1: 回答前に答えの英文を見せない。問題文は日本語だけにする */
+      prompt:jp, answer:parts[0], jp,
+      exp:"言葉を正しい順番に並べよう。",
+      sentence
+    };
+  });
+  return formulaQs;
 }
 // DATA_END
 
@@ -342,7 +398,7 @@ let formulaStep = 0;
 let formulaFirstTry = 0;
 let formulaStepWrong = false;
 
-$("todayLabel").textContent = `${dateKey} の問題です。全${CHOICE.length + TYPED.length + FORMULA.length}問の中から${questions.length}問出ます。（ver.190）`;
+$("todayLabel").textContent = `${dateKey} の問題です。全${FORMULA.length}問の中から${questions.length}問出ます。（ver.191）`;
 
 function bossSVG(color, mark, small = false) {
   return `<svg class="boss${small ? " smallBoss" : ""}" viewBox="0 0 160 160" role="img" aria-label="英文法ボス">
@@ -489,11 +545,11 @@ function speak(word) {
   if (!b) return;
   if (!explainVoiceSupported()) { b.classList.add("hidden"); return; }
   b.addEventListener("click", () => speakParts([
-    { text: "英語は、A、主語、だれが。プラス、B、動詞、どうする。プラス、C、その他。という方程式で考えると分かりやすいよ。例です。", lang: "ja-JP" },
-    { text: "My son plays soccer.", lang: "en-US" },
-    { text: "A、主語は", lang: "ja-JP" }, { text: "My son", lang: "en-US" },
-    { text: "B、動詞は", lang: "ja-JP" }, { text: "plays", lang: "en-US" },
-    { text: "C、その他は", lang: "ja-JP" }, { text: "soccer", lang: "en-US" },
+    { text: "問題の日本語を見て、下の言葉を正しい順番に押して英文を組み立てよう。英語は、A、主語、だれが。プラス、B、動詞、どうする。プラス、C、その他。の順番だよ。例です。", lang: "ja-JP" },
+    { text: "Birds fly in the sky.", lang: "en-US" },
+    { text: "A、主語は", lang: "ja-JP" }, { text: "Birds", lang: "en-US" },
+    { text: "B、動詞は", lang: "ja-JP" }, { text: "fly", lang: "en-US" },
+    { text: "C、その他は", lang: "ja-JP" }, { text: "in the sky", lang: "en-US" },
     { text: "です。", lang: "ja-JP" }
   ], "formula-intro"));
 })();
@@ -514,23 +570,25 @@ function renderQuestion() {
   const q = questions[current];
   answered = false;
   $("categoryBadge").textContent = q.topic;
-  $("typeBadge").textContent = q.formula ? "定式ゲーム" : (q.choice ? "4択" : "記述");
+  $("typeBadge").textContent = q.formula ? "並べ替え" : (q.choice ? "4択" : "記述");
   $("counter").textContent = `${current + 1} / ${questions.length} 問`;
   $("progress").style.width = `${(current / questions.length) * 100}%`;
   const boss = BOSS_BY_CATEGORY[q.topic] || ["ブンポウモン", "#ff7fab", "文法"];
   $("quizBoss").innerHTML = bossSVG(boss[1], boss[2], true);
   $("bossName").textContent = `ボス：${boss[0]}`;
-  $("questionText").textContent = q.prompt;
+  /* formula-hide-answer-v1: 定式ゲームは「問題：日本語文」だけを見せる（答えの英文は出さない） */
+  $("questionText").textContent = q.formula ? "問題：" + q.jp : q.prompt;
   formulaStep = 0; formulaFirstTry = 0; formulaStepWrong = false;
   $("questionSub").textContent = q.formula
-    ? "英語は A（主語）＋B（動詞）＋C（その他）という方程式で考えると分かりやすいよ。まずA（主語＝だれが）はどれ？　意味：" + q.jp
+    ? "下の" + q.choices.length + "つの言葉を、正しい順番に押してね。まず1番目の言葉はどれ？"
     : (q.choice ? "空欄に入るものを選ぼう（4択）" : "空欄に入る英語を書こう（記述）") + "　意味：" + q.jp;
   $("choices").classList.toggle("hidden", !q.choice);
   $("typingArea").classList.toggle("hidden", q.choice);
   $("answerInput").value = "";
   $("answerInput").disabled = false;
   $("checkButton").classList.remove("hidden");
-  $("speakButton").classList.toggle("hidden", false);
+  /* formula-hide-answer-v1: 定式ゲームは回答前に発音を聞くと答えが分かるので、答え終わるまで隠す */
+  $("speakButton").classList.toggle("hidden", !!q.formula);
   $("feedback").className = "feedback";
   $("feedback").textContent = "";
   $("nextButton").classList.add("hidden");
@@ -550,7 +608,7 @@ function renderQuestion() {
 }
 
 
-const FORMULA_LABELS = ["A（主語＝だれが）", "B（動詞＝どうする）", "C（その他）"];
+const formulaLabel = (i) => (i + 1) + "番目の言葉";
 function answerFormula(choice, button) {
   if (answered || button.disabled) return;
   const q = questions[current];
@@ -560,7 +618,7 @@ function answerFormula(choice, button) {
     button.classList.add("wrong");
     const fb = $("feedback");
     fb.className = "feedback ng";
-    fb.textContent = "ちがうよ。" + FORMULA_LABELS[formulaStep] + "はどれかな？ もう一度選んでみよう。";
+    fb.textContent = "ちがうよ。" + formulaLabel(formulaStep) + "はどれかな？ もう一度選んでみよう。";
     return;
   }
   if (!formulaStepWrong) formulaFirstTry++;
@@ -568,34 +626,26 @@ function answerFormula(choice, button) {
   button.disabled = true;
   button.classList.remove("wrong");
   button.classList.add("correct");
-  button.textContent = ["A: ", "B: ", "C: "][formulaStep] + choice;
+  button.textContent = (formulaStep + 1) + ": " + choice;
   formulaStep++;
-  if (formulaStep < 3) {
-    $("questionSub").textContent = "いいね！ 次は " + FORMULA_LABELS[formulaStep] + "はどれ？　意味：" + q.jp;
+  if (formulaStep < q.parts.length) {
+    $("questionSub").textContent = "いいね！ 次は" + formulaLabel(formulaStep) + "はどれ？";
     $("feedback").className = "feedback";
     $("feedback").textContent = "";
     return;
   }
   answered = true;
-  const correct = formulaFirstTry >= 2;
+  $("speakButton").classList.remove("hidden"); /* 答え終わったら発音を聞ける */
+  const correct = formulaFirstTry >= Math.ceil(q.parts.length * 2 / 3);
   if (correct) score++; recordTopicStats("英文法", q.topic, correct);
   if (!correct) missed.push(q);
   const feedback = $("feedback");
   feedback.className = `feedback ${correct ? "ok" : "ng"}`;
-  feedback.innerHTML = `${correct ? "正解です。" : "おしい！"} ${q.sentence}（${q.jp}）<br>` +
-    `<span style="color:#e03131">A（主語）=${q.parts[0]}</span> / ` +
-    `<span style="color:#1971c2">B（動詞）=${q.parts[1]}</span> / ` +
-    `<span style="color:#2b8a3e">C（その他）=${q.parts[2]}</span>`;
+  feedback.textContent = `${correct ? "正解です。" : "おしい！"} ${q.sentence}（${q.jp}）`;
   showNextButton();
   showExplainVoiceSafe([
     { text: q.sentence, lang: "en-US" },
-    { text: "意味は" + q.jp + "。英語はA、B、Cの方程式で考えよう。A、主語は", lang: "ja-JP" },
-    { text: q.parts[0], lang: "en-US" },
-    { text: "B、動詞は", lang: "ja-JP" },
-    { text: q.parts[1], lang: "en-US" },
-    { text: "C、その他は", lang: "ja-JP" },
-    { text: q.parts[2], lang: "en-US" },
-    { text: "です。", lang: "ja-JP" }
+    { text: "意味は" + q.jp, lang: "ja-JP" }
   ]);
   $("progress").style.width = `${((current + 1) / questions.length) * 100}%`;
 }
