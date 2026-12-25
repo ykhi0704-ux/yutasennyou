@@ -62,7 +62,7 @@ input{width:100%;font:inherit;font-size:22px;font-weight:900;padding:12px;border
 <script>
 "use strict";
 /* social-science-v1: 社会15問・理科15問（合計30問）。日付シードで毎日問題が変わる。
-   難易度自動調整: 端末の分野別記録＋直近成績で、苦手分野多め・基礎/標準の配分を変え約7割正解を狙う。 */
+   難易度5段階自動調整: 端末の分野別記録＋直近成績でLv.1〜5を決め、苦手分野多め・基礎/標準の配分を段階ごとに変え約7割正解を狙う。 */
 const SUBJECT="理科", HISTORY_KEY="scienceDailyHistory", LAST_KEY="scienceDailyLastResult";
 const CHOICE=[["生物", 1, "植物が光を使って養分をつくる働きは？", "光合成", ["光合成", "呼吸", "蒸散", "発芽"], "光・水・二酸化炭素で養分をつくるよ。"], ["生物", 1, "植物の葉で気体の出入りをする小さな穴は？", "気孔", ["気孔", "根毛", "道管", "師管"], "葉の裏側に多くあるよ。"], ["生物", 1, "動物の体をつくる最小の単位は？", "細胞", ["細胞", "組織", "器官", "個体"], "体はたくさんの細胞でできているよ。"], ["生物", 1, "顕微鏡で最初に使う対物レンズは？", "低倍率のもの", ["低倍率のもの", "高倍率のもの", "一番長いもの", "どれでもよい"], "まず低倍率で見たい場所を探すよ。"], ["生物", 1, "種子植物のうち、胚珠が子房に包まれていないのは？", "裸子植物", ["裸子植物", "被子植物", "シダ植物", "コケ植物"], "マツなどが裸子植物だよ。"], ["生物", 1, "魚の呼吸器官は？", "えら", ["えら", "肺", "皮膚", "気門"], "水中の酸素をえらで取り入れるよ。"], ["生物", 1, "昆虫の体は大きく何に分かれる？", "頭・胸・腹", ["頭・胸・腹", "頭・腹", "胸・腹", "頭・胸・腹・尾"], "昆虫は頭・胸・腹の3つだよ。"], ["生物", 1, "植物の根から吸い上げた水が通る管は？", "道管", ["道管", "師管", "気孔", "維管束の外側"], "水や養分は道管を通るよ。"], ["生物", 2, "光合成で発生する気体は？", "酸素", ["酸素", "二酸化炭素", "窒素", "水素"], "二酸化炭素を取り入れ、酸素を出すよ。"], ["生物", 2, "葉でつくられた養分が通る管は？", "師管", ["師管", "道管", "気孔", "根毛"], "養分は師管を通って運ばれるよ。"], ["生物", 2, "脊椎動物で、子を母乳で育てるなかまは？", "哺乳類", ["哺乳類", "鳥類", "爬虫類", "両生類"], "体温を一定に保つ恒温動物だよ。"], ["生物", 2, "カエルの子（オタマジャクシ）の呼吸器官は？", "えら", ["えら", "肺", "皮膚だけ", "気管"], "成長すると肺呼吸になるよ。"], ["生物", 2, "単子葉類の葉脈の形は？", "平行脈", ["平行脈", "網状脈", "放射脈", "渦巻き脈"], "イネやトウモロコシは平行脈だよ。"], ["生物", 2, "食物連鎖で、植物を食べる動物を何という？", "一次消費者", ["一次消費者", "生産者", "二次消費者", "分解者"], "植物が生産者、その次が一次消費者だよ。"], ["生物", 2, "細胞の中で光合成を行う部分は？", "葉緑体", ["葉緑体", "核", "細胞膜", "液胞"], "緑色の粒が葉緑体だよ。"], ["化学", 1, "水が氷になる変化を何という？", "凝固", ["凝固", "融解", "蒸発", "凝縮"], "液体が固体になることだよ。"], ["化学", 1, "気体を集める方法で、水に溶けにくい気体に使うのは？", "水上置換法", ["水上置換法", "上方置換法", "下方置換法", "ろ過"], "水素や酸素を集めるときに使うよ。"], ["化学", 1, "酸素を発生させる実験で使う薬品の組み合わせは？", "二酸化マンガンとオキシドール", ["二酸化マンガンとオキシドール", "石灰石と塩酸", "鉄と塩酸", "亜鉛と塩酸"], "二酸化マンガンが触媒になるよ。"], ["化学", 1, "二酸化炭素を発生させる組み合わせは？", "石灰石と塩酸", ["石灰石と塩酸", "鉄と塩酸", "二酸化マンガンとオキシドール", "亜鉛と塩酸"], "石灰水が白くにごる気体だよ。"], ["化学", 1, "物質が水に溶けて全体に広がる現象は？", "溶解", ["溶解", "蒸発", "ろ過", "再結晶"], "溶けた液体を水溶液というよ。"], ["化学", 2, "水溶液の濃さを表す、溶質の割合は？", "質量パーセント濃度", ["質量パーセント濃度", "密度", "溶解度", "沸点"], "溶質÷溶液×100で求めるよ。"], ["化学", 2, "温度を下げると溶けきれなくなった物質が出てくる操作は？", "再結晶", ["再結晶", "ろ過", "蒸留", "電気分解"], "ミョウバンなどで行うよ。"], ["化学", 2, "液体を加熱して蒸気を冷やし、純粋な液体を取り出す方法は？", "蒸留", ["蒸留", "ろ過", "再結晶", "溶解"], "沸点の違いを利用するよ。"], ["化学", 2, "原子の記号で、酸素はどれ？", "O", ["O", "H", "C", "N"], "Oは酸素、Hは水素だよ。"], ["化学", 2, "水の化学式は？", "H2O", ["H2O", "CO2", "O2", "H2"], "水素2つと酸素1つでできているよ。"], ["物理", 1, "音の高さは、何で決まる？", "振動数", ["振動数", "振幅", "音の速さ", "波長だけ"], "振動数が多いほど高い音になるよ。"], ["物理", 1, "光が鏡で反射するとき、入射角と等しいのは？", "反射角", ["反射角", "屈折角", "直角", "全反射角"], "入射角＝反射角が反射の法則だよ。"], ["物理", 1, "凸レンズで、実像ができるとき像はどうなる？", "上下左右が逆", ["上下左右が逆", "上下だけ逆", "左右だけ逆", "そのまま"], "スクリーンに映る実像は逆さまだよ。"], ["物理", 1, "力の大きさを表す単位は？", "N（ニュートン）", ["N（ニュートン）", "kg", "m", "Pa"], "力の単位はニュートンだよ。"], ["物理", 2, "圧力の求め方は？", "力÷面積", ["力÷面積", "力×面積", "面積÷力", "力＋面積"], "面積が小さいほど圧力は大きいよ。"], ["物理", 2, "電流の単位は？", "A（アンペア）", ["A（アンペア）", "V（ボルト）", "Ω（オーム）", "W（ワット）"], "電圧はV、抵抗はΩだよ。"], ["物理", 2, "オームの法則は？", "電圧＝電流×抵抗", ["電圧＝電流×抵抗", "電流＝電圧×抵抗", "抵抗＝電圧×電流", "電圧＝電流÷抵抗"], "V＝I×Rと表すよ。"], ["物理", 2, "直列回路で、どこでも等しいのは？", "電流", ["電流", "電圧", "抵抗", "電力"], "直列では電流が同じ大きさで流れるよ。"], ["物理", 2, "並列回路で、各部分で等しいのは？", "電圧", ["電圧", "電流", "抵抗", "電力"], "並列では電圧が等しいよ。"], ["地学", 1, "火山から噴き出す、地下の岩石が溶けたものは？", "マグマ", ["マグマ", "溶岩", "火山灰", "軽石"], "地表に出ると溶岩と呼ぶよ。"], ["地学", 1, "地震の揺れの大きさを表すのは？", "震度", ["震度", "マグニチュード", "震源", "震央"], "マグニチュードは地震そのものの規模だよ。"], ["地学", 1, "地層が積み重なる順序で、下の層は上の層より？", "古い", ["古い", "新しい", "同じ", "決まらない"], "下ほど古い地層だよ。"], ["地学", 2, "化石のうち、地層の年代を知る手がかりになるのは？", "示準化石", ["示準化石", "示相化石", "生痕化石", "樹脂化石"], "アンモナイトなどが示準化石だよ。"], ["地学", 2, "天気図で、中心ほど気圧が低く風が吹き込むのは？", "低気圧", ["低気圧", "高気圧", "前線", "等圧線"], "低気圧では上昇気流で雲ができやすいよ。"], ["地学", 2, "寒気と暖気がぶつかり、寒気が暖気の下にもぐり込む前線は？", "寒冷前線", ["寒冷前線", "温暖前線", "停滞前線", "閉塞前線"], "寒冷前線が通ると短時間に強い雨が降りやすいよ。"]];
 const TYPED=[["生物", 1, "植物が光で養分をつくる働きを書こう", "光合成", ["こうごうせい"], "光合成", "光・水・二酸化炭素を使うよ。"], ["生物", 1, "葉で気体の出入りをする小さな穴を書こう", "気孔", ["きこう"], "気孔", "葉の裏に多いよ。"], ["生物", 1, "体をつくる最小の単位を書こう", "細胞", ["さいぼう"], "細胞", "体は細胞でできているよ。"], ["生物", 1, "魚の呼吸器官を書こう", "えら", ["鰓"], "えら", "水中の酸素を取り入れるよ。"], ["生物", 2, "光合成で出る気体を書こう", "酸素", ["さんそ"], "酸素", "二酸化炭素を取り入れるよ。"], ["生物", 2, "葉でつくられた養分が通る管を書こう", "師管", ["しかん"], "師管", "水は道管、養分は師管だよ。"], ["生物", 2, "根から吸った水が通る管を書こう", "道管", ["どうかん"], "道管", "水や養分を運ぶよ。"], ["生物", 2, "細胞で光合成を行う部分を書こう", "葉緑体", ["ようりょくたい"], "葉緑体", "緑色の粒だよ。"], ["生物", 2, "子を母乳で育てる脊椎動物のなかまを書こう", "哺乳類", ["ほにゅうるい"], "哺乳類", "恒温動物だよ。"], ["生物", 2, "イネの葉脈の形を書こう", "平行脈", ["へいこうみゃく"], "平行脈", "単子葉類の特徴だよ。"], ["化学", 1, "水が氷になる変化を書こう", "凝固", ["ぎょうこ"], "凝固", "液体→固体だよ。"], ["化学", 1, "石灰水を白くにごらせる気体を書こう", "二酸化炭素", ["にさんかたんそ", "CO2"], "二酸化炭素", "石灰石と塩酸で発生するよ。"], ["化学", 2, "水の化学式を書こう（半角英数字）", "H2O", ["h2o"], "H2O", "水素2・酸素1だよ。"], ["化学", 2, "酸素の原子記号を書こう（半角英字）", "O", ["o"], "O", "Hは水素、Cは炭素だよ。"], ["化学", 2, "温度を下げて結晶を取り出す操作を書こう", "再結晶", ["さいけっしょう"], "再結晶", "溶解度の違いを使うよ。"], ["化学", 2, "蒸気を冷やして純粋な液体を取り出す方法を書こう", "蒸留", ["じょうりゅう"], "蒸留", "沸点の違いを使うよ。"], ["物理", 1, "音の高さを決めるものを書こう", "振動数", ["しんどうすう"], "振動数", "多いほど高い音だよ。"], ["物理", 1, "力の単位を書こう（カタカナ）", "ニュートン", ["N"], "ニュートン", "記号はNだよ。"], ["物理", 2, "電流の単位を書こう（カタカナ）", "アンペア", ["A"], "アンペア", "記号はAだよ。"], ["物理", 2, "電圧の単位を書こう（カタカナ）", "ボルト", ["V"], "ボルト", "記号はVだよ。"], ["物理", 2, "抵抗の単位を書こう（カタカナ）", "オーム", ["Ω"], "オーム", "記号はΩだよ。"], ["物理", 2, "直列回路でどこでも等しいものを書こう", "電流", ["でんりゅう"], "電流", "並列では電圧が等しいよ。"], ["物理", 2, "並列回路で各部分で等しいものを書こう", "電圧", ["でんあつ"], "電圧", "直列では電流が等しいよ。"], ["地学", 1, "地下で岩石が溶けたものを書こう", "マグマ", [], "マグマ", "地表に出ると溶岩だよ。"], ["地学", 1, "地震の揺れの大きさを書こう", "震度", ["しんど"], "震度", "規模はマグニチュードだよ。"], ["地学", 2, "地層の年代を知る手がかりの化石を書こう", "示準化石", ["しじゅんかせき"], "示準化石", "アンモナイトなどだよ。"], ["地学", 2, "中心ほど気圧が低いところを書こう", "低気圧", ["ていきあつ"], "低気圧", "雲ができやすいよ。"], ["地学", 2, "寒気が暖気の下にもぐり込む前線を書こう", "寒冷前線", ["かんれいぜんせん"], "寒冷前線", "強い雨が降りやすいよ。"], ["化学", 1, "水に溶けにくい気体を集める方法を書こう", "水上置換法", ["水上置換"], "水上置換法", "酸素・水素を集めるよ。"], ["生物", 1, "胚珠が子房に包まれていない植物を書こう", "裸子植物", ["らししょくぶつ"], "裸子植物", "マツなどだよ。"]];
@@ -71,21 +71,49 @@ function todayInJapan(){return new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/T
 function hashSeed(t){let h=2166136261;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
 function mulberry32(seed){return function(){let t=seed+=0x6D2B79F5;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};}
 function readJSON(k,f){try{const v=JSON.parse(localStorage.getItem(k)||"null");return v==null?f:v;}catch(e){return f;}}
-function adaptiveMode(){
+function difficultyLevel(){
   const h=readJSON(HISTORY_KEY,{})||{};
-  const dates=Object.keys(h).sort().slice(-3);let s=0,t=0;
-  dates.forEach(d=>{if(h[d]&&h[d].total){s+=h[d].score||0;t+=h[d].total;}});
-  if(t<10){const st=(readJSON("questTopicStats",{})||{})[SUBJECT]||{};let n=0;Object.values(st).forEach(e=>n+=(e&&e.total)||0);return n<20?"easy":"normal";}
-  const r=s/t;return r<0.55?"easy":(r>0.85?"hard":"normal");
+  const dates=Object.keys(h).sort().slice(-3);let rs=0,rt=0;
+  dates.forEach(d=>{if(h[d]&&h[d].total){rs+=h[d].score||0;rt+=h[d].total;}});
+  const st=(readJSON("questTopicStats",{})||{})[SUBJECT]||{};let correct=0,total=0;
+  Object.values(st).forEach(e=>{correct+=(e&&e.correct)||0;total+=(e&&e.total)||0;});
+  const recent=rt>=10?rs/rt:null;
+  let lv;
+  if(!total&&recent===null)lv=1;
+  else{
+    const rate=total?correct/total:(recent||0);
+    let raw=1+rate*3.5+Math.min(1,total/150)+(recent===null?0:(recent-0.7)*2);
+    if(total<10)raw=Math.min(raw,2);
+    lv=Math.max(1,Math.min(5,Math.round(raw)));
+  }
+  /* 慎重に自動上げ: 直近70%以上・30問以上・1日最大+1段階 */
+  try{
+    const all=readJSON("questDifficultyLevels",{})||{},prev=all[SUBJECT];
+    const today=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Tokyo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+    if(prev&&prev.scale===5&&prev.level&&lv>prev.level){
+      if(recent===null||recent<0.7||total<30)lv=prev.level;
+      else if(prev.raisedDate===today)lv=prev.level;
+      else lv=Math.min(lv,prev.level+1);
+    }
+    const raised=(prev&&prev.scale===5&&lv>prev.level)?today:((prev&&prev.scale===5)?(prev.raisedDate||null):null);
+    all[SUBJECT]={level:lv,scale:5,raisedDate:raised,updated:new Date().toISOString()};
+    localStorage.setItem("questDifficultyLevels",JSON.stringify(all));
+  }catch(e){}
+  return lv;
 }
+function adaptiveMode(){const lv=difficultyLevel();return lv<=2?"easy":(lv>=5?"hard":"normal");}
 function pick(pool,n,rng){
-  const mode=adaptiveMode();
+  const lv=difficultyLevel();
   const stats=(readJSON("questTopicStats",{})||{})[SUBJECT]||{};
   const scored=pool.map(q=>{
     let w=1;const e=stats[q[0]];
     if(e&&e.total>=3){const rate=(e.correct||0)/e.total;if(rate<0.6)w*=3;else if(rate>=0.8)w*=1.3;}
     const basic=q[1]===1;
-    if(mode==="easy")w*=basic?2.2:0.35;else if(mode==="hard")w*=basic?0.8:1.9;
+    const _h=readJSON(HISTORY_KEY,{})||{};let _rs=0,_rt=0;Object.keys(_h).sort().slice(-3).forEach(d=>{if(_h[d]&&_h[d].total){_rs+=_h[d].score||0;_rt+=_h[d].total;}});
+    const _recent=_rt>=10?_rs/_rt:null;
+    /* 直近70%以上なら次段階を50%混ぜる */
+    if(_recent!==null&&_recent>=0.7&&lv<5)w*=1;
+    else w*=basic?(2.4-(lv-1)*0.45):(0.35+(lv-1)*0.45);
     return{q,topic:q[0],key:Math.pow(Math.max(rng(),1e-9),1/w)};
   }).sort((a,b)=>b.key-a.key);
   const picked=[],counts={};
@@ -221,9 +249,61 @@ window.sendGradeRecord=function(subject,score,total,code){
     body.set("entry.518466502",String(score));
     body.set("entry.1456602884",String(total));
     body.set("entry.2022452744",new Date().toISOString());
-    body.set("entry.1235772036",JSON.stringify(topics));
+    try{if(window.QuestDifficulty&&window.QuestDifficulty.info){var _d=window.QuestDifficulty.info(subject);topics._difficulty={level:_d.level,label:_d.label,correct:_d.correct,total:_d.total,rate:_d.rate,recent:_d.recent,neededCorrect:_d.neededCorrect,raiseReady:_d.raiseReady,scale:5};}}catch(e){} body.set("entry.1235772036",JSON.stringify(topics));
     fetch("https://docs.google.com/forms/d/e/1FAIpQLSfTYoh7W357KsskmbUSxOf-1pRmKhF54_GzGSPPWKsgrMxJWA/formResponse",{method:"POST",mode:"no-cors",body:body}).catch(function(){});
   }catch(e){}
 };
+</script>
+
+<script>
+/* difficulty-5-v1: 難易度5段階を内部計算（ゆうたさんの画面には段階を表示しない） */
+(function(){
+  var SUBJECTS=["数学","英単語","英文法","国語","社会","理科","復習"];
+  var HISTORY={"数学":"mathDailyHistory","英単語":"englishDailyHistory","英文法":"grammarDailyHistory","国語":"japaneseDailyHistory","社会":"socialDailyHistory","理科":"scienceDailyHistory","復習":"reviewQuestHistory"};
+  var LAST={"数学":"mathDailyLastResult","英単語":"englishDailyLastResult","英文法":"grammarDailyLastResult","国語":"japaneseDailyLastResult","社会":"socialDailyLastResult","理科":"scienceDailyLastResult","復習":"reviewQuestLastResult"};
+  var PAGE={"math-daily.html":"数学","english-daily.html":"英単語","grammar-daily.html":"英文法","japanese-daily.html":"国語","social-daily.html":"社会","science-daily.html":"理科","review-quest.html":"復習"};
+  function read(k,f){try{var v=JSON.parse(localStorage.getItem(k)||"null");return v==null?f:v;}catch(e){return f;}}
+  function info(subject){
+    var topics=(read("questTopicStats",{})||{})[subject]||{},correct=0,total=0,weak=[],strong=[];
+    Object.keys(topics).forEach(function(t){var e=topics[t]||{};correct+=e.correct||0;total+=e.total||0;
+      if(e.total>=3){var r=(e.correct||0)/e.total;if(r<0.6)weak.push(t);if(r>=0.8)strong.push(t);}});
+    var h=read(HISTORY[subject],{})||{},last=read(LAST[subject],null);
+    if(last&&last.date&&!h[last.date])h[last.date]={score:last.score,total:last.total};
+    var dates=Object.keys(h).sort(),recentDates=dates.slice(-3),rs=0,rt=0;
+    recentDates.forEach(function(d){var e=h[d]||{};rs+=e.score||0;rt+=e.total||0;});
+    if(!total&&rt){correct=rs;total=rt;}
+    var rate=total?correct/total:null,recent=rt>=10?rs/rt:null,level;
+    if(!total)level=1;
+    else{
+      var raw=1+(rate||0)*3.5+Math.min(1,total/150)+((recent==null?0:(recent-0.7)*2));
+      if(total<10)raw=Math.min(raw,2);
+      level=Math.max(1,Math.min(5,Math.round(raw)));
+    }
+    var rawLv=level,prev=(read("questDifficultyLevels",{})||{})[subject];
+    var today=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Tokyo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+    if(prev&&prev.scale===5&&prev.level&&level>prev.level){
+      if(recent==null||recent<0.7||total<30)level=prev.level;
+      else if(prev.raisedDate===today)level=prev.level;
+      else level=Math.min(level,prev.level+1);
+    }
+    var raiseReady=(level<5&&recent!==null&&recent>=0.7&&total>=30);
+    var label=level<=1?"基礎を固める":level===2?"基礎から標準へ":level===3?"標準レベル":level===4?"標準から応用へ":"応用レベル";
+    var needed=null;
+    if(level<5){
+      for(var n=1;n<=500;n++){
+        var c2=correct+n,t2=total+n;
+        var recent2=recent==null?null:Math.min(1,((recent*Math.min(rt,90))+n)/(Math.min(rt,90)+n));
+        var raw2=1+(c2/t2)*3.5+Math.min(1,t2/150)+(recent2===null?0:(recent2-0.7)*2);
+        if(t2<10)raw2=Math.min(raw2,2);
+        if(Math.max(1,Math.min(5,Math.round(raw2)))>level){needed=n;break;}
+      }
+    }
+    return{subject:subject,level:level,label:label,correct:correct,total:total,rate:rate,recent:recent,neededCorrect:needed,raiseReady:raiseReady,weak:weak.slice(0,2),strong:strong.slice(0,2),lastDate:dates.length?dates[dates.length-1]:null};
+  }
+  function all(){return SUBJECTS.map(info);}
+  try{var snap={};all().forEach(function(x){var _prev=(read("questDifficultyLevels",{})||{})[x.subject]||{};snap[x.subject]={level:x.level,scale:5,label:x.label,correct:x.correct,total:x.total,rate:x.rate,recent:x.recent,neededCorrect:x.neededCorrect,raiseReady:x.raiseReady,raisedDate:(_prev.scale===5&&x.level>_prev.level)?new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Tokyo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date()):(_prev.scale===5?(_prev.raisedDate||null):null),updated:new Date().toISOString()};});localStorage.setItem("questDifficultyLevels",JSON.stringify(snap));}catch(e){}
+  window.QuestDifficulty={info:info,all:all};
+  /* 段階は画面に出さない。保護者向け相談・PDF用に内部保存のみ。 */
+})();
 </script>
 </body></html>

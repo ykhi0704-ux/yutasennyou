@@ -61,11 +61,11 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
 <script>
-/* adaptive-v1: 端末に保存された記録（分野別正解率・直近成績）で難易度を自動調整。
+/* adaptive-v3-5levels: 端末に保存された記録（分野別正解率・直近成績）で難易度を自動調整。
    目標は全体で約7割正解。記録が少ない端末は基礎中心から始める。
    名前・プロフィールは使わない（端末ごとの記録でその人用に調整される）。 */
 window.QuestAdaptive = (function(){
-  var HISTORY_KEYS = {"数学":"mathDailyHistory","英単語":"englishDailyHistory","英文法":"grammarDailyHistory","国語":"japaneseDailyHistory"};
+  var HISTORY_KEYS = {"数学":"mathDailyHistory","英単語":"englishDailyHistory","英文法":"grammarDailyHistory","国語":"japaneseDailyHistory","社会":"socialDailyHistory","理科":"scienceDailyHistory","復習":"reviewQuestHistory"};
   function readJSON(key, fallback){
     try { var v = JSON.parse(localStorage.getItem(key) || "null"); return v == null ? fallback : v; }
     catch(e){ return fallback; }
@@ -98,13 +98,37 @@ window.QuestAdaptive = (function(){
     if (total < 10) return null;
     return score / total;
   }
-  /* easy: 基礎寄り / hard: 少し難しく / normal: そのまま */
+  /* 難易度5段階: 分野別正解率・解いた量・直近成績から Lv.1〜5 を決める。
+     上げ方は慎重に: 直近70%以上かつ30問以上の記録があるときだけ、1日最大+1段階。 */
+  function todayKey(){return new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Tokyo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());}
+  function rawLevel(subject){
+    var s=stats(subject),correct=0,total=0;
+    Object.keys(s).forEach(function(k){correct+=(s[k]&&s[k].correct)||0;total+=(s[k]&&s[k].total)||0;});
+    var recent=recentRate(subject);
+    if(!total&&recent===null)return{level:1,total:0,recent:null};
+    var rate=total?correct/total:(recent||0);
+    var raw=1+rate*3.5+Math.min(1,total/150)+(recent===null?0:(recent-0.7)*2);
+    if(total<10)raw=Math.min(raw,2);
+    return{level:Math.max(1,Math.min(5,Math.round(raw))),total:total,recent:recent};
+  }
+  function level(subject){
+    var r=rawLevel(subject),lv=r.level;
+    try{
+      var all=readJSON("questDifficultyLevels",{})||{},prev=all[subject];
+      if(prev&&prev.scale===5&&prev.level&&lv>prev.level){
+        if(r.recent===null||r.recent<0.7||r.total<30)lv=prev.level;
+        else if(prev.raisedDate===todayKey())lv=prev.level;
+        else lv=Math.min(lv,prev.level+1);
+      }
+      var raised=(prev&&prev.scale===5&&lv>prev.level)?todayKey():((prev&&prev.scale===5)?(prev.raisedDate||null):null);
+      all[subject]={level:lv,scale:5,raisedDate:raised,updated:new Date().toISOString()};
+      localStorage.setItem("questDifficultyLevels",JSON.stringify(all));
+    }catch(e){}
+    return lv;
+  }
   function mode(subject){
-    var recent = recentRate(subject);
-    if (recent === null) return subjectTotal(subject) < 20 ? "easy" : "normal";
-    if (recent < 0.55) return "easy";
-    if (recent > 0.85) return "hard";
-    return "normal";
+    var lv=level(subject);
+    return lv<=2?"easy":(lv>=5?"hard":"normal");
   }
   function isWeak(subject, topic){
     var e = entry(subject, topic);
@@ -117,14 +141,18 @@ window.QuestAdaptive = (function(){
   /* 苦手分野を多めに、得意分野も少し、基礎/標準の配分はモードで変える重み付き抽選。
      pool: 問題配列, topicOf: 問題→分野, isBasic: 問題→基礎かどうか, rng: 0-1乱数, cap: 同じ分野の上限 */
   function pick(pool, n, subject, topicOf, isBasic, rng, cap){
-    var m = mode(subject);
+    var lv = level(subject);
     var scored = pool.map(function(q){
       var topic = topicOf(q), w = 1;
       if (isWeak(subject, topic)) w *= 3;
       else if (isStrong(subject, topic)) w *= 1.3;
       var basic = isBasic ? isBasic(q) : true;
-      if (m === "easy") w *= basic ? 2.2 : 0.35;
-      else if (m === "hard") w *= basic ? 0.8 : 1.9;
+      var recent = recentRate(subject);
+      var basicW = 2.4 - (lv-1)*0.45;
+      var hardW = 0.35 + (lv-1)*0.45;
+      /* 直近70%以上なら次段階の問題を50%混ぜて段階的に移行 */
+      if(recent!==null&&recent>=0.7&&lv<5){basicW=1;hardW=1;}
+      w *= basic ? basicW : hardW;
       var r = Math.max(rng(), 1e-9);
       return {q:q, topic:topic, key:Math.pow(r, 1/w)};
     });
@@ -160,7 +188,7 @@ window.QuestAdaptive = (function(){
     if (moved > 0) counts[weak[0]] += moved;
     return counts;
   }
-  return {stats:stats, entry:entry, recentRate:recentRate, mode:mode,
+  return {stats:stats, entry:entry, recentRate:recentRate, level:level, mode:mode,
           isWeak:isWeak, isStrong:isStrong, pick:pick, adjustCounts:adjustCounts};
 })();
 </script>
@@ -792,10 +820,62 @@ window.sendGradeRecord=function(subject,score,total,code){
     body.set("entry.518466502",String(score));
     body.set("entry.1456602884",String(total));
     body.set("entry.2022452744",new Date().toISOString());
-    body.set("entry.1235772036",JSON.stringify(topics));
+    try{if(window.QuestDifficulty&&window.QuestDifficulty.info){var _d=window.QuestDifficulty.info(subject);topics._difficulty={level:_d.level,label:_d.label,correct:_d.correct,total:_d.total,rate:_d.rate,recent:_d.recent,neededCorrect:_d.neededCorrect,raiseReady:_d.raiseReady,scale:5};}}catch(e){} body.set("entry.1235772036",JSON.stringify(topics));
     fetch("https://docs.google.com/forms/d/e/1FAIpQLSfTYoh7W357KsskmbUSxOf-1pRmKhF54_GzGSPPWKsgrMxJWA/formResponse",{method:"POST",mode:"no-cors",body:body}).catch(function(){});
   }catch(e){}
 };
+</script>
+
+<script>
+/* difficulty-5-v1: 難易度5段階を内部計算（ゆうたさんの画面には段階を表示しない） */
+(function(){
+  var SUBJECTS=["数学","英単語","英文法","国語","社会","理科","復習"];
+  var HISTORY={"数学":"mathDailyHistory","英単語":"englishDailyHistory","英文法":"grammarDailyHistory","国語":"japaneseDailyHistory","社会":"socialDailyHistory","理科":"scienceDailyHistory","復習":"reviewQuestHistory"};
+  var LAST={"数学":"mathDailyLastResult","英単語":"englishDailyLastResult","英文法":"grammarDailyLastResult","国語":"japaneseDailyLastResult","社会":"socialDailyLastResult","理科":"scienceDailyLastResult","復習":"reviewQuestLastResult"};
+  var PAGE={"math-daily.html":"数学","english-daily.html":"英単語","grammar-daily.html":"英文法","japanese-daily.html":"国語","social-daily.html":"社会","science-daily.html":"理科","review-quest.html":"復習"};
+  function read(k,f){try{var v=JSON.parse(localStorage.getItem(k)||"null");return v==null?f:v;}catch(e){return f;}}
+  function info(subject){
+    var topics=(read("questTopicStats",{})||{})[subject]||{},correct=0,total=0,weak=[],strong=[];
+    Object.keys(topics).forEach(function(t){var e=topics[t]||{};correct+=e.correct||0;total+=e.total||0;
+      if(e.total>=3){var r=(e.correct||0)/e.total;if(r<0.6)weak.push(t);if(r>=0.8)strong.push(t);}});
+    var h=read(HISTORY[subject],{})||{},last=read(LAST[subject],null);
+    if(last&&last.date&&!h[last.date])h[last.date]={score:last.score,total:last.total};
+    var dates=Object.keys(h).sort(),recentDates=dates.slice(-3),rs=0,rt=0;
+    recentDates.forEach(function(d){var e=h[d]||{};rs+=e.score||0;rt+=e.total||0;});
+    if(!total&&rt){correct=rs;total=rt;}
+    var rate=total?correct/total:null,recent=rt>=10?rs/rt:null,level;
+    if(!total)level=1;
+    else{
+      var raw=1+(rate||0)*3.5+Math.min(1,total/150)+((recent==null?0:(recent-0.7)*2));
+      if(total<10)raw=Math.min(raw,2);
+      level=Math.max(1,Math.min(5,Math.round(raw)));
+    }
+    var rawLv=level,prev=(read("questDifficultyLevels",{})||{})[subject];
+    var today=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Tokyo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+    if(prev&&prev.scale===5&&prev.level&&level>prev.level){
+      if(recent==null||recent<0.7||total<30)level=prev.level;
+      else if(prev.raisedDate===today)level=prev.level;
+      else level=Math.min(level,prev.level+1);
+    }
+    var raiseReady=(level<5&&recent!==null&&recent>=0.7&&total>=30);
+    var label=level<=1?"基礎を固める":level===2?"基礎から標準へ":level===3?"標準レベル":level===4?"標準から応用へ":"応用レベル";
+    var needed=null;
+    if(level<5){
+      for(var n=1;n<=500;n++){
+        var c2=correct+n,t2=total+n;
+        var recent2=recent==null?null:Math.min(1,((recent*Math.min(rt,90))+n)/(Math.min(rt,90)+n));
+        var raw2=1+(c2/t2)*3.5+Math.min(1,t2/150)+(recent2===null?0:(recent2-0.7)*2);
+        if(t2<10)raw2=Math.min(raw2,2);
+        if(Math.max(1,Math.min(5,Math.round(raw2)))>level){needed=n;break;}
+      }
+    }
+    return{subject:subject,level:level,label:label,correct:correct,total:total,rate:rate,recent:recent,neededCorrect:needed,raiseReady:raiseReady,weak:weak.slice(0,2),strong:strong.slice(0,2),lastDate:dates.length?dates[dates.length-1]:null};
+  }
+  function all(){return SUBJECTS.map(info);}
+  try{var snap={};all().forEach(function(x){var _prev=(read("questDifficultyLevels",{})||{})[x.subject]||{};snap[x.subject]={level:x.level,scale:5,label:x.label,correct:x.correct,total:x.total,rate:x.rate,recent:x.recent,neededCorrect:x.neededCorrect,raiseReady:x.raiseReady,raisedDate:(_prev.scale===5&&x.level>_prev.level)?new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Tokyo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date()):(_prev.scale===5?(_prev.raisedDate||null):null),updated:new Date().toISOString()};});localStorage.setItem("questDifficultyLevels",JSON.stringify(snap));}catch(e){}
+  window.QuestDifficulty={info:info,all:all};
+  /* 段階は画面に出さない。保護者向け相談・PDF用に内部保存のみ。 */
+})();
 </script>
 </body>
 </html>

@@ -271,7 +271,7 @@ body.manualLock{overflow:hidden} /* fixes-v187: 説明書表示中は背景固�
 <noscript><style>#openingScreen{display:none}</style></noscript>
 <script>
 (function(){
-  var OPENING_VERSION=193; /* バージョン表記: 修正のたびにこの数字を1増やす（GitHubのコミット数に合わせる） */
+  var OPENING_VERSION=194; /* バージョン表記: 修正のたびにこの数字を1増やす（GitHubのコミット数に合わせる） */
   var versionEl=document.getElementById("openingVersion");
   if(versionEl)versionEl.textContent="ver."+OPENING_VERSION;
   /* 季節感: 12月・1月だけ雪がちらつく（Asia/Tokyoの月で自動切替） */
@@ -405,7 +405,7 @@ body.manualLock{overflow:hidden} /* fixes-v187: 説明書表示中は背景固�
         <div id="japaneseStatus" class="status"></div>
         <p style="margin:16px 0 0"><span class="go">▶ スタート</span></p>
       </a>
-      <a class="app" href="social-daily.html?v=193">
+      <a class="app" href="social-daily.html?v=194">
         <span class="boss" style="background:#ffd8a8">🗾</span>
         <div class="stars" aria-hidden="true">★★★</div>
         <div class="appTitle">毎日社会クエスト</div>
@@ -414,7 +414,7 @@ body.manualLock{overflow:hidden} /* fixes-v187: 説明書表示中は背景固�
         <span class="badge">4択＋記述</span>
         <p style="margin:16px 0 0"><span class="go">▶ スタート</span></p>
       </a>
-      <a class="app" href="science-daily.html?v=193">
+      <a class="app" href="science-daily.html?v=194">
         <span class="boss" style="background:#b2f2bb">🔬</span>
         <div class="stars" aria-hidden="true">★★★</div>
         <div class="appTitle">毎日理科クエスト</div>
@@ -1235,6 +1235,58 @@ document.querySelectorAll(".appDesc,.badge").forEach(function(el){
     ov.addEventListener("click",function(e){if(e.target===ov){ov.style.display="none";pending=null;pendingOpened=null;}});
   }
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
+})();
+</script>
+
+<script>
+/* difficulty-5-v1: 難易度5段階を内部計算（ゆうたさんの画面には段階を表示しない） */
+(function(){
+  var SUBJECTS=["数学","英単語","英文法","国語","社会","理科","復習"];
+  var HISTORY={"数学":"mathDailyHistory","英単語":"englishDailyHistory","英文法":"grammarDailyHistory","国語":"japaneseDailyHistory","社会":"socialDailyHistory","理科":"scienceDailyHistory","復習":"reviewQuestHistory"};
+  var LAST={"数学":"mathDailyLastResult","英単語":"englishDailyLastResult","英文法":"grammarDailyLastResult","国語":"japaneseDailyLastResult","社会":"socialDailyLastResult","理科":"scienceDailyLastResult","復習":"reviewQuestLastResult"};
+  var PAGE={"math-daily.html":"数学","english-daily.html":"英単語","grammar-daily.html":"英文法","japanese-daily.html":"国語","social-daily.html":"社会","science-daily.html":"理科","review-quest.html":"復習"};
+  function read(k,f){try{var v=JSON.parse(localStorage.getItem(k)||"null");return v==null?f:v;}catch(e){return f;}}
+  function info(subject){
+    var topics=(read("questTopicStats",{})||{})[subject]||{},correct=0,total=0,weak=[],strong=[];
+    Object.keys(topics).forEach(function(t){var e=topics[t]||{};correct+=e.correct||0;total+=e.total||0;
+      if(e.total>=3){var r=(e.correct||0)/e.total;if(r<0.6)weak.push(t);if(r>=0.8)strong.push(t);}});
+    var h=read(HISTORY[subject],{})||{},last=read(LAST[subject],null);
+    if(last&&last.date&&!h[last.date])h[last.date]={score:last.score,total:last.total};
+    var dates=Object.keys(h).sort(),recentDates=dates.slice(-3),rs=0,rt=0;
+    recentDates.forEach(function(d){var e=h[d]||{};rs+=e.score||0;rt+=e.total||0;});
+    if(!total&&rt){correct=rs;total=rt;}
+    var rate=total?correct/total:null,recent=rt>=10?rs/rt:null,level;
+    if(!total)level=1;
+    else{
+      var raw=1+(rate||0)*3.5+Math.min(1,total/150)+((recent==null?0:(recent-0.7)*2));
+      if(total<10)raw=Math.min(raw,2);
+      level=Math.max(1,Math.min(5,Math.round(raw)));
+    }
+    var rawLv=level,prev=(read("questDifficultyLevels",{})||{})[subject];
+    var today=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Tokyo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+    if(prev&&prev.scale===5&&prev.level&&level>prev.level){
+      if(recent==null||recent<0.7||total<30)level=prev.level;
+      else if(prev.raisedDate===today)level=prev.level;
+      else level=Math.min(level,prev.level+1);
+    }
+    var raiseReady=(level<5&&recent!==null&&recent>=0.7&&total>=30);
+    var label=level<=1?"基礎を固める":level===2?"基礎から標準へ":level===3?"標準レベル":level===4?"標準から応用へ":"応用レベル";
+    var needed=null;
+    if(level<5){
+      for(var n=1;n<=500;n++){
+        var c2=correct+n,t2=total+n;
+        var recent2=recent==null?null:Math.min(1,((recent*Math.min(rt,90))+n)/(Math.min(rt,90)+n));
+        var raw2=1+(c2/t2)*3.5+Math.min(1,t2/150)+(recent2===null?0:(recent2-0.7)*2);
+        if(t2<10)raw2=Math.min(raw2,2);
+        if(Math.max(1,Math.min(5,Math.round(raw2)))>level){needed=n;break;}
+      }
+    }
+    return{subject:subject,level:level,label:label,correct:correct,total:total,rate:rate,recent:recent,neededCorrect:needed,raiseReady:raiseReady,weak:weak.slice(0,2),strong:strong.slice(0,2),lastDate:dates.length?dates[dates.length-1]:null};
+  }
+  function all(){return SUBJECTS.map(info);}
+  try{var snap={};all().forEach(function(x){var _prev=(read("questDifficultyLevels",{})||{})[x.subject]||{};snap[x.subject]={level:x.level,scale:5,label:x.label,correct:x.correct,total:x.total,rate:x.rate,recent:x.recent,neededCorrect:x.neededCorrect,raiseReady:x.raiseReady,raisedDate:(_prev.scale===5&&x.level>_prev.level)?new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Tokyo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date()):(_prev.scale===5?(_prev.raisedDate||null):null),updated:new Date().toISOString()};});localStorage.setItem("questDifficultyLevels",JSON.stringify(snap));}catch(e){}
+  window.QuestDifficulty={info:info,all:all};
+  /* 段階は画面に出さない。保護者向け相談・PDF用に内部保存のみ。 */
 })();
 </script>
 </body>
