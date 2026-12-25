@@ -151,6 +151,12 @@ window.QuestAdaptive = (function(){
     });
     scored.sort(function(a,b){ return b.key - a.key; });
     var picked = [], counts = {}, limit = cap || Infinity;
+    /* all-topics-v1: PDFに載る項目は各分野最低1問出す（問題数が分野数より少ない日は分野を重ねず最大限散らす） */
+    for (var ci = 0; ci < scored.length && picked.length < n; ci++){
+      var cs = scored[ci];
+      if (counts[cs.topic]) continue;
+      counts[cs.topic] = 1; picked.push(cs.q);
+    }
     for (var pass = 0; pass < 2 && picked.length < n; pass++){
       for (var i = 0; i < scored.length && picked.length < n; i++){
         var s = scored[i];
@@ -660,6 +666,33 @@ function makeQuestions(dateKey) {
       explanation: `長方形の面積 = たて × 横 だよ。${h} × ${w} = ${w * h}cm² です。` };
   };
 
+
+  /* all-topics-v1: PDF項目（比・速さ・単位・面積＋中学分野）を各分野最低1問出すための生成器 */
+  const coverQ = (topic) => () => {
+    if (topic === "比") { const a=pick([1,2,3]), k=pick([2,3,4,5]);
+      return { grade:"基礎", topic, prompt:`赤い玉と青い玉の比が ${a} : 1 で、青い玉が ${k} 個あります。赤い玉は何個ですか。`, answer:a*k, explanation:`青が1つ分で ${k} 個だから、赤は ${a} × ${k} = ${a*k} 個です。` }; }
+    if (topic === "速さ") { const v=pick([30,40,50,60]), t=pick([2,3]);
+      return { grade:"基礎", topic, prompt:`時速 ${v}km で ${t} 時間進むと、何km進みますか。`, answer:v*t, explanation:`距離 = 速さ × 時間 だよ。${v} × ${t} = ${v*t}km です。` }; }
+    if (topic === "単位") { const n=pick([2,3,5,10]);
+      return { grade:"基礎", topic, prompt:`${n}m は何cmですか。`, answer:n*100, explanation:`1m = 100cm だよ。${n} × 100 = ${n*100}cm です。` }; }
+    if (topic === "面積") { const w=ri(3,9), h=ri(3,9);
+      return { grade:"基礎", topic, prompt:`たて ${h}cm、横 ${w}cm の長方形の面積は何cm²ですか。`, answer:w*h, explanation:`長方形の面積 = たて × 横 だよ。${h} × ${w} = ${w*h}cm² です。` }; }
+    if (topic === "正負の数") { const a=ri(3,12), b=ri(1,9);
+      return { grade:"中学の基礎", topic, prompt:`(-${a}) + ${b} を計算しなさい。`, answer:b-a, explanation:`-${a} に ${b} を足すと ${b-a} です。` }; }
+    if (topic === "文字式") { const x=ri(2,9);
+      return { grade:"中学の基礎", topic, prompt:`x = ${x} のとき、2x + 3 の値を求めなさい。`, answer:2*x+3, explanation:`2 × ${x} + 3 = ${2*x+3} です。` }; }
+    if (topic === "一次方程式") { const x=ri(2,15), a=ri(2,12);
+      return { grade:"中学の基礎", topic, prompt:`x + ${a} = ${x+a} のとき、x の値を求めなさい。`, answer:x, explanation:`両辺から ${a} を引くと x = ${x} です。` }; }
+    if (topic === "比例") { const a=pick([2,3,4,5]), x=ri(2,9);
+      return { grade:"中学の基礎", topic, prompt:`y は x に比例し、y = ${a}x です。x = ${x} のとき y はいくつですか。`, answer:a*x, explanation:`y = ${a} × ${x} = ${a*x} です。` }; }
+    if (topic === "式の計算") { const a=ri(2,8), b=ri(2,8);
+      return { grade:"中学の基礎", topic, prompt:`${a}a + ${b}a を計算すると、何a になりますか。数字だけ答えてください。`, answer:a+b, explanation:`同じ文字どうしを足すよ。${a} + ${b} = ${a+b} だから ${a+b}a です。` }; }
+    if (topic === "連立方程式") { const x=ri(2,12), y=ri(1,x-1);
+      return { grade:"中学の基礎", topic, prompt:`x + y = ${x+y}、x - y = ${x-y} のとき、x の値を求めなさい。`, answer:x, explanation:`2つの式を足すと 2x = ${2*x} だから x = ${x} です。` }; }
+    const x=ri(1,9); /* 一次関数 */
+    return { grade:"中学の基礎", topic:"一次関数", prompt:`y = 2x + 1 で、x = ${x} のとき y はいくつですか。`, answer:2*x+1, explanation:`y = 2 × ${x} + 1 = ${2*x+1} です。` };
+  };
+
   const questions = [];
   const seenPrompts = new Set();
   const add = (make, topic) => {
@@ -669,19 +702,28 @@ function makeQuestions(dateKey) {
     }
     questions.push(make(topic ? topicLevel(topic) : 1));
   };
-  const mult = isWinter30 ? 2 : 1; // 冬休み30問: 割合8・確率8・分数4・小数4・平均4・その他2
+  const mult = isWinter30 ? 2 : 1; // all-topics-v1 冬休み30問: 割合5・確率6・分数2・小数2・平均2＋全分野カバー13問
   const takeMakers = (arr, n) => { const sh = shuffle(arr); const out = [];
     for (let i = 0; i < n; i++) out.push(sh[i % sh.length]); return out; };
   // adaptive-v1: 苦手分野（60%未満）の出題を増やし、得意分野から回す（合計は変えない）
-  const counts = { "割合": 4 * mult, "確率": 4 * mult, "分数": 2 * mult, "小数": 2 * mult, "平均": 2 * mult };
+  const counts = isWinter30 ? { "割合": 5, "確率": 6, "分数": 2, "小数": 2, "平均": 2 }
+                            : { "割合": 2, "確率": 2, "分数": 1, "小数": 1, "平均": 1 };
   if (typeof window !== "undefined" && window.QuestAdaptive) window.QuestAdaptive.adjustCounts("数学", counts, mult);
   takeMakers(topicLevel("割合") >= 2 ? wariaiHard : wariai, counts["割合"]).forEach((make) => add(make));
   takeMakers(topicLevel("確率") >= 2 ? kakuritsuHard : kakuritsu, counts["確率"]).forEach((make) => add(make));
   for (let i = 0; i < counts["分数"]; i++) add(bunsu, "分数");
   for (let i = 0; i < counts["小数"]; i++) add(shosu, "小数");
   for (let i = 0; i < counts["平均"]; i++) add(heikin, "平均");
-  for (let i = 0; i < mult; i++) add(sonota, "速さ");
-  return shuffle(questions).map((q) => ({ ...q, grade: q.grade === "レベルアップ" ? "算数レベルアップ" : "算数の基礎" }));
+  const coverTopics = ["比","速さ","単位","面積","正負の数","文字式","一次方程式","比例","式の計算","連立方程式","一次関数"];
+  if (isWinter30) {
+    coverTopics.forEach((t) => add(coverQ(t), t));
+    add(coverQ("比"), "比"); add(coverQ("速さ"), "速さ"); /* 30問に合わせる追加2問 */
+  } else {
+    /* 15問では全16分野は入らないので、カバー分野を日替わりで回す */
+    const start = hashSeed(dateKey) % coverTopics.length;
+    for (let i = 0; i < 8; i++) { const t = coverTopics[(start + i) % coverTopics.length]; add(coverQ(t), t); }
+  }
+  return shuffle(questions).map((q) => ({ ...q, grade: q.grade === "レベルアップ" ? "算数レベルアップ" : (q.grade === "中学の基礎" ? "中学の基礎" : "算数の基礎") }));
 }
 
 function recordTopicStats(subject, topic, correct) {

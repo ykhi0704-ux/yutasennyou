@@ -158,6 +158,12 @@ window.QuestAdaptive = (function(){
     });
     scored.sort(function(a,b){ return b.key - a.key; });
     var picked = [], counts = {}, limit = cap || Infinity;
+    /* all-topics-v1: PDFに載る項目は各分野最低1問出す（問題数が分野数より少ない日は分野を重ねず最大限散らす） */
+    for (var ci = 0; ci < scored.length && picked.length < n; ci++){
+      var cs = scored[ci];
+      if (counts[cs.topic]) continue;
+      counts[cs.topic] = 1; picked.push(cs.q);
+    }
     for (var pass = 0; pass < 2 && picked.length < n; pass++){
       for (var i = 0; i < scored.length && picked.length < n; i++){
         var s = scored[i];

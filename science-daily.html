@@ -117,6 +117,8 @@ function pick(pool,n,rng){
     return{q,topic:q[0],key:Math.pow(Math.max(rng(),1e-9),1/w)};
   }).sort((a,b)=>b.key-a.key);
   const picked=[],counts={};
+  /* all-topics-v1: 各分野最低1問出す */
+  for(const s of scored){ if(picked.length>=n)break; if(counts[s.topic])continue; counts[s.topic]=1; picked.push(s.q); }
   for(let pass=0;pass<2&&picked.length<n;pass++)for(const s of scored){
     if(picked.length>=n)break;if(picked.includes(s.q))continue;
     if(pass===0&&(counts[s.topic]||0)>=6)continue;
@@ -128,7 +130,7 @@ function makeQuestions(dateKey){
   const rng=mulberry32(hashSeed("science-daily-v1:"+dateKey));
   const shuffle=a=>{const x=a.slice();for(let i=x.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[x[i],x[j]]=[x[j],x[i]];}return x;};
   const c=pick(CHOICE,8,rng).map(([topic,lv,prompt,answer,choices,exp])=>({topic,lv,prompt,answer,choices:shuffle(choices),exp,choice:true}));
-  const t=pick(TYPED,7,rng).map(([topic,lv,prompt,answer,variants,exp])=>({topic,lv,prompt,answer,variants,exp,choice:false}));
+  const t=pick(TYPED,7,rng).map(([topic,lv,prompt,answer,variants,display,exp])=>({topic,lv,prompt,answer,variants,exp,choice:false}));
   return [...c,...t];
 }
 const dateKey=todayInJapan();
