@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>毎日理科クエスト</title>
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
+<style>
+:root{color-scheme:light;--bg:#b2f2bb;--card:#fffaf0;--text:#172033;--muted:#6b6480;--accent:#2b8a3e;--border:#172033}
+*{box-sizing:border-box}body{margin:0;font-family:"Hiragino Maru Gothic ProN","Yu Gothic UI","Noto Sans JP",system-ui,sans-serif;background:radial-gradient(circle at 18px 18px,rgba(255,255,255,.45) 0 5px,transparent 6px) 0 0/46px 46px,var(--bg);color:var(--text);padding:6px}
+main{width:min(780px,100%);margin:8px auto}
+.card{background:var(--card);border:4px solid var(--border);border-radius:24px;padding:14px;box-shadow:0 8px 0 var(--border)}
+h1{font-size:26px;margin:4px 0;font-weight:900}h2{font-size:24px;margin:4px 0}
+.badge{display:inline-block;padding:4px 10px;border:3px solid var(--border);border-radius:999px;background:#fff;font-weight:900;font-size:13px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.spacer{flex:1}.muted{color:var(--muted)}
+button{border:3px solid var(--border);border-radius:16px;padding:10px 16px;font:inherit;font-weight:900;cursor:pointer;background:var(--accent);color:#fff;box-shadow:0 5px 0 var(--border)}
+button.secondary{background:#fff;color:var(--text)}button:disabled{cursor:default}
+.progressWrap{height:16px;background:#fff;border:3px solid var(--border);border-radius:999px;overflow:hidden;margin:8px 0}
+.progress{height:100%;width:0;background:repeating-linear-gradient(45deg,#20b486 0 14px,#35d0a5 14px 28px);transition:width .25s}
+.question{font-size:24px;font-weight:900;line-height:1.35;margin:10px 0 4px;overflow-wrap:anywhere}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.choice{background:#fff;color:var(--text);text-align:left;font-size:17px;padding:12px;min-height:52px}
+.choice.correct{background:#b8f3dc}.choice.wrong{background:#ffc9c9}.choice.dim{opacity:.55}
+input{width:100%;font:inherit;font-size:22px;font-weight:900;padding:12px;border:3px solid var(--border);border-radius:16px;background:#fff;color:var(--text)}
+.feedback{border:3px solid var(--border);border-radius:16px;padding:12px;margin-top:12px;line-height:1.6;display:none;font-weight:800;font-size:17px}
+.feedback.ok{display:block;background:#d9fbe9}.feedback.ng{display:block;background:#ffe1e0}
+.score{font-size:48px;font-weight:900;margin:8px 0}.hidden{display:none!important}.small{font-size:14px}
+.mission{margin:12px 0;padding:12px;background:#fff;border:3px solid var(--border);border-radius:20px;box-shadow:0 5px 0 var(--border)}
+.review{margin:12px 0;padding:12px;background:#fff;border:3px solid var(--border);border-radius:20px}
+.review ul{margin:6px 0 0;padding-left:20px;line-height:1.8;font-weight:800}
+.bossEmoji{font-size:56px;line-height:1}
+#nextButton{position:sticky;bottom:10px;width:100%;font-size:20px;padding:14px;margin-top:12px;background:#20b486}
+</style></head><body><main>
+<section id="startScreen" class="card">
+<div class="row"><span class="bossEmoji" aria-hidden="true">🔬</span><div>
+<span class="badge">中1・中2 理科クエスト</span>
+<h1>毎日理科クエスト</h1><p id="todayLabel" class="muted" style="margin:2px 0"></p></div></div>
+<div class="mission"><b>今日のミッション　15問クリアしよう</b>
+<p class="muted" style="margin:4px 0">中1・中2の生物・化学・物理・地学が毎日15問。 前半8問は4択、後半7問は記述。難易度は記録に合わせて自動調整（約7割正解が目標）だよ。</p></div>
+<button id="startButton" type="button">今日の問題を始める</button>
+<p id="lastResult" class="muted small"></p>
+<p class="small"><a href="index.html">← トップ画面へ戻る</a></p>
+</section>
+<section id="quizScreen" class="card hidden" aria-live="polite">
+<div class="row"><span id="categoryBadge" class="badge"></span><span id="typeBadge" class="badge"></span><span class="spacer"></span><strong id="counter"></strong></div>
+<div class="progressWrap"><div id="progress" class="progress"></div></div>
+<div id="questionText" class="question"></div>
+<p class="muted small" id="questionSub" style="margin:2px 0"></p>
+<div id="choices" class="choices"></div>
+<div id="typingArea" class="hidden"><label for="answerInput"><b>答えを入力</b></label>
+<input id="answerInput" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="答えを書こう">
+<div class="row" style="margin-top:10px"><button id="checkButton" type="button">答え合わせ</button></div></div>
+<div id="feedback" class="feedback"></div>
+<button id="explainVoiceButton" type="button" class="secondary hidden" style="margin-top:8px">🔊 解説を聞く</button>
+<button id="nextButton" type="button" class="hidden">次の問題へ</button>
+</section>
+<section id="resultScreen" class="card hidden">
+<span class="badge">クエスト完了</span><h2>今日のチャレンジ結果</h2>
+<div id="scoreText" class="score"></div><p id="resultMessage"></p>
+<div id="reviewBox" class="review hidden"><strong>もう一度見直そう</strong><ul id="reviewList"></ul></div>
+<button id="retryButton" type="button" class="secondary">トップへ戻る</button>
+</section></main>
+<script>
+"use strict";
+/* social-science-v1: 社会15問・理科15問（合計30問）。日付シードで毎日問題が変わる。
+   難易度自動調整: 端末の分野別記録＋直近成績で、苦手分野多め・基礎/標準の配分を変え約7割正解を狙う。 */
+const SUBJECT="理科", HISTORY_KEY="scienceDailyHistory", LAST_KEY="scienceDailyLastResult";
+const CHOICE=[["生物", 1, "植物が光を使って養分をつくる働きは？", "光合成", ["光合成", "呼吸", "蒸散", "発芽"], "光・水・二酸化炭素で養分をつくるよ。"], ["生物", 1, "植物の葉で気体の出入りをする小さな穴は？", "気孔", ["気孔", "根毛", "道管", "師管"], "葉の裏側に多くあるよ。"], ["生物", 1, "動物の体をつくる最小の単位は？", "細胞", ["細胞", "組織", "器官", "個体"], "体はたくさんの細胞でできているよ。"], ["生物", 1, "顕微鏡で最初に使う対物レンズは？", "低倍率のもの", ["低倍率のもの", "高倍率のもの", "一番長いもの", "どれでもよい"], "まず低倍率で見たい場所を探すよ。"], ["生物", 1, "種子植物のうち、胚珠が子房に包まれていないのは？", "裸子植物", ["裸子植物", "被子植物", "シダ植物", "コケ植物"], "マツなどが裸子植物だよ。"], ["生物", 1, "魚の呼吸器官は？", "えら", ["えら", "肺", "皮膚", "気門"], "水中の酸素をえらで取り入れるよ。"], ["生物", 1, "昆虫の体は大きく何に分かれる？", "頭・胸・腹", ["頭・胸・腹", "頭・腹", "胸・腹", "頭・胸・腹・尾"], "昆虫は頭・胸・腹の3つだよ。"], ["生物", 1, "植物の根から吸い上げた水が通る管は？", "道管", ["道管", "師管", "気孔", "維管束の外側"], "水や養分は道管を通るよ。"], ["生物", 2, "光合成で発生する気体は？", "酸素", ["酸素", "二酸化炭素", "窒素", "水素"], "二酸化炭素を取り入れ、酸素を出すよ。"], ["生物", 2, "葉でつくられた養分が通る管は？", "師管", ["師管", "道管", "気孔", "根毛"], "養分は師管を通って運ばれるよ。"], ["生物", 2, "脊椎動物で、子を母乳で育てるなかまは？", "哺乳類", ["哺乳類", "鳥類", "爬虫類", "両生類"], "体温を一定に保つ恒温動物だよ。"], ["生物", 2, "カエルの子（オタマジャクシ）の呼吸器官は？", "えら", ["えら", "肺", "皮膚だけ", "気管"], "成長すると肺呼吸になるよ。"], ["生物", 2, "単子葉類の葉脈の形は？", "平行脈", ["平行脈", "網状脈", "放射脈", "渦巻き脈"], "イネやトウモロコシは平行脈だよ。"], ["生物", 2, "食物連鎖で、植物を食べる動物を何という？", "一次消費者", ["一次消費者", "生産者", "二次消費者", "分解者"], "植物が生産者、その次が一次消費者だよ。"], ["生物", 2, "細胞の中で光合成を行う部分は？", "葉緑体", ["葉緑体", "核", "細胞膜", "液胞"], "緑色の粒が葉緑体だよ。"], ["化学", 1, "水が氷になる変化を何という？", "凝固", ["凝固", "融解", "蒸発", "凝縮"], "液体が固体になることだよ。"], ["化学", 1, "気体を集める方法で、水に溶けにくい気体に使うのは？", "水上置換法", ["水上置換法", "上方置換法", "下方置換法", "ろ過"], "水素や酸素を集めるときに使うよ。"], ["化学", 1, "酸素を発生させる実験で使う薬品の組み合わせは？", "二酸化マンガンとオキシドール", ["二酸化マンガンとオキシドール", "石灰石と塩酸", "鉄と塩酸", "亜鉛と塩酸"], "二酸化マンガンが触媒になるよ。"], ["化学", 1, "二酸化炭素を発生させる組み合わせは？", "石灰石と塩酸", ["石灰石と塩酸", "鉄と塩酸", "二酸化マンガンとオキシドール", "亜鉛と塩酸"], "石灰水が白くにごる気体だよ。"], ["化学", 1, "物質が水に溶けて全体に広がる現象は？", "溶解", ["溶解", "蒸発", "ろ過", "再結晶"], "溶けた液体を水溶液というよ。"], ["化学", 2, "水溶液の濃さを表す、溶質の割合は？", "質量パーセント濃度", ["質量パーセント濃度", "密度", "溶解度", "沸点"], "溶質÷溶液×100で求めるよ。"], ["化学", 2, "温度を下げると溶けきれなくなった物質が出てくる操作は？", "再結晶", ["再結晶", "ろ過", "蒸留", "電気分解"], "ミョウバンなどで行うよ。"], ["化学", 2, "液体を加熱して蒸気を冷やし、純粋な液体を取り出す方法は？", "蒸留", ["蒸留", "ろ過", "再結晶", "溶解"], "沸点の違いを利用するよ。"], ["化学", 2, "原子の記号で、酸素はどれ？", "O", ["O", "H", "C", "N"], "Oは酸素、Hは水素だよ。"], ["化学", 2, "水の化学式は？", "H2O", ["H2O", "CO2", "O2", "H2"], "水素2つと酸素1つでできているよ。"], ["物理", 1, "音の高さは、何で決まる？", "振動数", ["振動数", "振幅", "音の速さ", "波長だけ"], "振動数が多いほど高い音になるよ。"], ["物理", 1, "光が鏡で反射するとき、入射角と等しいのは？", "反射角", ["反射角", "屈折角", "直角", "全反射角"], "入射角＝反射角が反射の法則だよ。"], ["物理", 1, "凸レンズで、実像ができるとき像はどうなる？", "上下左右が逆", ["上下左右が逆", "上下だけ逆", "左右だけ逆", "そのまま"], "スクリーンに映る実像は逆さまだよ。"], ["物理", 1, "力の大きさを表す単位は？", "N（ニュートン）", ["N（ニュートン）", "kg", "m", "Pa"], "力の単位はニュートンだよ。"], ["物理", 2, "圧力の求め方は？", "力÷面積", ["力÷面積", "力×面積", "面積÷力", "力＋面積"], "面積が小さいほど圧力は大きいよ。"], ["物理", 2, "電流の単位は？", "A（アンペア）", ["A（アンペア）", "V（ボルト）", "Ω（オーム）", "W（ワット）"], "電圧はV、抵抗はΩだよ。"], ["物理", 2, "オームの法則は？", "電圧＝電流×抵抗", ["電圧＝電流×抵抗", "電流＝電圧×抵抗", "抵抗＝電圧×電流", "電圧＝電流÷抵抗"], "V＝I×Rと表すよ。"], ["物理", 2, "直列回路で、どこでも等しいのは？", "電流", ["電流", "電圧", "抵抗", "電力"], "直列では電流が同じ大きさで流れるよ。"], ["物理", 2, "並列回路で、各部分で等しいのは？", "電圧", ["電圧", "電流", "抵抗", "電力"], "並列では電圧が等しいよ。"], ["地学", 1, "火山から噴き出す、地下の岩石が溶けたものは？", "マグマ", ["マグマ", "溶岩", "火山灰", "軽石"], "地表に出ると溶岩と呼ぶよ。"], ["地学", 1, "地震の揺れの大きさを表すのは？", "震度", ["震度", "マグニチュード", "震源", "震央"], "マグニチュードは地震そのものの規模だよ。"], ["地学", 1, "地層が積み重なる順序で、下の層は上の層より？", "古い", ["古い", "新しい", "同じ", "決まらない"], "下ほど古い地層だよ。"], ["地学", 2, "化石のうち、地層の年代を知る手がかりになるのは？", "示準化石", ["示準化石", "示相化石", "生痕化石", "樹脂化石"], "アンモナイトなどが示準化石だよ。"], ["地学", 2, "天気図で、中心ほど気圧が低く風が吹き込むのは？", "低気圧", ["低気圧", "高気圧", "前線", "等圧線"], "低気圧では上昇気流で雲ができやすいよ。"], ["地学", 2, "寒気と暖気がぶつかり、寒気が暖気の下にもぐり込む前線は？", "寒冷前線", ["寒冷前線", "温暖前線", "停滞前線", "閉塞前線"], "寒冷前線が通ると短時間に強い雨が降りやすいよ。"]];
+const TYPED=[["生物", 1, "植物が光で養分をつくる働きを書こう", "光合成", ["こうごうせい"], "光合成", "光・水・二酸化炭素を使うよ。"], ["生物", 1, "葉で気体の出入りをする小さな穴を書こう", "気孔", ["きこう"], "気孔", "葉の裏に多いよ。"], ["生物", 1, "体をつくる最小の単位を書こう", "細胞", ["さいぼう"], "細胞", "体は細胞でできているよ。"], ["生物", 1, "魚の呼吸器官を書こう", "えら", ["鰓"], "えら", "水中の酸素を取り入れるよ。"], ["生物", 2, "光合成で出る気体を書こう", "酸素", ["さんそ"], "酸素", "二酸化炭素を取り入れるよ。"], ["生物", 2, "葉でつくられた養分が通る管を書こう", "師管", ["しかん"], "師管", "水は道管、養分は師管だよ。"], ["生物", 2, "根から吸った水が通る管を書こう", "道管", ["どうかん"], "道管", "水や養分を運ぶよ。"], ["生物", 2, "細胞で光合成を行う部分を書こう", "葉緑体", ["ようりょくたい"], "葉緑体", "緑色の粒だよ。"], ["生物", 2, "子を母乳で育てる脊椎動物のなかまを書こう", "哺乳類", ["ほにゅうるい"], "哺乳類", "恒温動物だよ。"], ["生物", 2, "イネの葉脈の形を書こう", "平行脈", ["へいこうみゃく"], "平行脈", "単子葉類の特徴だよ。"], ["化学", 1, "水が氷になる変化を書こう", "凝固", ["ぎょうこ"], "凝固", "液体→固体だよ。"], ["化学", 1, "石灰水を白くにごらせる気体を書こう", "二酸化炭素", ["にさんかたんそ", "CO2"], "二酸化炭素", "石灰石と塩酸で発生するよ。"], ["化学", 2, "水の化学式を書こう（半角英数字）", "H2O", ["h2o"], "H2O", "水素2・酸素1だよ。"], ["化学", 2, "酸素の原子記号を書こう（半角英字）", "O", ["o"], "O", "Hは水素、Cは炭素だよ。"], ["化学", 2, "温度を下げて結晶を取り出す操作を書こう", "再結晶", ["さいけっしょう"], "再結晶", "溶解度の違いを使うよ。"], ["化学", 2, "蒸気を冷やして純粋な液体を取り出す方法を書こう", "蒸留", ["じょうりゅう"], "蒸留", "沸点の違いを使うよ。"], ["物理", 1, "音の高さを決めるものを書こう", "振動数", ["しんどうすう"], "振動数", "多いほど高い音だよ。"], ["物理", 1, "力の単位を書こう（カタカナ）", "ニュートン", ["N"], "ニュートン", "記号はNだよ。"], ["物理", 2, "電流の単位を書こう（カタカナ）", "アンペア", ["A"], "アンペア", "記号はAだよ。"], ["物理", 2, "電圧の単位を書こう（カタカナ）", "ボルト", ["V"], "ボルト", "記号はVだよ。"], ["物理", 2, "抵抗の単位を書こう（カタカナ）", "オーム", ["Ω"], "オーム", "記号はΩだよ。"], ["物理", 2, "直列回路でどこでも等しいものを書こう", "電流", ["でんりゅう"], "電流", "並列では電圧が等しいよ。"], ["物理", 2, "並列回路で各部分で等しいものを書こう", "電圧", ["でんあつ"], "電圧", "直列では電流が等しいよ。"], ["地学", 1, "地下で岩石が溶けたものを書こう", "マグマ", [], "マグマ", "地表に出ると溶岩だよ。"], ["地学", 1, "地震の揺れの大きさを書こう", "震度", ["しんど"], "震度", "規模はマグニチュードだよ。"], ["地学", 2, "地層の年代を知る手がかりの化石を書こう", "示準化石", ["しじゅんかせき"], "示準化石", "アンモナイトなどだよ。"], ["地学", 2, "中心ほど気圧が低いところを書こう", "低気圧", ["ていきあつ"], "低気圧", "雲ができやすいよ。"], ["地学", 2, "寒気が暖気の下にもぐり込む前線を書こう", "寒冷前線", ["かんれいぜんせん"], "寒冷前線", "強い雨が降りやすいよ。"], ["化学", 1, "水に溶けにくい気体を集める方法を書こう", "水上置換法", ["水上置換"], "水上置換法", "酸素・水素を集めるよ。"], ["生物", 1, "胚珠が子房に包まれていない植物を書こう", "裸子植物", ["らししょくぶつ"], "裸子植物", "マツなどだよ。"]];
+const $=id=>document.getElementById(id);
+function todayInJapan(){return new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Tokyo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());}
+function hashSeed(t){let h=2166136261;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
+function mulberry32(seed){return function(){let t=seed+=0x6D2B79F5;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};}
+function readJSON(k,f){try{const v=JSON.parse(localStorage.getItem(k)||"null");return v==null?f:v;}catch(e){return f;}}
+function adaptiveMode(){
+  const h=readJSON(HISTORY_KEY,{})||{};
+  const dates=Object.keys(h).sort().slice(-3);let s=0,t=0;
+  dates.forEach(d=>{if(h[d]&&h[d].total){s+=h[d].score||0;t+=h[d].total;}});
+  if(t<10){const st=(readJSON("questTopicStats",{})||{})[SUBJECT]||{};let n=0;Object.values(st).forEach(e=>n+=(e&&e.total)||0);return n<20?"easy":"normal";}
+  const r=s/t;return r<0.55?"easy":(r>0.85?"hard":"normal");
+}
+function pick(pool,n,rng){
+  const mode=adaptiveMode();
+  const stats=(readJSON("questTopicStats",{})||{})[SUBJECT]||{};
+  const scored=pool.map(q=>{
+    let w=1;const e=stats[q[0]];
+    if(e&&e.total>=3){const rate=(e.correct||0)/e.total;if(rate<0.6)w*=3;else if(rate>=0.8)w*=1.3;}
+    const basic=q[1]===1;
+    if(mode==="easy")w*=basic?2.2:0.35;else if(mode==="hard")w*=basic?0.8:1.9;
+    return{q,topic:q[0],key:Math.pow(Math.max(rng(),1e-9),1/w)};
+  }).sort((a,b)=>b.key-a.key);
+  const picked=[],counts={};
+  for(let pass=0;pass<2&&picked.length<n;pass++)for(const s of scored){
+    if(picked.length>=n)break;if(picked.includes(s.q))continue;
+    if(pass===0&&(counts[s.topic]||0)>=6)continue;
+    counts[s.topic]=(counts[s.topic]||0)+1;picked.push(s.q);
+  }
+  return picked;
+}
+function makeQuestions(dateKey){
+  const rng=mulberry32(hashSeed("science-daily-v1:"+dateKey));
+  const shuffle=a=>{const x=a.slice();for(let i=x.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[x[i],x[j]]=[x[j],x[i]];}return x;};
+  const c=pick(CHOICE,8,rng).map(([topic,lv,prompt,answer,choices,exp])=>({topic,lv,prompt,answer,choices:shuffle(choices),exp,choice:true}));
+  const t=pick(TYPED,7,rng).map(([topic,lv,prompt,answer,variants,exp])=>({topic,lv,prompt,answer,variants,exp,choice:false}));
+  return [...c,...t];
+}
+const dateKey=todayInJapan();
+const questions=makeQuestions(dateKey);
+let current=0,score=0,answered=false,missed=[];
+$("todayLabel").textContent=dateKey+" の問題です。全"+(CHOICE.length+TYPED.length)+"問の中から15問出ます。";
+function showLastResult(){const s=readJSON(LAST_KEY,null);if(s)$("lastResult").textContent="前回の記録："+s.date+" に "+s.score+"/"+s.total+" 問正解";}
+showLastResult();
+let voiceText="";
+function speakExplain(){
+  if(!("speechSynthesis" in window))return;
+  if(speechSynthesis.speaking){speechSynthesis.cancel();$("explainVoiceButton").textContent="🔊 解説を聞く";return;}
+  const u=new SpeechSynthesisUtterance(voiceText);u.lang="ja-JP";u.rate=0.95;
+  const v=(speechSynthesis.getVoices()||[]).find(v=>v.lang&&v.lang.toLowerCase().startsWith("ja"));if(v)u.voice=v;
+  u.onend=()=>{$("explainVoiceButton").textContent="🔊 解説を聞く";};
+  $("explainVoiceButton").textContent="⏹ 止める";speechSynthesis.speak(u);
+}
+$("explainVoiceButton").addEventListener("click",speakExplain);
+window.addEventListener("pagehide",()=>{try{speechSynthesis.cancel();}catch(e){}});
+function renderQuestion(){
+  try{speechSynthesis.cancel();}catch(e){}
+  const q=questions[current];answered=false;
+  $("categoryBadge").textContent=q.topic;
+  $("typeBadge").textContent=q.choice?"4択":"記述";
+  $("counter").textContent=(current+1)+" / "+questions.length+" 問";
+  $("progress").style.width=(current/questions.length*100)+"%";
+  $("questionText").textContent=q.prompt;
+  $("questionSub").textContent=q.choice?"正しいものを選ぼう（4択）":"答えを書こう（記述）";
+  $("choices").classList.toggle("hidden",!q.choice);
+  $("typingArea").classList.toggle("hidden",q.choice);
+  $("answerInput").value="";$("answerInput").disabled=false;
+  $("checkButton").classList.remove("hidden");
+  $("feedback").className="feedback";$("feedback").textContent="";
+  $("explainVoiceButton").classList.add("hidden");
+  $("nextButton").classList.add("hidden");
+  $("nextButton").textContent=current===questions.length-1?"結果を見る":"次の問題へ";
+  const box=$("choices");box.innerHTML="";
+  (q.choices||[]).forEach(choice=>{
+    const b=document.createElement("button");b.type="button";b.className="choice";b.textContent=choice;
+    b.addEventListener("click",()=>answerChoice(choice,b));box.appendChild(b);
+  });
+  if(!q.choice)setTimeout(()=>$("answerInput").focus(),50);
+}
+function recordStats(topic,correct){
+  try{
+    const all=readJSON("questTopicStats",{})||{};all[SUBJECT]=all[SUBJECT]||{};
+    const e=all[SUBJECT][topic]||{correct:0,total:0};
+    e.total++;if(correct)e.correct++;e.lastDate=dateKey;all[SUBJECT][topic]=e;
+    localStorage.setItem("questTopicStats",JSON.stringify(all));
+    if(correct){let g=parseInt(localStorage.getItem("questGoldEarned")||"0",10);if(!(g>=0))g=0;localStorage.setItem("questGoldEarned",String(g+1));}
+  }catch(e){}
+}
+function showFeedback(q,correct){
+  const fb=$("feedback");fb.className="feedback "+(correct?"ok":"ng");
+  fb.textContent=(correct?"正解です。":"惜しいです。")+" 答え："+q.answer+"　"+q.exp;
+  voiceText="答えは"+q.answer+"。"+q.exp;
+  $("explainVoiceButton").textContent="🔊 解説を聞く";
+  $("explainVoiceButton").classList.toggle("hidden",!("speechSynthesis" in window));
+  $("progress").style.width=((current+1)/questions.length*100)+"%";
+  $("nextButton").classList.remove("hidden");
+}
+function answerChoice(choice,button){
+  if(answered)return;answered=true;const q=questions[current];
+  const correct=choice===q.answer;if(correct)score++;recordStats(q.topic,correct);
+  if(!correct)missed.push(q);
+  [...$("choices").children].forEach(b=>{b.disabled=true;
+    if(b.textContent===q.answer)b.classList.add("correct");
+    else if(b===button)b.classList.add("wrong");else b.classList.add("dim");});
+  showFeedback(q,correct);
+}
+function normalize(raw){return String(raw).replace(/[Ａ-Ｚａ-ｚ０-９]/g,ch=>String.fromCharCode(ch.charCodeAt(0)-0xFEE0)).trim().toLowerCase().replace(/\s+/g,"");}
+function answerTyped(){
+  if(answered)return;const q=questions[current];
+  const value=normalize($("answerInput").value);
+  if(!value){const fb=$("feedback");fb.className="feedback ng";fb.textContent="答えを入力してください。";return;}
+  answered=true;
+  const correct=value===normalize(q.answer)||(q.variants||[]).some(v=>value===normalize(v));
+  if(correct)score++;recordStats(q.topic,correct);
+  if(!correct)missed.push(q);
+  $("answerInput").disabled=true;$("checkButton").classList.add("hidden");
+  showFeedback(q,correct);
+}
+function finish(){
+  try{speechSynthesis.cancel();}catch(e){}
+  $("quizScreen").classList.add("hidden");$("resultScreen").classList.remove("hidden");
+  $("scoreText").textContent=score+" / "+questions.length+" 問";
+  const r=score/questions.length;
+  $("resultMessage").textContent=r===1?"全問正解です。すばらしい！":r>=0.7?"よくできました。間違えた問題だけ見直そう。":r>=0.45?"おつかれさま。下の問題を見直すと、次はもっと取れるよ。":"おつかれさま。下の解説を読んでみよう。次はやさしめに調整されるよ。";
+  const list=$("reviewList");list.innerHTML="";
+  missed.forEach(q=>{const li=document.createElement("li");li.textContent=q.prompt+" → "+q.answer+"　"+q.exp;list.appendChild(li);});
+  $("reviewBox").classList.toggle("hidden",missed.length===0);
+  try{
+    localStorage.setItem(LAST_KEY,JSON.stringify({date:dateKey,score,total:questions.length}));
+    const h=readJSON(HISTORY_KEY,{})||{};h[dateKey]={score,total:questions.length};
+    localStorage.setItem(HISTORY_KEY,JSON.stringify(h));
+    if(window.sendGradeRecord)sendGradeRecord(SUBJECT,score,questions.length);
+  }catch(e){}
+}
+$("startButton").addEventListener("click",()=>{current=0;score=0;missed=[];
+  $("startScreen").classList.add("hidden");$("resultScreen").classList.add("hidden");
+  $("quizScreen").classList.remove("hidden");renderQuestion();});
+$("checkButton").addEventListener("click",answerTyped);
+$("answerInput").addEventListener("keydown",e=>{if(e.key!=="Enter")return;if(!answered)answerTyped();else $("nextButton").click();});
+$("nextButton").addEventListener("click",()=>{if(current<questions.length-1){current++;renderQuestion();}else finish();});
+$("retryButton").addEventListener("click",()=>{$("resultScreen").classList.add("hidden");$("startScreen").classList.remove("hidden");showLastResult();});
+</script>
+<script>
+/* grade-record: 同意した場合のみ成績を送信（既存教科と同じ仕組み） */
+window.sendGradeRecord=function(subject,score,total,code){
+  try{if(localStorage.getItem("questGradeConsent")!=="yes")return;}catch(_){return;}
+  try{
+    var learner=code||localStorage.getItem("mathDailyLearnerCode")||"未設定";
+    var topics={};try{topics=(JSON.parse(localStorage.getItem("questTopicStats")||"{}")[subject]||{})}catch(e){}
+    var body=new URLSearchParams();
+    body.set("entry.706512054",dateKey);
+    body.set("entry.1686771775",learner);
+    body.set("entry.265839149",subject);
+    body.set("entry.518466502",String(score));
+    body.set("entry.1456602884",String(total));
+    body.set("entry.2022452744",new Date().toISOString());
+    body.set("entry.1235772036",JSON.stringify(topics));
+    fetch("https://docs.google.com/forms/d/e/1FAIpQLSfTYoh7W357KsskmbUSxOf-1pRmKhF54_GzGSPPWKsgrMxJWA/formResponse",{method:"POST",mode:"no-cors",body:body}).catch(function(){});
+  }catch(e){}
+};
+</script>
+</body></html>

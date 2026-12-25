@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>毎日社会クエスト</title>
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
+<style>
+:root{color-scheme:light;--bg:#ffd8a8;--card:#fffaf0;--text:#172033;--muted:#6b6480;--accent:#e8590c;--border:#172033}
+*{box-sizing:border-box}body{margin:0;font-family:"Hiragino Maru Gothic ProN","Yu Gothic UI","Noto Sans JP",system-ui,sans-serif;background:radial-gradient(circle at 18px 18px,rgba(255,255,255,.45) 0 5px,transparent 6px) 0 0/46px 46px,var(--bg);color:var(--text);padding:6px}
+main{width:min(780px,100%);margin:8px auto}
+.card{background:var(--card);border:4px solid var(--border);border-radius:24px;padding:14px;box-shadow:0 8px 0 var(--border)}
+h1{font-size:26px;margin:4px 0;font-weight:900}h2{font-size:24px;margin:4px 0}
+.badge{display:inline-block;padding:4px 10px;border:3px solid var(--border);border-radius:999px;background:#fff;font-weight:900;font-size:13px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.spacer{flex:1}.muted{color:var(--muted)}
+button{border:3px solid var(--border);border-radius:16px;padding:10px 16px;font:inherit;font-weight:900;cursor:pointer;background:var(--accent);color:#fff;box-shadow:0 5px 0 var(--border)}
+button.secondary{background:#fff;color:var(--text)}button:disabled{cursor:default}
+.progressWrap{height:16px;background:#fff;border:3px solid var(--border);border-radius:999px;overflow:hidden;margin:8px 0}
+.progress{height:100%;width:0;background:repeating-linear-gradient(45deg,#20b486 0 14px,#35d0a5 14px 28px);transition:width .25s}
+.question{font-size:24px;font-weight:900;line-height:1.35;margin:10px 0 4px;overflow-wrap:anywhere}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.choice{background:#fff;color:var(--text);text-align:left;font-size:17px;padding:12px;min-height:52px}
+.choice.correct{background:#b8f3dc}.choice.wrong{background:#ffc9c9}.choice.dim{opacity:.55}
+input{width:100%;font:inherit;font-size:22px;font-weight:900;padding:12px;border:3px solid var(--border);border-radius:16px;background:#fff;color:var(--text)}
+.feedback{border:3px solid var(--border);border-radius:16px;padding:12px;margin-top:12px;line-height:1.6;display:none;font-weight:800;font-size:17px}
+.feedback.ok{display:block;background:#d9fbe9}.feedback.ng{display:block;background:#ffe1e0}
+.score{font-size:48px;font-weight:900;margin:8px 0}.hidden{display:none!important}.small{font-size:14px}
+.mission{margin:12px 0;padding:12px;background:#fff;border:3px solid var(--border);border-radius:20px;box-shadow:0 5px 0 var(--border)}
+.review{margin:12px 0;padding:12px;background:#fff;border:3px solid var(--border);border-radius:20px}
+.review ul{margin:6px 0 0;padding-left:20px;line-height:1.8;font-weight:800}
+.bossEmoji{font-size:56px;line-height:1}
+#nextButton{position:sticky;bottom:10px;width:100%;font-size:20px;padding:14px;margin-top:12px;background:#20b486}
+</style></head><body><main>
+<section id="startScreen" class="card">
+<div class="row"><span class="bossEmoji" aria-hidden="true">🗾</span><div>
+<span class="badge">中1・中2 社会クエスト</span>
+<h1>毎日社会クエスト</h1><p id="todayLabel" class="muted" style="margin:2px 0"></p></div></div>
+<div class="mission"><b>今日のミッション　15問クリアしよう</b>
+<p class="muted" style="margin:4px 0">中1・中2の地理・歴史が毎日15問。 前半8問は4択、後半7問は記述。難易度は記録に合わせて自動調整（約7割正解が目標）だよ。</p></div>
+<button id="startButton" type="button">今日の問題を始める</button>
+<p id="lastResult" class="muted small"></p>
+<p class="small"><a href="index.html">← トップ画面へ戻る</a></p>
+</section>
+<section id="quizScreen" class="card hidden" aria-live="polite">
+<div class="row"><span id="categoryBadge" class="badge"></span><span id="typeBadge" class="badge"></span><span class="spacer"></span><strong id="counter"></strong></div>
+<div class="progressWrap"><div id="progress" class="progress"></div></div>
+<div id="questionText" class="question"></div>
+<p class="muted small" id="questionSub" style="margin:2px 0"></p>
+<div id="choices" class="choices"></div>
+<div id="typingArea" class="hidden"><label for="answerInput"><b>答えを入力</b></label>
+<input id="answerInput" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="答えを書こう">
+<div class="row" style="margin-top:10px"><button id="checkButton" type="button">答え合わせ</button></div></div>
+<div id="feedback" class="feedback"></div>
+<button id="explainVoiceButton" type="button" class="secondary hidden" style="margin-top:8px">🔊 解説を聞く</button>
+<button id="nextButton" type="button" class="hidden">次の問題へ</button>
+</section>
+<section id="resultScreen" class="card hidden">
+<span class="badge">クエスト完了</span><h2>今日のチャレンジ結果</h2>
+<div id="scoreText" class="score"></div><p id="resultMessage"></p>
+<div id="reviewBox" class="review hidden"><strong>もう一度見直そう</strong><ul id="reviewList"></ul></div>
+<button id="retryButton" type="button" class="secondary">トップへ戻る</button>
+</section></main>
+<script>
+"use strict";
+/* social-science-v1: 社会15問・理科15問（合計30問）。日付シードで毎日問題が変わる。
+   難易度自動調整: 端末の分野別記録＋直近成績で、苦手分野多め・基礎/標準の配分を変え約7割正解を狙う。 */
+const SUBJECT="社会", HISTORY_KEY="socialDailyHistory", LAST_KEY="socialDailyLastResult";
+const CHOICE=[["地理", 1, "日本の首都はどこ？", "東京", ["東京", "大阪", "京都", "名古屋"], "日本の政治の中心は東京だよ。"], ["地理", 1, "日本で一番大きい島は？", "本州", ["本州", "北海道", "九州", "四国"], "本州が日本最大の島だよ。"], ["地理", 1, "日本で一番高い山は？", "富士山", ["富士山", "北岳", "奥穂高岳", "槍ヶ岳"], "富士山は標高3776mだよ。"], ["地理", 1, "日本で一番長い川は？", "信濃川", ["信濃川", "利根川", "石狩川", "天竜川"], "信濃川が日本一長い川だよ。"], ["地理", 1, "愛知県の県庁所在地は？", "名古屋市", ["名古屋市", "豊田市", "岡崎市", "一宮市"], "愛知県の県庁は名古屋市にあるよ。"], ["地理", 1, "北海道の道庁所在地は？", "札幌市", ["札幌市", "函館市", "旭川市", "釧路市"], "北海道の中心は札幌市だよ。"], ["地理", 1, "沖縄県の県庁所在地は？", "那覇市", ["那覇市", "沖縄市", "石垣市", "宮古島市"], "沖縄県の県庁は那覇市だよ。"], ["地理", 1, "地球で一番大きい大陸は？", "ユーラシア大陸", ["ユーラシア大陸", "アフリカ大陸", "北アメリカ大陸", "オーストラリア大陸"], "アジアとヨーロッパを合わせた大陸だよ。"], ["地理", 1, "地球で一番大きい海（大洋）は？", "太平洋", ["太平洋", "大西洋", "インド洋", "北極海"], "太平洋が世界最大の大洋だよ。"], ["地理", 1, "赤道が通る大陸はどれ？", "アフリカ大陸", ["アフリカ大陸", "ヨーロッパ", "オーストラリア大陸", "南極大陸"], "赤道はアフリカ大陸の真ん中を通るよ。"], ["地理", 2, "日本標準時の基準になる東経は？", "135度", ["135度", "140度", "130度", "120度"], "兵庫県明石市を通る東経135度が基準だよ。"], ["地理", 2, "夏に日本へ吹く、湿った風は？", "南東の季節風", ["南東の季節風", "北西の季節風", "偏西風", "貿易風"], "夏は太平洋から南東の季節風が吹くよ。"], ["地理", 2, "冬に日本海側で雪が多くなる主な理由は？", "北西の季節風が日本海で湿気を含む", ["北西の季節風が日本海で湿気を含む", "太平洋の水温が下がる", "台風が多い", "偏西風が止まる"], "乾いた風が日本海で水分を吸って雪を降らせるよ。"], ["地理", 2, "リアス海岸がみられる代表的な地域は？", "三陸海岸", ["三陸海岸", "九十九里浜", "有明海沿岸", "石狩平野"], "入り江が入り組んだ海岸だよ。"], ["地理", 2, "日本の工業地帯で、東京湾沿岸にあるのは？", "京浜工業地帯", ["京浜工業地帯", "中京工業地帯", "阪神工業地帯", "北九州工業地帯"], "東京・横浜を中心とする工業地帯だよ。"], ["地理", 2, "自動車工業がさかんな中京工業地帯の中心都市は？", "名古屋", ["名古屋", "大阪", "神戸", "福岡"], "愛知県を中心に自動車工業が集まっているよ。"], ["地理", 2, "人口が都市に集中し、農村で人口が減る現象は？", "過疎", ["過疎", "過密", "都市化", "ドーナツ化現象"], "人口が減って生活が成り立ちにくくなることだよ。"], ["地理", 2, "等高線の間隔が狭い場所は、どんな地形？", "急な斜面", ["急な斜面", "ゆるやかな斜面", "平らな土地", "谷の底"], "等高線が混むほど傾斜が急だよ。"], ["地理", 2, "地図で実際の距離を縮めた割合を何という？", "縮尺", ["縮尺", "方位", "等高線", "凡例"], "例えば5万分の1などと表すよ。"], ["地理", 2, "ブラジルで話される主な言語は？", "ポルトガル語", ["ポルトガル語", "スペイン語", "英語", "フランス語"], "南アメリカでポルトガル語が公用語なのはブラジルだよ。"], ["歴史", 1, "日本で米づくりが広まった時代は？", "弥生時代", ["弥生時代", "縄文時代", "古墳時代", "奈良時代"], "弥生時代に稲作と金属器が広まったよ。"], ["歴史", 1, "縄文時代の人々が使った、縄目の模様の土器は？", "縄文土器", ["縄文土器", "弥生土器", "須恵器", "土師器"], "縄で模様をつけた土器だよ。"], ["歴史", 1, "奈良に都（平城京）が置かれたのは何世紀？", "8世紀", ["8世紀", "7世紀", "9世紀", "6世紀"], "710年に平城京へ都が移ったよ。"], ["歴史", 1, "東大寺の大仏をつくった天皇は？", "聖武天皇", ["聖武天皇", "桓武天皇", "天武天皇", "推古天皇"], "国の平和を願って大仏をつくらせたよ。"], ["歴史", 1, "平安京に都を移した天皇は？", "桓武天皇", ["桓武天皇", "聖武天皇", "後醍醐天皇", "明治天皇"], "794年に平安京へ移ったよ。"], ["歴史", 1, "鎌倉幕府を開いた人物は？", "源頼朝", ["源頼朝", "平清盛", "足利尊氏", "徳川家康"], "1192年ごろ、鎌倉に幕府を開いたよ。"], ["歴史", 1, "江戸幕府を開いた人物は？", "徳川家康", ["徳川家康", "織田信長", "豊臣秀吉", "徳川吉宗"], "1603年に江戸幕府を開いたよ。"], ["歴史", 1, "桶狭間の戦いで今川義元を破った人物は？", "織田信長", ["織田信長", "武田信玄", "上杉謙信", "伊達政宗"], "1560年の戦いだよ。"], ["歴史", 1, "全国統一をほぼ果たし、太閤検地を行った人物は？", "豊臣秀吉", ["豊臣秀吉", "織田信長", "徳川家康", "足利義満"], "検地で田畑の面積と収穫量を調べたよ。"], ["歴史", 1, "鎖国中に外国との貿易が許された港は？", "長崎", ["長崎", "横浜", "神戸", "函館"], "オランダ・中国との貿易が長崎で行われたよ。"], ["歴史", 2, "大化の改新が始まった年は？", "645年", ["645年", "701年", "710年", "794年"], "中大兄皇子らが改革を始めたよ。"], ["歴史", 2, "十七条の憲法を定めたとされる人物は？", "聖徳太子", ["聖徳太子", "蘇我馬子", "中臣鎌足", "藤原道長"], "役人の心構えを示したものだよ。"], ["歴史", 2, "遣唐使を廃止した人物は？", "菅原道真", ["菅原道真", "藤原道長", "小野妹子", "阿倍仲麻呂"], "894年に派遣が止められたよ。"], ["歴史", 2, "摂関政治の全盛期を築いた人物は？", "藤原道長", ["藤原道長", "藤原頼通", "平清盛", "源頼朝"], "「望月の歌」で有名だよ。"], ["歴史", 2, "元寇（蒙古襲来）があった時代は？", "鎌倉時代", ["鎌倉時代", "平安時代", "室町時代", "江戸時代"], "1274年と1281年に攻めてきたよ。"], ["歴史", 2, "室町幕府を開いた人物は？", "足利尊氏", ["足利尊氏", "足利義満", "新田義貞", "後醍醐天皇"], "1338年に征夷大将軍になったよ。"], ["歴史", 2, "金閣を建てた室町幕府の将軍は？", "足利義満", ["足利義満", "足利義政", "足利尊氏", "足利義昭"], "京都の北山に金閣を建てたよ。"], ["歴史", 2, "応仁の乱が始まった年は？", "1467年", ["1467年", "1338年", "1560年", "1600年"], "戦国時代へ進むきっかけになったよ。"], ["歴史", 2, "関ヶ原の戦いがあった年は？", "1600年", ["1600年", "1575年", "1582年", "1615年"], "徳川家康が勝利したよ。"], ["歴史", 2, "江戸時代、将軍の跡継ぎ問題などで行われた、参勤交代は誰の義務？", "大名", ["大名", "農民", "町人", "僧侶"], "大名が江戸と領地を行き来した制度だよ。"]];
+const TYPED=[["地理", 1, "日本の首都を書こう", "東京", ["とうきょう"], "東京", "日本の政治の中心だよ。"], ["地理", 1, "日本で一番高い山を書こう", "富士山", ["ふじさん"], "富士山", "標高3776mだよ。"], ["地理", 1, "愛知県の県庁所在地を書こう", "名古屋市", ["名古屋", "なごやし"], "名古屋市", "愛知県の中心都市だよ。"], ["地理", 1, "北海道の道庁所在地を書こう", "札幌市", ["札幌", "さっぽろし"], "札幌市", "北海道の中心だよ。"], ["地理", 1, "地球で一番大きい大洋を書こう", "太平洋", ["たいへいよう"], "太平洋", "世界最大の大洋だよ。"], ["地理", 1, "日本で一番大きい島を書こう", "本州", ["ほんしゅう"], "本州", "東京・大阪・名古屋がある島だよ。"], ["地理", 2, "日本標準時の基準になる東経は何度？数字で書こう", "135", ["135度", "東経135度"], "東経135度", "明石市を通る経線だよ。"], ["地理", 2, "入り江が入り組んだ海岸を何海岸という？", "リアス海岸", ["リアス式海岸", "リアス"], "リアス海岸", "三陸海岸が代表例だよ。"], ["地理", 2, "東京湾沿岸の工業地帯を書こう", "京浜工業地帯", ["京浜"], "京浜工業地帯", "東京・横浜が中心だよ。"], ["地理", 2, "地図で実際の距離を縮めた割合を書こう", "縮尺", ["しゅくしゃく"], "縮尺", "5万分の1などと表すよ。"], ["地理", 2, "等高線の間隔が狭いと斜面はどうなる？「急」か「ゆるやか」で書こう", "急", ["急な斜面"], "急な斜面", "等高線が混むほど急だよ。"], ["地理", 2, "夏に太平洋から吹く湿った風を書こう", "南東の季節風", ["南東季節風"], "南東の季節風", "夏は南東、冬は北西だよ。"], ["歴史", 1, "米づくりが広まった時代を書こう", "弥生時代", ["弥生"], "弥生時代", "稲作と金属器が広まったよ。"], ["歴史", 1, "鎌倉幕府を開いた人物を書こう", "源頼朝", ["みなもとのよりとも"], "源頼朝", "鎌倉に幕府を開いたよ。"], ["歴史", 1, "江戸幕府を開いた人物を書こう", "徳川家康", ["とくがわいえやす"], "徳川家康", "1603年に開いたよ。"], ["歴史", 1, "東大寺の大仏をつくった天皇を書こう", "聖武天皇", ["しょうむてんのう"], "聖武天皇", "奈良時代の天皇だよ。"], ["歴史", 1, "平安京に都を移した天皇を書こう", "桓武天皇", ["かんむてんのう"], "桓武天皇", "794年に移ったよ。"], ["歴史", 1, "太閤検地を行った人物を書こう", "豊臣秀吉", ["とよとみひでよし"], "豊臣秀吉", "田畑を調べたよ。"], ["歴史", 2, "大化の改新が始まった年を数字で書こう", "645", ["645年"], "645年", "中大兄皇子らの改革だよ。"], ["歴史", 2, "十七条の憲法を定めたとされる人物を書こう", "聖徳太子", ["しょうとくたいし", "厩戸皇子"], "聖徳太子", "推古天皇の摂政だよ。"], ["歴史", 2, "遣唐使を廃止した人物を書こう", "菅原道真", ["すがわらのみちざね"], "菅原道真", "894年のことだよ。"], ["歴史", 2, "金閣を建てた将軍を書こう", "足利義満", ["あしかがよしみつ"], "足利義満", "室町幕府3代将軍だよ。"], ["歴史", 2, "関ヶ原の戦いの年を数字で書こう", "1600", ["1600年"], "1600年", "徳川家康が勝ったよ。"], ["歴史", 2, "応仁の乱が始まった年を数字で書こう", "1467", ["1467年"], "1467年", "戦国時代へのきっかけだよ。"], ["歴史", 2, "大名が江戸と領地を行き来した制度を書こう", "参勤交代", ["さんきんこうたい"], "参勤交代", "幕府が大名を統制する制度だよ。"], ["地理", 2, "ブラジルの公用語を書こう", "ポルトガル語", ["ポルトガル"], "ポルトガル語", "南アメリカで例外だよ。"], ["地理", 1, "沖縄県の県庁所在地を書こう", "那覇市", ["那覇", "なはし"], "那覇市", "沖縄本島の南部だよ。"], ["歴史", 1, "鎖国中に貿易が許された港を書こう", "長崎", ["ながさき"], "長崎", "オランダ・中国と貿易したよ。"], ["歴史", 2, "元寇があった時代を書こう", "鎌倉時代", ["鎌倉"], "鎌倉時代", "1274年と1281年だよ。"], ["地理", 2, "農村で人口が減る現象を書こう", "過疎", ["かそ"], "過疎", "都市への人口集中が原因の一つだよ。"]];
+const $=id=>document.getElementById(id);
+function todayInJapan(){return new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Tokyo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());}
+function hashSeed(t){let h=2166136261;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
+function mulberry32(seed){return function(){let t=seed+=0x6D2B79F5;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};}
+function readJSON(k,f){try{const v=JSON.parse(localStorage.getItem(k)||"null");return v==null?f:v;}catch(e){return f;}}
+function adaptiveMode(){
+  const h=readJSON(HISTORY_KEY,{})||{};
+  const dates=Object.keys(h).sort().slice(-3);let s=0,t=0;
+  dates.forEach(d=>{if(h[d]&&h[d].total){s+=h[d].score||0;t+=h[d].total;}});
+  if(t<10){const st=(readJSON("questTopicStats",{})||{})[SUBJECT]||{};let n=0;Object.values(st).forEach(e=>n+=(e&&e.total)||0);return n<20?"easy":"normal";}
+  const r=s/t;return r<0.55?"easy":(r>0.85?"hard":"normal");
+}
+function pick(pool,n,rng){
+  const mode=adaptiveMode();
+  const stats=(readJSON("questTopicStats",{})||{})[SUBJECT]||{};
+  const scored=pool.map(q=>{
+    let w=1;const e=stats[q[0]];
+    if(e&&e.total>=3){const rate=(e.correct||0)/e.total;if(rate<0.6)w*=3;else if(rate>=0.8)w*=1.3;}
+    const basic=q[1]===1;
+    if(mode==="easy")w*=basic?2.2:0.35;else if(mode==="hard")w*=basic?0.8:1.9;
+    return{q,topic:q[0],key:Math.pow(Math.max(rng(),1e-9),1/w)};
+  }).sort((a,b)=>b.key-a.key);
+  const picked=[],counts={};
+  for(let pass=0;pass<2&&picked.length<n;pass++)for(const s of scored){
+    if(picked.length>=n)break;if(picked.includes(s.q))continue;
+    if(pass===0&&(counts[s.topic]||0)>=6)continue;
+    counts[s.topic]=(counts[s.topic]||0)+1;picked.push(s.q);
+  }
+  return picked;
+}
+function makeQuestions(dateKey){
+  const rng=mulberry32(hashSeed("social-daily-v1:"+dateKey));
+  const shuffle=a=>{const x=a.slice();for(let i=x.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[x[i],x[j]]=[x[j],x[i]];}return x;};
+  const c=pick(CHOICE,8,rng).map(([topic,lv,prompt,answer,choices,exp])=>({topic,lv,prompt,answer,choices:shuffle(choices),exp,choice:true}));
+  const t=pick(TYPED,7,rng).map(([topic,lv,prompt,answer,variants,exp])=>({topic,lv,prompt,answer,variants,exp,choice:false}));
+  return [...c,...t];
+}
+const dateKey=todayInJapan();
+const questions=makeQuestions(dateKey);
+let current=0,score=0,answered=false,missed=[];
+$("todayLabel").textContent=dateKey+" の問題です。全"+(CHOICE.length+TYPED.length)+"問の中から15問出ます。";
+function showLastResult(){const s=readJSON(LAST_KEY,null);if(s)$("lastResult").textContent="前回の記録："+s.date+" に "+s.score+"/"+s.total+" 問正解";}
+showLastResult();
+let voiceText="";
+function speakExplain(){
+  if(!("speechSynthesis" in window))return;
+  if(speechSynthesis.speaking){speechSynthesis.cancel();$("explainVoiceButton").textContent="🔊 解説を聞く";return;}
+  const u=new SpeechSynthesisUtterance(voiceText);u.lang="ja-JP";u.rate=0.95;
+  const v=(speechSynthesis.getVoices()||[]).find(v=>v.lang&&v.lang.toLowerCase().startsWith("ja"));if(v)u.voice=v;
+  u.onend=()=>{$("explainVoiceButton").textContent="🔊 解説を聞く";};
+  $("explainVoiceButton").textContent="⏹ 止める";speechSynthesis.speak(u);
+}
+$("explainVoiceButton").addEventListener("click",speakExplain);
+window.addEventListener("pagehide",()=>{try{speechSynthesis.cancel();}catch(e){}});
+function renderQuestion(){
+  try{speechSynthesis.cancel();}catch(e){}
+  const q=questions[current];answered=false;
+  $("categoryBadge").textContent=q.topic;
+  $("typeBadge").textContent=q.choice?"4択":"記述";
+  $("counter").textContent=(current+1)+" / "+questions.length+" 問";
+  $("progress").style.width=(current/questions.length*100)+"%";
+  $("questionText").textContent=q.prompt;
+  $("questionSub").textContent=q.choice?"正しいものを選ぼう（4択）":"答えを書こう（記述）";
+  $("choices").classList.toggle("hidden",!q.choice);
+  $("typingArea").classList.toggle("hidden",q.choice);
+  $("answerInput").value="";$("answerInput").disabled=false;
+  $("checkButton").classList.remove("hidden");
+  $("feedback").className="feedback";$("feedback").textContent="";
+  $("explainVoiceButton").classList.add("hidden");
+  $("nextButton").classList.add("hidden");
+  $("nextButton").textContent=current===questions.length-1?"結果を見る":"次の問題へ";
+  const box=$("choices");box.innerHTML="";
+  (q.choices||[]).forEach(choice=>{
+    const b=document.createElement("button");b.type="button";b.className="choice";b.textContent=choice;
+    b.addEventListener("click",()=>answerChoice(choice,b));box.appendChild(b);
+  });
+  if(!q.choice)setTimeout(()=>$("answerInput").focus(),50);
+}
+function recordStats(topic,correct){
+  try{
+    const all=readJSON("questTopicStats",{})||{};all[SUBJECT]=all[SUBJECT]||{};
+    const e=all[SUBJECT][topic]||{correct:0,total:0};
+    e.total++;if(correct)e.correct++;e.lastDate=dateKey;all[SUBJECT][topic]=e;
+    localStorage.setItem("questTopicStats",JSON.stringify(all));
+    if(correct){let g=parseInt(localStorage.getItem("questGoldEarned")||"0",10);if(!(g>=0))g=0;localStorage.setItem("questGoldEarned",String(g+1));}
+  }catch(e){}
+}
+function showFeedback(q,correct){
+  const fb=$("feedback");fb.className="feedback "+(correct?"ok":"ng");
+  fb.textContent=(correct?"正解です。":"惜しいです。")+" 答え："+q.answer+"　"+q.exp;
+  voiceText="答えは"+q.answer+"。"+q.exp;
+  $("explainVoiceButton").textContent="🔊 解説を聞く";
+  $("explainVoiceButton").classList.toggle("hidden",!("speechSynthesis" in window));
+  $("progress").style.width=((current+1)/questions.length*100)+"%";
+  $("nextButton").classList.remove("hidden");
+}
+function answerChoice(choice,button){
+  if(answered)return;answered=true;const q=questions[current];
+  const correct=choice===q.answer;if(correct)score++;recordStats(q.topic,correct);
+  if(!correct)missed.push(q);
+  [...$("choices").children].forEach(b=>{b.disabled=true;
+    if(b.textContent===q.answer)b.classList.add("correct");
+    else if(b===button)b.classList.add("wrong");else b.classList.add("dim");});
+  showFeedback(q,correct);
+}
+function normalize(raw){return String(raw).replace(/[Ａ-Ｚａ-ｚ０-９]/g,ch=>String.fromCharCode(ch.charCodeAt(0)-0xFEE0)).trim().toLowerCase().replace(/\s+/g,"");}
+function answerTyped(){
+  if(answered)return;const q=questions[current];
+  const value=normalize($("answerInput").value);
+  if(!value){const fb=$("feedback");fb.className="feedback ng";fb.textContent="答えを入力してください。";return;}
+  answered=true;
+  const correct=value===normalize(q.answer)||(q.variants||[]).some(v=>value===normalize(v));
+  if(correct)score++;recordStats(q.topic,correct);
+  if(!correct)missed.push(q);
+  $("answerInput").disabled=true;$("checkButton").classList.add("hidden");
+  showFeedback(q,correct);
+}
+function finish(){
+  try{speechSynthesis.cancel();}catch(e){}
+  $("quizScreen").classList.add("hidden");$("resultScreen").classList.remove("hidden");
+  $("scoreText").textContent=score+" / "+questions.length+" 問";
+  const r=score/questions.length;
+  $("resultMessage").textContent=r===1?"全問正解です。すばらしい！":r>=0.7?"よくできました。間違えた問題だけ見直そう。":r>=0.45?"おつかれさま。下の問題を見直すと、次はもっと取れるよ。":"おつかれさま。下の解説を読んでみよう。次はやさしめに調整されるよ。";
+  const list=$("reviewList");list.innerHTML="";
+  missed.forEach(q=>{const li=document.createElement("li");li.textContent=q.prompt+" → "+q.answer+"　"+q.exp;list.appendChild(li);});
+  $("reviewBox").classList.toggle("hidden",missed.length===0);
+  try{
+    localStorage.setItem(LAST_KEY,JSON.stringify({date:dateKey,score,total:questions.length}));
+    const h=readJSON(HISTORY_KEY,{})||{};h[dateKey]={score,total:questions.length};
+    localStorage.setItem(HISTORY_KEY,JSON.stringify(h));
+    if(window.sendGradeRecord)sendGradeRecord(SUBJECT,score,questions.length);
+  }catch(e){}
+}
+$("startButton").addEventListener("click",()=>{current=0;score=0;missed=[];
+  $("startScreen").classList.add("hidden");$("resultScreen").classList.add("hidden");
+  $("quizScreen").classList.remove("hidden");renderQuestion();});
+$("checkButton").addEventListener("click",answerTyped);
+$("answerInput").addEventListener("keydown",e=>{if(e.key!=="Enter")return;if(!answered)answerTyped();else $("nextButton").click();});
+$("nextButton").addEventListener("click",()=>{if(current<questions.length-1){current++;renderQuestion();}else finish();});
+$("retryButton").addEventListener("click",()=>{$("resultScreen").classList.add("hidden");$("startScreen").classList.remove("hidden");showLastResult();});
+</script>
+<script>
+/* grade-record: 同意した場合のみ成績を送信（既存教科と同じ仕組み） */
+window.sendGradeRecord=function(subject,score,total,code){
+  try{if(localStorage.getItem("questGradeConsent")!=="yes")return;}catch(_){return;}
+  try{
+    var learner=code||localStorage.getItem("mathDailyLearnerCode")||"未設定";
+    var topics={};try{topics=(JSON.parse(localStorage.getItem("questTopicStats")||"{}")[subject]||{})}catch(e){}
+    var body=new URLSearchParams();
+    body.set("entry.706512054",dateKey);
+    body.set("entry.1686771775",learner);
+    body.set("entry.265839149",subject);
+    body.set("entry.518466502",String(score));
+    body.set("entry.1456602884",String(total));
+    body.set("entry.2022452744",new Date().toISOString());
+    body.set("entry.1235772036",JSON.stringify(topics));
+    fetch("https://docs.google.com/forms/d/e/1FAIpQLSfTYoh7W357KsskmbUSxOf-1pRmKhF54_GzGSPPWKsgrMxJWA/formResponse",{method:"POST",mode:"no-cors",body:body}).catch(function(){});
+  }catch(e){}
+};
+</script>
+</body></html>
