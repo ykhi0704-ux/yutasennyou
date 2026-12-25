@@ -363,9 +363,9 @@ function mulberry32(seed) {
 }
 
 function makeQuestions(dateKey) {
-  // winter-30q: 冬休みは全教科30問（2026-12-23から）。戻すときはこの日付を変える/消すだけ。
-  const WINTER_30_START = "2026-12-23";
-  const isWinter30 = dateKey >= WINTER_30_START;
+  // daily-20q: 2026-12-25夜の希望で1日20問（30問は長すぎるため）。
+  const DAILY_20_START = "2026-12-25";
+  const isDaily20 = dateKey >= DAILY_20_START;
   const rng = mulberry32(hashSeed("english-daily:" + dateKey));
   const shuffle = (arr) => {
     const a = arr.slice();
@@ -383,9 +383,8 @@ function makeQuestions(dateKey) {
   const pool = (cat, easySet) => shuffle(WORDS.filter(w => w[2] === cat && (!easySet || easySet.has(w[0]))));
   // adaptive-v1: 分野（品詞）ごとの正解率と直近成績で、苦手品詞を多めに・基礎単語の割合を調整
   const QA = (typeof window !== "undefined" && window.QuestAdaptive) ? window.QuestAdaptive : null;
-  const catCounts = isWinter30 ? { "動詞": 12, "名詞": 9, "形容詞": 6, "副詞": 3 }
-                               : { "動詞": 8, "名詞": 6, "形容詞": 4, "副詞": 2 };
-  if (QA) QA.adjustCounts("英単語", catCounts, isWinter30 ? 2 : 1);
+  const catCounts = { "動詞": 8, "名詞": 6, "形容詞": 4, "副詞": 2 }; /* daily-20q: 合計20問・各品詞最低1問 */
+  if (QA) QA.adjustCounts("英単語", catCounts, 1);
   const pickCat = (cat, easySet) => {
     const n = catCounts[cat];
     const easy = pool(cat, easySet);
@@ -407,7 +406,7 @@ function makeQuestions(dateKey) {
     ...pickCat("形容詞", EASY_ADJ),
     ...pickCat("副詞", EASY_ADV)
   ];
-  const picked = shuffle(pickedRaw).slice(0, isWinter30 ? 30 : 20);
+  const picked = shuffle(pickedRaw).slice(0, 20);
   return picked.map((entry, index) => {
     const [word, meaning, category] = entry;
     const englishToJapanese = index < picked.length / 2;

@@ -383,9 +383,9 @@ function mulberry32(seed) {
 }
 
 function makeQuestions(dateKey) {
-  // winter-30q: 冬休みは全教科30問（2026-12-23から）。戻すときはこの日付を変える/消すだけ。
-  const WINTER_30_START = "2026-12-23";
-  const isWinter30 = dateKey >= WINTER_30_START;
+  // daily-20q: 2026-12-25夜の希望で1日20問（30問は長すぎるため）。
+  const DAILY_20_START = "2026-12-25";
+  const isDaily20 = dateKey >= DAILY_20_START;
   const rng = mulberry32(hashSeed("japanese-daily-easy-v2:" + dateKey));
   const shuffle = (arr) => { const a = arr.slice(); for (let i=a.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; };
   const weak = ["活用", "敬語", "慣用句", "古典"];
@@ -404,7 +404,7 @@ function makeQuestions(dateKey) {
     return shuffle(picked.slice(0, total));
   };
   const weakOrder = shuffle(weak.slice());
-  const half = isWinter30 ? 15 : 5;
+  const half = isDaily20 ? 10 : 5; /* daily-20q: 前半10問4択＋後半10問記述 */
   // adaptive-v1: 端末の分野別記録で苦手分野を多めに。記録が少ない/直近が低いときは基礎分野（漢字・語句など）中心
   const BASIC_TOPICS = new Set(["漢字の読み","漢字の書き","語句","四字熟語","文の成分","表現"]);
   const QA = (typeof window !== "undefined" && window.QuestAdaptive) ? window.QuestAdaptive : null;

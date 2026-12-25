@@ -309,9 +309,9 @@ function mulberry32(seed) {
 }
 
 function makeQuestions(dateKey) {
-  // winter-30q: 冬休みは全教科30問（2026-12-23から）。戻すときはこの日付を変える/消すだけ。
-  const WINTER_30_START = "2026-12-23";
-  const isWinter30 = dateKey >= WINTER_30_START;
+  // daily-20q: 2026-12-25夜の希望で1日20問（30問は長すぎるため）。戻すときはこの日付を変える/消すだけ。
+  const DAILY_20_START = "2026-12-25";
+  const isDaily20 = dateKey >= DAILY_20_START;
   // easy-math-v3: 割合・確率を中心に基礎から。割合4問＋確率4問＋分数2問＋小数2問＋平均2問＋その他1問＝15問。
   const rng = mulberry32(hashSeed("math-daily-basic-v3:" + dateKey));
   const ri = (min, max) => Math.floor(rng() * (max - min + 1)) + min;
@@ -702,11 +702,11 @@ function makeQuestions(dateKey) {
     }
     questions.push(make(topic ? topicLevel(topic) : 1));
   };
-  const mult = isWinter30 ? 2 : 1; // all-topics-v1 冬休み30問: 割合5・確率6・分数2・小数2・平均2＋全分野カバー13問
+  const mult = 1; // all-topics-v1 20問: 割合3・確率3・分数1・小数1・平均1＋全分野カバー11問＝20問（全16分野最低1問）
   const takeMakers = (arr, n) => { const sh = shuffle(arr); const out = [];
     for (let i = 0; i < n; i++) out.push(sh[i % sh.length]); return out; };
   // adaptive-v1: 苦手分野（60%未満）の出題を増やし、得意分野から回す（合計は変えない）
-  const counts = isWinter30 ? { "割合": 5, "確率": 6, "分数": 2, "小数": 2, "平均": 2 }
+  const counts = isDaily20 ? { "割合": 3, "確率": 3, "分数": 1, "小数": 1, "平均": 1 }
                             : { "割合": 2, "確率": 2, "分数": 1, "小数": 1, "平均": 1 };
   if (typeof window !== "undefined" && window.QuestAdaptive) window.QuestAdaptive.adjustCounts("数学", counts, mult);
   takeMakers(topicLevel("割合") >= 2 ? wariaiHard : wariai, counts["割合"]).forEach((make) => add(make));
@@ -715,9 +715,8 @@ function makeQuestions(dateKey) {
   for (let i = 0; i < counts["小数"]; i++) add(shosu, "小数");
   for (let i = 0; i < counts["平均"]; i++) add(heikin, "平均");
   const coverTopics = ["比","速さ","単位","面積","正負の数","文字式","一次方程式","比例","式の計算","連立方程式","一次関数"];
-  if (isWinter30) {
-    coverTopics.forEach((t) => add(coverQ(t), t));
-    add(coverQ("比"), "比"); add(coverQ("速さ"), "速さ"); /* 30問に合わせる追加2問 */
+  if (isDaily20) {
+    coverTopics.forEach((t) => add(coverQ(t), t)); /* カバー11分野を最低1問ずつ */
   } else {
     /* 15問では全16分野は入らないので、カバー分野を日替わりで回す */
     const start = hashSeed(dateKey) % coverTopics.length;
@@ -762,7 +761,7 @@ let questions = makeQuestions(dateKey);
  if(t)t.textContent="今日のミッション　"+n+"問クリアしよう";
  const rb=document.getElementById("retryButton");if(rb)rb.textContent="もう一度挑戦する（新しい"+n+"問）";
  const m=document.querySelector(".missionCard .muted, .card .muted");
- if(m)m.textContent=m.textContent.replace("15問です",n+"問です").replace("割合4問・確率4問","割合"+(n===30?8:4)+"問・確率"+(n===30?8:4)+"問");})();
+ if(m)m.textContent=m.textContent.replace("15問です",n+"問です").replace("割合4問・確率4問","割合"+(n===20?3:4)+"問・確率"+(n===20?3:4)+"問");})();
 let attemptNo = 1;
 let current = 0;
 let score = 0;

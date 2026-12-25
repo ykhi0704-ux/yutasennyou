@@ -386,12 +386,12 @@ function mulberry32(seed) {
 
 
 function makeQuestions(dateKey) {
-  // winter-30q: 冬休みは全教科30問（2026-12-23から）。戻すときはこの日付を変える/消すだけ。
-  const WINTER_30_START = "2026-12-23";
-  const isWinter30 = dateKey >= WINTER_30_START;
+  // daily-20q: 2026-12-25夜の希望で1日20問（30問は長すぎるため）。
+  const DAILY_20_START = "2026-12-25";
+  const isDaily20 = dateKey >= DAILY_20_START;
   const rng = mulberry32(hashSeed("grammar-daily:" + dateKey));
   const shuffle = (arr) => { const a = arr.slice(); for (let i=a.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; };
-  const total = isWinter30 ? 30 : 10;
+  const total = isDaily20 ? 20 : 10; /* daily-20q */
   // adaptive-v1: 苦手分野を多めに。基礎分野と少し難しい分野（比較・不定詞・受動態・現在完了など）の配分を直近成績で調整
   const BASIC_TOPICS = new Set(["be動詞","一般動詞","三単現","否定文","疑問文","疑問詞","代名詞","前置詞","進行形","過去形","未来","助動詞"]);
   const QA = (typeof window !== "undefined" && window.QuestAdaptive) ? window.QuestAdaptive : null;
@@ -432,7 +432,7 @@ let formulaStep = 0;
 let formulaFirstTry = 0;
 let formulaStepWrong = false;
 
-$("todayLabel").textContent = `${dateKey} の問題です。全${FORMULA.length}問の中から${questions.length}問出ます。（ver.195）`;
+$("todayLabel").textContent = `${dateKey} の問題です。全${FORMULA.length}問の中から${questions.length}問出ます。（ver.196）`;
 
 function bossSVG(color, mark, small = false) {
   return `<svg class="boss${small ? " smallBoss" : ""}" viewBox="0 0 160 160" role="img" aria-label="英文法ボス">

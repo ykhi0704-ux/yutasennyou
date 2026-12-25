@@ -198,8 +198,8 @@ body.manualLock{overflow:hidden} /* fixes-v187: 説明書表示中は背景固�
       <ul style="margin:0;padding-left:22px">
         <li>スタート画面で「▶ スタート」を押すと、キャラクター選択画面になります。「🎲 ランダムで選ぶ」でキャラクターを決めて、「このキャラで村へ行く（外部サイト）」を押すと、確認画面のあと、村づくりゲームが外部サイトで新しいタブに開きます（この画面はそのまま残ります）。キャラクター選択は1日1回だけです。その日すでに選んでいたら、スタートを押すとその日のキャラクターが表示され、クエスト一覧へ行くか、村（外部サイト）へ行くかを選べます。日付が変わると、また1回選べます。</li>
         <li>勉強をしたいときは、キャラクター選択画面の「クエスト一覧へ」を押すと、クエスト一覧（トップ画面）に行けます。村の学校から入ったときは、スタート画面とキャラクター選択を飛ばして、クエスト一覧に直接行きます。</li>
-        <li>クエストは、数学・英単語・英文法・国語・社会（15問）・理科（15問）・復習クエスト（毎週金曜日だけ）・数独・おつり検定があります。問題は日付が変わると新しくなります。</li>
-        <li>数学・英単語・英文法・国語・社会・理科・復習クエストでは、1問正解するごとに1ゴールドもらえます（数独とおつり検定ではゴールドはもらえません）。ゴールドは村で買い物などに使えます。</li>
+        <li>クエストは、数学・英単語・英文法・国語・社会・理科（各20問）・復習クエスト（毎週金曜日だけ）・数独があります。問題は日付が変わると新しくなります。</li>
+        <li>数学・英単語・英文法・国語・社会・理科・復習クエストでは、1問正解するごとに1ゴールドもらえます（数独ではゴールドはもらえません）。ゴールドは村で買い物などに使えます。</li>
         <li>正解した問題が50問たまるごとに、レベルが1つ上がります。</li>
         <li>問題のむずかしさは、これまでの記録に合わせて自動で調整されます。だいたい7割くらい正解できる難しさを目指しています。</li>
       </ul>
@@ -271,7 +271,7 @@ body.manualLock{overflow:hidden} /* fixes-v187: 説明書表示中は背景固�
 <noscript><style>#openingScreen{display:none}</style></noscript>
 <script>
 (function(){
-  var OPENING_VERSION=195; /* バージョン表記: 修正のたびにこの数字を1増やす（GitHubのコミット数に合わせる） */
+  var OPENING_VERSION=196; /* バージョン表記: 修正のたびにこの数字を1増やす（GitHubのコミット数に合わせる） */
   var versionEl=document.getElementById("openingVersion");
   if(versionEl)versionEl.textContent="ver."+OPENING_VERSION;
   /* 季節感: 12月・1月だけ雪がちらつく（Asia/Tokyoの月で自動切替） */
@@ -384,7 +384,7 @@ body.manualLock{overflow:hidden} /* fixes-v187: 説明書表示中は背景固�
         <p style="margin:16px 0 0"><span class="go blue">▶ スタート</span></p>
       </a>
 
-      <a class="app" href="grammar-daily.html?v=192">
+      <a class="app" href="grammar-daily.html?v=196">
         <div id="grammarBoss" aria-hidden="true"></div>
         <div class="stars" aria-hidden="true">★★★</div>
         <div class="appTitle">毎日英文法クエスト</div>
@@ -405,21 +405,21 @@ body.manualLock{overflow:hidden} /* fixes-v187: 説明書表示中は背景固�
         <div id="japaneseStatus" class="status"></div>
         <p style="margin:16px 0 0"><span class="go">▶ スタート</span></p>
       </a>
-      <a class="app" href="social-daily.html?v=194">
+      <a class="app" href="social-daily.html?v=196">
         <span class="boss" style="background:#ffd8a8">🗾</span>
         <div class="stars" aria-hidden="true">★★★</div>
         <div class="appTitle">毎日社会クエスト</div>
-        <p class="appDesc">歴史・地理・公民を各5問ずつ毎日15問。前半8問は4択、後半7問は記述だよ。</p>
-        <span class="badge pink">15問</span>
+        <p class="appDesc">歴史・地理・公民を合わせて毎日20問。前半10問は4択、後半10問は記述だよ。</p>
+        <span class="badge pink">20問</span>
         <span class="badge">4択＋記述</span>
         <p style="margin:16px 0 0"><span class="go">▶ スタート</span></p>
       </a>
-      <a class="app" href="science-daily.html?v=194">
+      <a class="app" href="science-daily.html?v=196">
         <span class="boss" style="background:#b2f2bb">🔬</span>
         <div class="stars" aria-hidden="true">★★★</div>
         <div class="appTitle">毎日理科クエスト</div>
-        <p class="appDesc">中1・中2の生物・化学・物理・地学が毎日15問。前半8問は4択、後半7問は記述だよ。</p>
-        <span class="badge pink">15問</span>
+        <p class="appDesc">中1・中2の生物・化学・物理・地学が毎日20問。前半10問は4択、後半10問は記述だよ。</p>
+        <span class="badge pink">20問</span>
         <span class="badge">4択＋記述</span>
         <p style="margin:16px 0 0"><span class="go">▶ スタート</span></p>
       </a>
@@ -432,7 +432,7 @@ body.manualLock{overflow:hidden} /* fixes-v187: 説明書表示中は背景固�
         <span class="badge">パズル</span>
         <div id="sudokuStatus" class="status"></div>
         <p style="margin:16px 0 0"><span class="go">▶ スタート</span></p>
-      </a><a class="app" href="otsuri-daily.html"><span class="boss" style="background:#ffe082">¥</span><span><b>おつり検定クエスト</b><small>毎日10問・おつり計算</small><small class="today" data-app="otsuri"></small><span class="go">▶ スタート</span></span></a><a class="app" href="review-quest.html"><span class="boss" style="background:#96f2d7">復</span><span><b>復習クエスト</b><small>週1回・英語/数学/国語30問</small><small class="today" id="reviewStatus"></small><span class="go green2">▶ スタート</span></span></a><a class="app" href="analysis.html"><span class="boss" style="background:#ce93d8">分</span><span><b class="appTitle">苦手・得意分析</b></span></a>
+      </a><a class="app" href="review-quest.html"><span class="boss" style="background:#96f2d7">復</span><span><b>復習クエスト</b><small>週1回・英語/数学/国語20問</small><small class="today" id="reviewStatus"></small><span class="go green2">▶ スタート</span></span></a><a class="app" href="analysis.html"><span class="boss" style="background:#ce93d8">分</span><span><b class="appTitle">苦手・得意分析</b></span></a>
     </div>
 
     <section class="grades" aria-label="成績">
@@ -1061,7 +1061,7 @@ renderPet();
 </script>
 <script>
 /* review-quest-v2: 復習クエストは金曜日のみ表示。金曜日は国語・数学・英単語を出さない
-   （復習・数独・英文法・おつり検定・分析は出す）。金曜日以外は通常表示で復習なし。 */
+   （復習・数独・英文法・分析は出す）。金曜日以外は通常表示で復習なし。 */
 (function(){
   var weekday=new Intl.DateTimeFormat("en-US",{timeZone:"Asia/Tokyo",weekday:"short"}).format(new Date());
   var isFriday = weekday === "Fri";
@@ -1082,12 +1082,16 @@ renderPet();
   }catch(e){}
 })();
 </script>
-<script>/* winter-30q: 2026-12-23から全教科30問表示（戻すときはこの日付を変更） */
-(function(){var d=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Tokyo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
-if(d<"2026-12-23")return;
-document.querySelectorAll(".appDesc,.badge").forEach(function(el){
- el.textContent=el.textContent.replace(/毎日(10|20)問/g,"毎日30問").replace(/^(10|20)問$/,"30問")
-  .replace("前半5問は4択、後半5問は記述","前半15問は4択、後半15問は記述");});})();
+<script>/* daily-20q: 2026-12-25夜の希望で全教科1日20問表示（数独は対象外・おつり検定は削除） */
+(function(){
+document.querySelectorAll(".apps .app").forEach(function(card){
+ var href=card.getAttribute("href")||"";
+ if(!/(math|english|grammar|japanese|social|science)-daily\.html/.test(href))return;
+ card.querySelectorAll(".appDesc,.badge").forEach(function(el){
+  el.textContent=el.textContent.replace(/毎日(10|15|20|30)問/g,"毎日20問").replace(/^(10|15|20|30)問$/,"20問")
+   .replace("前半5問は4択、後半5問は記述","前半10問は4択、後半10問は記述")
+   .replace("前半は4択、後半は記述","前半10問は4択、後半10問は記述");});});
+})();
 </script>
 <script>
 /* village-link-v3 gold-v1 level-v1: パスコードなし。たまごっちの種類・段階・名前・卵色・累計獲得ゴールドを村リンクへ自動で付ける */

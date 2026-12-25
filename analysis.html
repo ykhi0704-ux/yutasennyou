@@ -190,8 +190,8 @@
         <div id="mathBoss" aria-hidden="true"></div>
         <div class="stars" aria-hidden="true">★★★</div>
         <div class="appTitle">毎日数学クエスト</div>
-        <p class="appDesc">中1・中2の数学が毎日10問。ボスをたおしながら進もう。</p>
-        <span class="badge pink">10問</span>
+        <p class="appDesc">中1・中2の数学が毎日20問。ボスをたおしながら進もう。</p>
+        <span class="badge pink">20問</span>
         <span class="badge">中1・中2</span>
         <div id="mathStatus" class="status"></div>
         <p style="margin:16px 0 0"><span class="go">数学を始める</span></p>
@@ -213,7 +213,7 @@
         <div class="stars" aria-hidden="true">★★★</div>
         <div class="appTitle">毎日英文法クエスト</div>
         <p class="appDesc">中学英文法クエスト。4択・記述・定式ゲーム（A+B+C）だよ。</p>
-        <span class="badge green2">10問</span>
+        <span class="badge green2">20問</span>
         <span class="badge">4択＋記述</span>
         <div id="grammarStatus" class="status"></div>
         <p style="margin:16px 0 0"><span class="go green2">英文法を始める</span></p>
@@ -223,14 +223,14 @@
         <div id="japaneseBoss" aria-hidden="true"></div>
         <div class="stars" aria-hidden="true">★★★</div>
         <div class="appTitle">毎日国語クエスト</div>
-        <p class="appDesc">中2レベルの国語が毎日10問。前半5問は4択、後半5問は記述だよ。</p>
-        <span class="badge pink">10問</span>
+        <p class="appDesc">中2レベルの国語が毎日20問。前半10問は4択、後半10問は記述だよ。</p>
+        <span class="badge pink">20問</span>
         <span class="badge">4択＋記述</span>
         <div id="japaneseStatus" class="status"></div>
         <p style="margin:16px 0 0"><span class="go">国語を始める</span></p>
       </a>
-      <a class="app" href="social-daily.html?v=194"><span class="boss" style="background:#ffd8a8">🗾</span><span><b>毎日社会クエスト</b><small>毎日15問・歴史/地理/公民</small><span class="go">社会を始める</span></span></a>
-      <a class="app" href="science-daily.html?v=194"><span class="boss" style="background:#b2f2bb">🔬</span><span><b>毎日理科クエスト</b><small>毎日15問・生物/化学/物理/地学</small><span class="go">理科を始める</span></span></a>
+      <a class="app" href="social-daily.html?v=196"><span class="boss" style="background:#ffd8a8">🗾</span><span><b>毎日社会クエスト</b><small>毎日20問・歴史/地理/公民</small><span class="go">社会を始める</span></span></a>
+      <a class="app" href="science-daily.html?v=196"><span class="boss" style="background:#b2f2bb">🔬</span><span><b>毎日理科クエスト</b><small>毎日20問・生物/化学/物理/地学</small><span class="go">理科を始める</span></span></a>
       <a class="app" href="sudoku-daily.html">
         <div id="sudokuBoss" aria-hidden="true"></div>
         <div class="stars" aria-hidden="true">★★★</div>
@@ -240,7 +240,7 @@
         <span class="badge">パズル</span>
         <div id="sudokuStatus" class="status"></div>
         <p style="margin:16px 0 0"><span class="go">数独を始める</span></p>
-      </a><a class="app" href="otsuri-daily.html"><span class="boss" style="background:#ffe082">¥</span><span><b>おつり検定クエスト</b><small>毎日10問・おつり計算</small><small class="today" data-app="otsuri"></small></span></a><a class="app" href="review-quest.html"><span class="boss" style="background:#96f2d7">復</span><span><b>復習クエスト</b><small>週1回・英語/数学/国語30問</small><small class="today" id="reviewStatus"></small></span></a>
+      </a><a class="app" href="review-quest.html"><span class="boss" style="background:#96f2d7">復</span><span><b>復習クエスト</b><small>週1回・英語/数学/国語20問</small><small class="today" id="reviewStatus"></small></span></a>
     </div>
 
     <p><a href="./" style="font-weight:900;font-size:18px">← トップ画面へ戻る</a></p><section class="grades" aria-label="成績">
@@ -850,7 +850,7 @@ renderPet();
 </script>
 <script>
 /* review-quest-v2: 復習クエストは金曜日のみ表示。金曜日は国語・数学・英単語を出さない
-   （復習・数独・英文法・おつり検定・分析は出す）。金曜日以外は通常表示で復習なし。 */
+   （復習・数独・英文法・分析は出す）。金曜日以外は通常表示で復習なし。 */
 (function(){
   var weekday=new Intl.DateTimeFormat("en-US",{timeZone:"Asia/Tokyo",weekday:"short"}).format(new Date());
   var isFriday = weekday === "Fri";

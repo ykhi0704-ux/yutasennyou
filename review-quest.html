@@ -183,8 +183,8 @@ window.QuestAdaptive = (function(){
 <section id="startScreen" class="card">
   <span class="badge green">毎週金曜日の復習テスト</span>
   <h1>🔁 復習クエスト</h1>
-  <p><b>英語10問・数学10問・国語10問の合計30問</b>だよ。</p>
-  <p>前に間違えた・苦手な分野を多めに、得意な分野も混ぜて出題するよ。<b>70点（21問正解）で合格</b>。70点取れるまで、新しい問題でやり直しだよ。</p>
+  <p><b>英語7問・数学7問・国語6問の合計20問</b>だよ。</p>
+  <p>前に間違えた・苦手な分野を多めに、得意な分野も混ぜて出題するよ。<b>70点（14問正解）で合格</b>。70点取れるまで、新しい問題でやり直しだよ。</p>
   <p id="weekLabel" class="muted small"></p>
   <p id="lastLabel" class="muted small"></p>
   <button id="startButton" type="button">復習テストを始める</button>
@@ -1030,32 +1030,32 @@ function poolOf(make, seeds){
 function buildQuestions(seedText){
   attemptSeed = seedText;
   rng = mulberry32(hashSeed("review-quest:" + seedText));
-  // 英語10問 = 英単語5問（4択3＋記述2）＋英文法5問（4択3＋記述2）
+  // daily-20q: 英語7問 = 英単語4問（4択2＋記述2）＋英文法3問（4択2＋記述1）
   const vocabPool = poolOf(englishMake, 10);
   const vocabCount = {};
-  const vocabChoice = pickReview(vocabPool.filter(q=>q.choices && q.choices.length), 3, "英単語", q=>q.category, vocabCount)
+  const vocabChoice = pickReview(vocabPool.filter(q=>q.choices && q.choices.length), 2, "英単語", q=>q.category, vocabCount)
     .map(q=>({subject:"英語", statSubject:"英単語", topic:q.category, prompt:"「"+q.word+"」の意味は？", answer:q.answer, choices:q.choices, explanation:q.word+" ＝ "+q.meaning+"。"+explainLine(q), speechParts:explanationSpeechParts(q)}));
   const vocabTyped = pickReview(vocabPool.filter(q=>!q.choices || !q.choices.length), 2, "英単語", q=>q.category, vocabCount)
     .map(q=>({subject:"英語", statSubject:"英単語", topic:q.category, prompt:"「"+q.meaning+"」を英語で書こう", answer:q.answer, choices:null, hint:"ヒント："+q.word[0]+" から始まる "+q.word.length+" 文字", explanation:q.word+" ＝ "+q.meaning+"。"+explainLine(q), speechParts:explanationSpeechParts(q)}));
   const grammarPool = poolOf(grammarMake, 10);
   const grammarCount = {};
   const grammarQs = [
-    ...pickReview(grammarPool.filter(q=>q.choice), 3, "英文法", q=>q.topic, grammarCount),
-    ...pickReview(grammarPool.filter(q=>!q.choice), 2, "英文法", q=>q.topic, grammarCount)
+    ...pickReview(grammarPool.filter(q=>q.choice), 2, "英文法", q=>q.topic, grammarCount),
+    ...pickReview(grammarPool.filter(q=>!q.choice), 1, "英文法", q=>q.topic, grammarCount)
   ].map(q=>({subject:"英語", statSubject:"英文法", topic:q.topic, prompt:q.prompt, answer:q.answer, choices:q.choice?q.choices:null, variants:q.variants||[], explanation:q.sentence+"（"+q.jp+"）"+q.exp, speechParts:[{text:q.sentence,lang:"en-US"},{text:"意味は"+q.jp+"。"+q.exp,lang:"ja-JP"}]}));
   const englishQs = shuffle([...vocabChoice, ...vocabTyped, ...grammarQs]);
 
-  // 数学10問（記述）
+  // 数学7問（記述）
   const mathPool = poolOf(mathMake, 14);
-  const mathQs = shuffle(pickReview(mathPool, 10, "数学", q=>q.topic)
+  const mathQs = shuffle(pickReview(mathPool, 7, "数学", q=>q.topic)
     .map(q=>({subject:"数学", statSubject:"数学", topic:q.topic, prompt:q.prompt, answer:q.answer, choices:null, numeric:true, explanation:q.explanation, speechParts:[{text:q.explanation,lang:"ja-JP"}]})));
 
-  // 国語10問（4択5＋記述5）
+  // 国語6問（4択3＋記述3）
   const japanesePool = poolOf(japaneseMake, 10);
   const japaneseCount = {};
   const japaneseQs = shuffle([
-    ...pickReview(japanesePool.filter(q=>q.choice), 5, "国語", q=>q.topic, japaneseCount),
-    ...pickReview(japanesePool.filter(q=>!q.choice), 5, "国語", q=>q.topic, japaneseCount)
+    ...pickReview(japanesePool.filter(q=>q.choice), 3, "国語", q=>q.topic, japaneseCount),
+    ...pickReview(japanesePool.filter(q=>!q.choice), 3, "国語", q=>q.topic, japaneseCount)
   ].map(q=>({subject:"国語", statSubject:"国語", topic:q.topic, prompt:q.prompt, answer:q.answer, choices:q.choice?q.choices:null, variants:q.variants||[], explanation:(q.jp&&q.jp!==q.answer?q.jp+"。":"")+q.exp, speechParts:[{text:((q.jp&&q.jp!==q.answer?q.jp+"。":"")+q.exp),lang:"ja-JP"}]})));
 
   return [...englishQs, ...mathQs, ...japaneseQs];
@@ -1120,7 +1120,7 @@ function renderHistory(){
   });
 }
 function showStartInfo(){
-  $("weekLabel").textContent = "毎週金曜日の復習テストです（英語10・数学10・国語10、70点で合格）。";
+  $("weekLabel").textContent = "毎週金曜日の復習テストです（英語7・数学7・国語6の合計20問、70点・14問正解で合格）。";
   let last = null;
   try{ last = JSON.parse(localStorage.getItem("reviewQuestLastResult") || "null"); }catch(_){}
   if (last && last.date === dateKey){
@@ -1361,7 +1361,7 @@ function finish(){
   $("breakdown").innerHTML = "";
   ["英語","数学","国語"].forEach(s => {
     const span = document.createElement("span");
-    span.textContent = s + " " + subjectScore[s] + "/10";
+    span.textContent = s + " " + subjectScore[s] + "/" + questions.filter(q=>q.subject===s).length;
     $("breakdown").appendChild(span);
   });
   $("resultMessage").textContent = pass
