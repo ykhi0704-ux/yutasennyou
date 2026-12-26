@@ -158,10 +158,11 @@ body.manualLock{overflow:hidden} /* fixes-v187: 説明書表示中は背景固�
 </head>
 <body>
 <script>
-/* merge-v4: 成績統合リンク(?merge=...)。統合できたら「統合できたよ」ポップアップ通知を出す */
+/* merge-v5: 成績統合リンク(?merge=...)。統合できたら「統合できたよ」ポップアップ通知を出す */
 (function(){
   var param=new URLSearchParams(location.search).get("merge");
-  if(!param)return;
+  /* merge-v5: ゆうた専用コード方式。統合データはコードで開ける形でアプリ内に埋め込み（リンクが切れる心配なし） */
+  var MERGE_EMBED="T5GWx-gZ6RAjjWz1pCCucTbJQY28lcVBZdFiah9WoYpGV1Q0bVu5rEZh60GaXufSMu9ba58rLFYBUO3yEIvzQowAoQ52echr0DfsvqmWXyEs16wP119mAiKFjJXe4qwKVhyImSxEziYtfr2k3RzQcSfFd7S3gcrVMgU--2Ujy38TYtkjft4KbxDzNyGmXCVVGPyOkF6cNCrQiD-YbEnIvRMBTJHujCqGBCoOXGEWpnPF-JNitPEf9XKCB74Bo2kJXhT6eKI8VUMZp5AsIWdEsCOBbpLD0-o5aXzgtSp2YjOhpq0LAdbG4v21ZzXRLoLTX01WTmf8d-G8fnitsHn59foyngkKk1q5UDDV7OH34d6Y_6BbfRklWBl6OLZuJ8VAR2alIvchqlvLsPrmQBJRMejp0Fpdp8a_1EVP1vKXuGbH5Lzt31TPc-LAbYqclPA9dF9bMucJx_uWy0wIH1vNgzRGFLC-sI15HfvjPj5-3c7nz7pyvAVty2a8pySG_9Cj8DXUmHf-yX39_RuuBnzbISSs0cTbBwMG5NHIxIkGNN1OhAQBSnPkeO4JipRbns8M4I9SqlFd0ZyXACAivkrxCVLkRl8eF4mXrpLta2pXj9dio-5dDdIWlT6CZ8i_0CaeAhMvpZiYbWTYC5cGGKCeP4ds_ilOIEsxIJ48ARAgXEu8qBAanNZa1QwXeoEUQ98p2nSVTLfbPXTc3jc-K3HzVwwuWw7EYaz_ShsbgVos0oDKse7ktKItzKM75m5fp7UMKzQsvko3Q9qkHnmrJxJUF4Uh3WvhpWw4mHvdTgEkbIDeo5PL4vtj4Qx1bLAwLhy8ah20HWmgpzBYU9i8nUX0TZJWywgmJSygdo7tZV1P1TvUoZ5rCklQNf8j5WtAMXTXbfo7Kka358zt0WvECgyCZpLwAJ5ziVv976V2g6OZ7tw_sWqVywoBp5yJAO34I7pMQyU0Keasm71c0ziGEOuYEXJ-88W__4V2ctV4keetOCggxV9KmMLWXHhBt9cX90QKokBRHDFC93DFaXHextuyjFNrK3WY5LfS_WGGWgVKDA04SQ7Tf2LmHTkRlVzVwnJuBVA_AvXKk0SFryThyfc16hHiR9lTvvGvL2ahWkpfnLgBUyFTdjIOcGyZizzls3UqHOb4WiptAFs1DpQ9BHeXSQdjET8zrsR_6IK5anjKA-svSm1ZsBUoKs-mjDmg5vY";
   function b64decode(s){s=s.replace(/-/g,"+").replace(/_/g,"/");while(s.length%4)s+="=";var bin=atob(s),bytes=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);return bytes;}
   async function inflate(bytes){
     if(typeof DecompressionStream!=="undefined"){
@@ -222,7 +223,7 @@ body.manualLock{overflow:hidden} /* fixes-v187: 説明書表示中は背景固�
     localStorage.setItem("questDifficultyLevels",JSON.stringify(levels));
     localStorage.setItem("questMergedV1",new Date().toISOString());
   }
-  /* merge-v4: 統合結果をはっきり知らせるポップアップ通知 */
+  /* merge-v5: 統合結果をはっきり知らせるポップアップ通知 */
   function showMergeNotice(title,sub,okLabel,onOk){
     var old=document.getElementById("mergeNoticeOverlay");if(old)old.remove();
     var ov=document.createElement("div");
@@ -244,7 +245,7 @@ body.manualLock{overflow:hidden} /* fixes-v187: 説明書表示中は背景固�
     document.body.appendChild(ov);
     try{ok.focus();}catch(e){}
   }
-  /* merge-v4: クエスト一覧の一番上、表示されている「毎日チャレンジ」バッジの右に一括統合ボタンを出す。1回押すだけで全教科統合。注意: .heroはdisplay:noneのため、その中のバッジ横に入れるとボタンが見えなくなる（v200までの不具合） */
+  /* merge-v5: クエスト一覧の一番上、表示されている「毎日チャレンジ」バッジの右に一括統合ボタンを出す。1回押すだけで全教科統合。注意: .heroはdisplay:noneのため、その中のバッジ横に入れるとボタンが見えなくなる（v200までの不具合） */
   function showMergeButton(){
     if(document.getElementById("mergeBulkButton"))return;
     /* スタート画面・キャラ選択を飛ばしてクエスト一覧を直接表示 */
@@ -267,7 +268,7 @@ body.manualLock{overflow:hidden} /* fixes-v187: 説明書表示中は背景固�
         applyMerge(JSON.parse(text));
         btn.textContent="📦 全教科を一括で統合する（統合ずみ）";
         msg.textContent="✅ 統合できたよ！";
-        showMergeNotice("✅ 統合できたよ！","全教科の記録をこのブラウザに統合したよ。難易度も統合した記録に合わせたよ。","OK",function(){location.href=location.pathname+"?v=201";});
+        showMergeNotice("✅ 統合できたよ！","全教科の記録をこのブラウザに統合したよ。難易度も統合した記録に合わせたよ。","OK",function(){location.href=location.pathname+"?v=202";});
       }catch(e){
         btn.disabled=false;
         msg.style.color="#c92a2a";
@@ -275,17 +276,44 @@ body.manualLock{overflow:hidden} /* fixes-v187: 説明書表示中は背景固�
         showMergeNotice("統合できなかった…","リンクが切れてるかも。もう一度リンクを開き直してみてね。","OK",null);
       }
     };
-    /* merge-v4: 表示中の「毎日チャレンジ」バッジ（.card>.row内）の右へ。見つからなければ一覧先頭に大きく出す */
+    /* merge-v5: 表示中の「毎日チャレンジ」バッジ（.card>.row内）の右へ。見つからなければ一覧先頭に大きく出す */
     var badge=null;
     document.querySelectorAll(".card > .row .badge").forEach(function(el){if(!badge&&el.textContent.trim()==="毎日チャレンジ")badge=el;});
     if(badge&&badge.parentNode){badge.parentNode.insertBefore(btn,badge.nextSibling);badge.parentNode.insertBefore(msg,btn.nextSibling);}
     else{var main=document.querySelector("main");btn.style.display="block";btn.style.margin="12px auto";btn.style.fontSize="18px";if(main){main.insertBefore(msg,main.firstChild);main.insertBefore(btn,main.firstChild);}else{document.body.insertBefore(btn,document.body.firstChild);document.body.insertBefore(msg,btn.nextSibling);}}
-    /* merge-v4: 統合ずみのブラウザで再度開いた場合も分かる通知を出す */
+    /* merge-v5: 統合ずみのブラウザで再度開いた場合も分かる通知を出す */
     if(already)showMergeNotice("✅ 統合できてるよ","このブラウザは統合ずみだよ。そのままクエストをやって大丈夫。","OK",null);
   }
-  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",showMergeButton);
-  else showMergeButton();
-  window.addEventListener("pageshow",showMergeButton);
+  /* merge-v5: スタート画面のゆうた専用コード入力。正しいコードで一括統合＋「統合できたよ」通知 */
+  function initMergeCode(){
+    var input=document.getElementById("mergeCodeInput");
+    var button=document.getElementById("mergeCodeButton");
+    var msg=document.getElementById("mergeCodeMsg");
+    if(!input||!button||button.dataset.ready)return;
+    button.dataset.ready="1";
+    try{if(localStorage.getItem("questMergedV1")&&msg)msg.textContent="✅ 統合できてるよ（統合ずみ）";}catch(e){}
+    button.onclick=async function(){
+      var code=(input.value||"").trim().toUpperCase();
+      if(!code){if(msg){msg.style.color="#c92a2a";msg.textContent="コードを入れてね";}return;}
+      button.disabled=true;
+      try{
+        var bytes=b64decode(MERGE_EMBED);
+        for(var i=0;i<bytes.length;i++)bytes[i]^=code.charCodeAt(i%code.length);
+        var data=JSON.parse(await inflate(bytes));
+        if(!data||!data.stats)throw new Error("bad code");
+        applyMerge(data);
+        if(msg){msg.style.color="#2f9e44";msg.textContent="✅ 統合できたよ！";}
+        showMergeNotice("✅ 統合できたよ！","ゆうたさんの全教科の記録をこのブラウザにリンク（統合）したよ。難易度も統合した記録に合わせたよ。","OK",null);
+      }catch(e){
+        if(msg){msg.style.color="#c92a2a";msg.textContent="コードがちがうみたい。もう一度入れてね";}
+      }
+      button.disabled=false;
+    };
+  }
+  function initMerge(){initMergeCode();if(param)showMergeButton();}
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",initMerge);
+  else initMerge();
+  window.addEventListener("pageshow",initMerge);
 })();
 </script>
 
@@ -304,6 +332,15 @@ body.manualLock{overflow:hidden} /* fixes-v187: 説明書表示中は背景固�
   <!-- char-random-select-v1: スタートでキャラクター選択画面へ --><button id="openingStartButton" type="button" data-marker="char-random-select-v1" aria-label="キャラクター選択へスタート">▶ スタート</button>
   <!-- opening-sudoku-v1: 数独へ直接 --><a id="openingSudokuButton" href="sudoku-daily.html" data-marker="opening-sudoku-v1" aria-label="数独クエストへ">🔢 数独</a>
   <!-- manual-v1: 取扱説明書 --><button id="openingManualButton" type="button" data-marker="manual-v1" aria-label="取扱説明書を開く" style="display:inline-block;padding:10px 34px;border:3px solid var(--border);border-radius:999px;background:#fff;color:var(--text);font:inherit;font-size:18px;font-weight:900;letter-spacing:2px;cursor:pointer;box-shadow:0 5px 0 var(--border)">📖 取扱説明書</button>
+  </div>
+  <!-- merge-v5: ゆうた専用コードで記録をリンク（統合） -->
+  <div id="mergeCodeBox" style="margin-top:14px;background:rgba(255,255,255,.75);border:3px solid var(--border);border-radius:20px;padding:12px 16px;max-width:min(88vw,420px)">
+    <div style="font-weight:900;font-size:16px">🔗 ゆうた専用コードで記録をリンク</div>
+    <div style="display:flex;gap:8px;justify-content:center;margin-top:8px;flex-wrap:wrap">
+      <input id="mergeCodeInput" maxlength="8" placeholder="コード（4文字）" autocomplete="off" autocapitalize="characters" style="width:150px;padding:10px;border:3px solid var(--border);border-radius:999px;font:inherit;font-size:18px;font-weight:900;text-align:center;text-transform:uppercase">
+      <button id="mergeCodeButton" type="button" style="padding:10px 22px;border:3px solid var(--border);border-radius:999px;background:#2f9e44;color:#fff;font:inherit;font-size:17px;font-weight:900;cursor:pointer;box-shadow:0 4px 0 var(--border)">リンクする</button>
+    </div>
+    <div id="mergeCodeMsg" style="margin-top:8px;font-weight:900;font-size:15px"></div>
   </div>
   <p class="openSub">今日もクエストに出発しよう！</p>
   <div id="openingVersion" class="openVersion"></div>
@@ -403,7 +440,7 @@ body.manualLock{overflow:hidden} /* fixes-v187: 説明書表示中は背景固�
 <noscript><style>#openingScreen{display:none}</style></noscript>
 <script>
 (function(){
-  var OPENING_VERSION=201; /* merge-v4: 統合ボタンを表示中のバッジ横へ（hero非表示で見えなかった不具合修正） */ /* question-record-v1: 問題・間違えた問題・難易度Lvの記録 */ /* バージョン表記: 修正のたびにこの数字を1増やす（GitHubのコミット数に合わせる） */
+  var OPENING_VERSION=202; /* merge-v5: 統合ボタンを表示中のバッジ横へ（hero非表示で見えなかった不具合修正） */ /* question-record-v1: 問題・間違えた問題・難易度Lvの記録 */ /* バージョン表記: 修正のたびにこの数字を1増やす（GitHubのコミット数に合わせる） */
   var versionEl=document.getElementById("openingVersion");
   if(versionEl)versionEl.textContent="ver."+OPENING_VERSION;
   /* 季節感: 12月・1月だけ雪がちらつく（Asia/Tokyoの月で自動切替） */
