@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>毎日英文法クエスト</title>
-<script>/* auto-update-v2 (ver.224): 開いた時・戻ってきた時・スタート/一覧ボタンを押した時に最新版か確認し、古ければ自動で最新版へ。キャッシュクリアや?v=付きリンクを毎回使わなくてよい。成績・ゴールド等のlocalStorageは消さない */
+<script>/* auto-update-v2 (ver.225): 開いた時・戻ってきた時・スタート/一覧ボタンを押した時に最新版か確認し、古ければ自動で最新版へ。キャッシュクリアや?v=付きリンクを毎回使わなくてよい。成績・ゴールド等のlocalStorageは消さない */
 (function(){
-  var APP_VERSION=224; /* 全ページ共通。OPENING_VERSION と version.json と同じ数字に保つこと（修正のたびに全HTMLのこの数字も上げる） */
+  var APP_VERSION=225; /* 全ページ共通。OPENING_VERSION と version.json と同じ数字に保つこと（修正のたびに全HTMLのこの数字も上げる） */
   var checking=false, interacted=false, pendingLatest=0, hiddenAt=0, lastCheck=0;
   var isIndex=/(\/|^)(index\.html)?$/.test(location.pathname)||location.pathname.endsWith("/");
   try{ ["pointerdown","keydown"].forEach(function(ev){document.addEventListener(ev,function(){interacted=true;},{once:true,capture:true,passive:true});}); }catch(e){}
@@ -1432,6 +1432,161 @@ window.sendGradeRecord=function(subject,score,total,code){
   window.addEventListener("pagehide", stopQuestionVoice);
   try { if (supported) speechSynthesis.getVoices(); } catch (_) {}
 })();
+</script>
+<script>
+/* grade-queue-v225: 成績送信の未送信キュー＋自動再送。
+   背景: 統合コードで記録を移したブラウザには同意フラグ(questGradeConsent)が無く、
+   クリアしても成績送信が黙って捨てられていた（2026-12-26、英単語・英文法・国語が届かなかった）。
+   対策: ①クリア時に必ず端末内キューへ保存し、送信成功で消す（失敗・未同意でも残る）
+         ②開いた時・オンライン復帰時・同意した時に自動再送
+         ③統合済み端末は（同意を取り消していない限り）同意済みとして送信する
+         ④端末内の今日以降のクリア記録で未送信のものは、次回開いた時に復元して送る */
+window.QuestGradeQueue=(function(){
+  var QUEUE_KEY="questGradeSendQueueV1", SENT_KEY="questGradeSentV1";
+  var FORM_URL="https://docs.google.com/forms/d/e/1FAIpQLSfTYoh7W357KsskmbUSxOf-1pRmKhF54_GzGSPPWKsgrMxJWA/formResponse";
+  var HISTORY={"数学":"mathDailyHistory","英単語":"englishDailyHistory","英文法":"grammarDailyHistory","国語":"japaneseDailyHistory","社会":"socialDailyHistory","理科":"scienceDailyHistory","復習":"reviewQuestHistory"};
+  var RECOVER_FROM="2026-12-26"; /* この日以降のクリア記録だけ復元対象（それ以前は送信済みの可能性が高く重複を避ける） */
+  var flushing=false;
+  function readJSON(k,f){try{var v=JSON.parse(localStorage.getItem(k)||"null");return v==null?f:v;}catch(e){return f;}}
+  function writeJSON(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
+  function todayKey(){try{return new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Tokyo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());}catch(e){return "";}}
+  function consentState(){try{return localStorage.getItem("questGradeConsent");}catch(e){return null;}}
+  function isMerged(){try{return !!localStorage.getItem("questMergedV1");}catch(e){return false;}}
+  function canSend(){var s=consentState();if(s==="yes")return true;if(s==="no")return false;return isMerged();}
+  function queue(){var q=readJSON(QUEUE_KEY,[]);return Array.isArray(q)?q:[];}
+  function sentMap(){var m=readJSON(SENT_KEY,{});return (m&&typeof m==="object")?m:{};}
+  function legacyKey(r){return r.date+"|"+r.subject+"|"+r.score+"|"+r.total;}
+  function buildTopics(subject,total,topicsOverride,date){
+    var topics={};
+    if(topicsOverride&&typeof topicsOverride==="object"){try{topics=JSON.parse(JSON.stringify(topicsOverride));}catch(e){topics={};}}
+    else{try{topics=(readJSON("questTopicStats",{})||{})[subject]||{};}catch(e){topics={};}}
+    try{if(window.QuestDifficulty&&window.QuestDifficulty.info){var d=window.QuestDifficulty.info(subject);if(d)topics._difficulty={level:d.level,label:d.label,correct:d.correct,total:d.total,rate:d.rate,recent:d.recent,neededCorrect:d.neededCorrect,raiseReady:d.raiseReady,scale:5};}}catch(e){}
+    if(!topics._questions){
+      try{
+        if(window.QuestQuestionRecord&&QuestQuestionRecord.attach&&(!date||date===todayKey()))QuestQuestionRecord.attach(topics,subject,total);
+      }catch(e){}
+    }
+    if(!topics._questions||!topics._questions.length){
+      /* 復元時: 端末内に残っている問題記録から、その日・その教科分を拾う */
+      try{
+        var all=readJSON("questQuestionRecords",[])||[];
+        var list=all.filter(function(r){return r&&r.subject===subject&&r.date===(date||todayKey());});
+        if(total&&list.length>total)list=list.slice(list.length-total);
+        if(list.length){topics._questions=list;topics._missed=list.filter(function(r){return !r.correct;});}
+      }catch(e){}
+    }
+    return topics;
+  }
+  function enqueue(subject,score,total,code,topicsOverride,dateOverride,recovered){
+    try{
+      var date=dateOverride||todayKey();
+      var learner=code||"";
+      if(!learner){try{learner=localStorage.getItem("mathDailyLearnerCode")||"";}catch(e){}}
+      if(!learner)learner="未設定";
+      var topics=buildTopics(subject,total,topicsOverride,date);
+      if(recovered)topics._recovered=true;
+      var rec={id:(recovered?"recovered|":"")+date+"|"+subject+"|"+score+"|"+total+"|"+(recovered?"":(Date.now()+"-"+Math.random().toString(36).slice(2,8))),
+        date:date,learner:learner,subject:subject,score:score,total:total,
+        completedAt:new Date().toISOString(),topics:JSON.stringify(topics),attempts:0};
+      var q=queue();
+      if(q.some(function(x){return x.id===rec.id;}))return rec;
+      if(recovered){
+        var sent=sentMap();
+        if(sent[rec.id]||sent["legacy:"+legacyKey(rec)])return null;
+        if(q.some(function(x){return legacyKey(x)===legacyKey(rec);}))return null;
+      }
+      q.push(rec);writeJSON(QUEUE_KEY,q);
+      flush();
+      return rec;
+    }catch(e){return null;}
+  }
+  function markSent(rec){
+    var sent=sentMap(),now=new Date().toISOString();
+    sent[rec.id]=now;sent["legacy:"+legacyKey(rec)]=now;
+    var keys=Object.keys(sent);
+    if(keys.length>1000){keys.sort(function(a,b){return String(sent[a])<String(sent[b])?-1:1;});keys.slice(0,keys.length-1000).forEach(function(k){delete sent[k];});}
+    writeJSON(SENT_KEY,sent);
+  }
+  function post(rec){
+    var body=new URLSearchParams();
+    body.set("entry.706512054",rec.date);
+    body.set("entry.1686771775",rec.learner);
+    body.set("entry.265839149",rec.subject);
+    body.set("entry.518466502",String(rec.score));
+    body.set("entry.1456602884",String(rec.total));
+    body.set("entry.2022452744",rec.completedAt);
+    body.set("entry.1235772036",rec.topics||"{}");
+    return fetch(FORM_URL,{method:"POST",mode:"no-cors",body:body,keepalive:true});
+  }
+  function flush(){
+    if(flushing)return;
+    if(!canSend()){showPendingBanner();return;}
+    var q=queue();
+    if(!q.length){hidePendingBanner();return;}
+    flushing=true;
+    var rec=q[0];
+    post(rec).then(function(){
+      markSent(rec);
+      writeJSON(QUEUE_KEY,queue().filter(function(x){return x.id!==rec.id;}));
+      flushing=false;
+      flush();
+    }).catch(function(){
+      var q2=queue();
+      q2.forEach(function(x){if(x.id===rec.id)x.attempts=(x.attempts||0)+1;});
+      writeJSON(QUEUE_KEY,q2);
+      flushing=false;
+      showPendingBanner();
+    });
+  }
+  function recover(){
+    try{
+      var cutoff=new Date(Date.now()-7*86400000).toISOString().slice(0,10); /* 復元は直近7日分だけ（送信済み印の保持上限を超えて古い記録を再送しないため） */
+      Object.keys(HISTORY).forEach(function(subject){
+        var h=readJSON(HISTORY[subject],{})||{};
+        Object.keys(h).sort().forEach(function(date){
+          if(date<RECOVER_FROM||date<cutoff)return;
+          var r=h[date]||{};
+          if(r.total>0)enqueue(subject,r.score||0,r.total,null,null,date,true);
+        });
+      });
+    }catch(e){}
+  }
+  function hidePendingBanner(){var b=document.getElementById("gradeQueueBanner");if(b)b.remove();}
+  function showPendingBanner(){
+    try{
+      var q=queue();
+      if(!q.length||canSend()){hidePendingBanner();return;}
+      if(document.getElementById("gradeQueueBanner"))return;
+      if(!document.body)return;
+      var bar=document.createElement("div");
+      bar.id="gradeQueueBanner";
+      bar.style.cssText="position:fixed;left:8px;right:8px;bottom:8px;z-index:6000;background:#fff3bf;border:3px solid #172033;border-radius:16px;padding:10px 14px;font-size:14px;font-weight:800;color:#172033;box-shadow:0 4px 0 #172033;text-align:center";
+      bar.innerHTML="📩 未送信の成績が"+q.length+"件あります。送信に同意すると自動で送られます。 ";
+      var btn=document.createElement("button");
+      btn.type="button";btn.textContent="成績の送信に同意する";
+      btn.style.cssText="border:3px solid #172033;border-radius:999px;padding:6px 18px;font:inherit;font-weight:900;cursor:pointer;background:#20b486;color:#fff";
+      btn.onclick=function(){try{localStorage.setItem("questGradeConsent","yes");}catch(e){}hidePendingBanner();flush();};
+      bar.appendChild(btn);
+      document.body.appendChild(bar);
+    }catch(e){}
+  }
+  function init(){
+    recover();
+    flush();
+    showPendingBanner();
+    window.addEventListener("online",flush);
+    document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")flush();});
+    var cb=document.getElementById("gradeConsentButton");
+    if(cb)cb.addEventListener("click",function(){setTimeout(function(){hidePendingBanner();flush();},0);});
+  }
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);
+  else init();
+  return{enqueue:enqueue,flush:flush,recover:recover,canSend:canSend,pending:function(){return queue().length;}};
+})();
+/* grade-queue-v225: 従来の各ページの送信関数を上書きし、必ずキュー経由にする */
+window.sendGradeRecord=function(subject,score,total,code,topicsOverride,dateOverride){
+  if(window.QuestGradeQueue)QuestGradeQueue.enqueue(subject,score,total,code,topicsOverride,dateOverride,false);
+};
 </script>
 </body>
 </html>

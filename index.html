@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>毎日勉強クエスト</title>
-  <script>/* auto-update-v2 (ver.224): 開いた時・戻ってきた時・スタート/一覧ボタンを押した時に最新版か確認し、古ければ自動で最新版へ。キャッシュクリアや?v=付きリンクを毎回使わなくてよい。成績・ゴールド等のlocalStorageは消さない */
+  <script>/* auto-update-v2 (ver.225): 開いた時・戻ってきた時・スタート/一覧ボタンを押した時に最新版か確認し、古ければ自動で最新版へ。キャッシュクリアや?v=付きリンクを毎回使わなくてよい。成績・ゴールド等のlocalStorageは消さない */
 (function(){
-  var APP_VERSION=224; /* 全ページ共通。OPENING_VERSION と version.json と同じ数字に保つこと（修正のたびに全HTMLのこの数字も上げる） */
+  var APP_VERSION=225; /* 全ページ共通。OPENING_VERSION と version.json と同じ数字に保つこと（修正のたびに全HTMLのこの数字も上げる） */
   var checking=false, interacted=false, pendingLatest=0, hiddenAt=0, lastCheck=0;
   var isIndex=/(\/|^)(index\.html)?$/.test(location.pathname)||location.pathname.endsWith("/");
   try{ ["pointerdown","keydown"].forEach(function(ev){document.addEventListener(ev,function(){interacted=true;},{once:true,capture:true,passive:true});}); }catch(e){}
@@ -389,6 +389,9 @@ body.manualLock{overflow:hidden} /* fixes-v187: 説明書表示中は背景固�
     });
     localStorage.setItem("questDifficultyLevels",JSON.stringify(levels));
     localStorage.setItem("questMergedV1",new Date().toISOString());
+    /* grade-queue-v225: 統合した端末では成績送信も同意済みとして扱う（取り消し済みの場合は除く）。
+       これが無いと、統合後にクリアしても同意フラグが無く成績が届かなかった */
+    try{if(localStorage.getItem("questGradeConsent")!=="no")localStorage.setItem("questGradeConsent","yes");}catch(e){}
   }
   /* merge-v8: 統合できたか確認できる表示（各教科の累計＋ゴールド。難易度Lvは画面に出さない） */
   function mergeSummaryText(){
@@ -571,7 +574,7 @@ body.manualLock{overflow:hidden} /* fixes-v187: 説明書表示中は背景固�
         <li>問題のむずかしさは、これまでの記録に合わせて自動で調整されます。だいたい7割くらい正解できる難しさを目指しています。</li>
       </ul>
       <h3 style="margin:16px 0 6px;font-size:18px">💾 記録について</h3>
-      <p style="margin:0 0 10px;background:#ffe1e0;border:3px solid var(--border);border-radius:14px;padding:10px 14px">⚠️ <b>成績の自動送信について：</b>クエストを最後まで終わらせると、成績（日付・教科・正解数・問題数・分野別記録と学習者コード）が、保護者・管理者が確認できるよう、外部のGoogleフォームへ自動で送信されます。<b>送信されるのは、下の「同意する」ボタンを押して同意した場合、または保護者が用意した親承認リンクから入った場合だけです。</b>同意しない場合、成績は送信されず、この端末の中だけに記録されます。<br><button type="button" id="gradeConsentButton" data-marker="grade-consent-v1" style="margin-top:8px;border:3px solid var(--border);border-radius:999px;padding:8px 26px;font:inherit;font-size:16px;font-weight:900;cursor:pointer;background:#20b486;color:#fff;box-shadow:0 4px 0 var(--border)">成績の送信に同意する</button> <button type="button" id="gradeConsentRevokeButton" data-marker="consent-revoke-v1" style="display:none;margin-top:8px;border:3px solid var(--border);border-radius:999px;padding:8px 26px;font:inherit;font-size:16px;font-weight:900;cursor:pointer;background:#fff;color:var(--text);box-shadow:0 4px 0 var(--border)">同意を取り消す</button> <span id="gradeConsentStatus" style="font-weight:900"></span></p>
+      <p style="margin:0 0 10px;background:#ffe1e0;border:3px solid var(--border);border-radius:14px;padding:10px 14px">⚠️ <b>成績の自動送信について：</b>クエストを最後まで終わらせると、成績（日付・教科・正解数・問題数・分野別記録と学習者コード）が、保護者・管理者が確認できるよう、外部のGoogleフォームへ自動で送信されます。<b>送信されるのは、下の「同意する」ボタンを押して同意した場合、保護者が用意した親承認リンクから入った場合、または保護者が用意した統合コードで記録を連携した場合だけです。</b>同意していない場合、成績は送信されず、この端末の中に未送信として保存され、同意した時点で自動で送信されます。<br><button type="button" id="gradeConsentButton" data-marker="grade-consent-v1" style="margin-top:8px;border:3px solid var(--border);border-radius:999px;padding:8px 26px;font:inherit;font-size:16px;font-weight:900;cursor:pointer;background:#20b486;color:#fff;box-shadow:0 4px 0 var(--border)">成績の送信に同意する</button> <button type="button" id="gradeConsentRevokeButton" data-marker="consent-revoke-v1" style="display:none;margin-top:8px;border:3px solid var(--border);border-radius:999px;padding:8px 26px;font:inherit;font-size:16px;font-weight:900;cursor:pointer;background:#fff;color:var(--text);box-shadow:0 4px 0 var(--border)">同意を取り消す</button> <span id="gradeConsentStatus" style="font-weight:900"></span></p>
       <ul style="margin:0;padding-left:22px">
         <li>ゴールド・レベル・分野ごとの記録は、使っている端末とブラウザの中に保存されます。端末やブラウザを変えたり、ブラウザのデータを消したりすると、記録が引き継がれない場合があります。</li>
         <li>クエストを最後まで終わらせると、成績（日付・教科・正解数など）が送信され、保護者や管理者が確認できるようになっています。</li>
@@ -625,10 +628,10 @@ body.manualLock{overflow:hidden} /* fixes-v187: 説明書表示中は背景固�
   var consentStatus=document.getElementById("gradeConsentStatus");
   /* parent-ok-v1: 保護者が用意した親承認リンク(?parent=ok)から入った場合は親の承認として同意を保存 */
   try{if(new URLSearchParams(location.search).get("parent")==="ok")localStorage.setItem("questGradeConsent","yes");}catch(_){}
-  function showConsent(){try{var yes=(localStorage.getItem("questGradeConsent")==="yes");if(consentStatus)consentStatus.textContent=yes?"✅ 同意済み（成績が送信されます）":"未同意（成績は送信されません）";if(consentBtn)consentBtn.style.display=yes?"none":"";if(consentRevokeBtn)consentRevokeBtn.style.display=yes?"":"none";}catch(_){}}
+  function showConsent(){try{var st=localStorage.getItem("questGradeConsent");var yes=(st==="yes")||(st!=="no"&&!!localStorage.getItem("questMergedV1"));if(consentStatus)consentStatus.textContent=yes?"✅ 同意済み（成績が送信されます）":"未同意（成績は送信されません）";if(consentBtn)consentBtn.style.display=yes?"none":"";if(consentRevokeBtn)consentRevokeBtn.style.display=yes?"":"none";}catch(_){}}
   if(consentBtn)consentBtn.addEventListener("click",function(){try{localStorage.setItem("questGradeConsent","yes");}catch(_){} showConsent();});
   /* consent-revoke-v1: 同意の取り消し */
-  if(consentRevokeBtn)consentRevokeBtn.addEventListener("click",function(){try{localStorage.removeItem("questGradeConsent");}catch(_){} showConsent();});
+  if(consentRevokeBtn)consentRevokeBtn.addEventListener("click",function(){try{localStorage.setItem("questGradeConsent","no");}catch(_){} showConsent();});
   showConsent();
   }
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",initManual);
@@ -638,7 +641,7 @@ body.manualLock{overflow:hidden} /* fixes-v187: 説明書表示中は背景固�
 <noscript><style>#openingScreen{display:none}</style></noscript>
 <script>
 (function(){
-  var OPENING_VERSION=224; /* auto-update-v2: 開いた時・復帰時・スタート/一覧ボタンで最新版チェック、キャッシュクリア不要に */ /* sudoku-pink-v223: 数独ボタンはスタート／クエスト一覧と同じ横長丸ボタン形でピンク */ /* opening-balance-v221: スタート画面を中央揃えに配置し直し */ /* code-hide-v220: 統合済み端末ではコード入力欄と統合済み表示を出さない */ /* auto-voice-v219: 正解で「正解！」・不正解で解説を自動読み上げ＋切り替え */ /* question-voice-v218: 全教科に問題の読み上げボタン */ /* soc-test-step-v217: 社会期末テスト対策を社会クエストへ段階導入 */ /* sci-test-step-v216: 理科期末テスト対策を理科クエストへ段階導入 */ /* jpn-test-step-v215: 国語期末テスト対策を国語クエストへ段階導入 */ /* eng-test-step-v214: 英語期末テスト対策を英単語・英文法へ段階導入 */ /* auto-update-v1 */ /* cache-clear-v1: キャッシュクリアボタン */ /* math-test-step-v213: 期末テスト対策を数学クエストへ段階導入 /* code-label-v212: コード入力表示（個人名なし） */ /* merge-v7: 統合ボタンを表示中のバッジ横へ（hero非表示で見えなかった不具合修正） */ /* question-record-v1: 問題・間違えた問題・難易度Lvの記録 */ /* バージョン表記: 修正のたびにこの数字を1増やす（GitHubのコミット数に合わせる） */
+  var OPENING_VERSION=225; /* auto-update-v2: 開いた時・復帰時・スタート/一覧ボタンで最新版チェック、キャッシュクリア不要に */ /* sudoku-pink-v223: 数独ボタンはスタート／クエスト一覧と同じ横長丸ボタン形でピンク */ /* opening-balance-v221: スタート画面を中央揃えに配置し直し */ /* code-hide-v220: 統合済み端末ではコード入力欄と統合済み表示を出さない */ /* auto-voice-v219: 正解で「正解！」・不正解で解説を自動読み上げ＋切り替え */ /* question-voice-v218: 全教科に問題の読み上げボタン */ /* soc-test-step-v217: 社会期末テスト対策を社会クエストへ段階導入 */ /* sci-test-step-v216: 理科期末テスト対策を理科クエストへ段階導入 */ /* jpn-test-step-v215: 国語期末テスト対策を国語クエストへ段階導入 */ /* eng-test-step-v214: 英語期末テスト対策を英単語・英文法へ段階導入 */ /* auto-update-v1 */ /* cache-clear-v1: キャッシュクリアボタン */ /* math-test-step-v213: 期末テスト対策を数学クエストへ段階導入 /* code-label-v212: コード入力表示（個人名なし） */ /* merge-v7: 統合ボタンを表示中のバッジ横へ（hero非表示で見えなかった不具合修正） */ /* question-record-v1: 問題・間違えた問題・難易度Lvの記録 */ /* バージョン表記: 修正のたびにこの数字を1増やす（GitHubのコミット数に合わせる） */
   var versionEl=document.getElementById("openingVersion");
   if(versionEl)versionEl.textContent="ver."+OPENING_VERSION;
   /* 季節感: 12月・1月だけ雪がちらつく（Asia/Tokyoの月で自動切替） */
@@ -1722,6 +1725,161 @@ document.querySelectorAll(".apps .app").forEach(function(card){
   window.QuestDifficulty={info:info,all:all};
   /* 段階は画面に出さない。保護者向け相談・PDF用に内部保存のみ。 */
 })();
+</script>
+<script>
+/* grade-queue-v225: 成績送信の未送信キュー＋自動再送。
+   背景: 統合コードで記録を移したブラウザには同意フラグ(questGradeConsent)が無く、
+   クリアしても成績送信が黙って捨てられていた（2026-12-26、英単語・英文法・国語が届かなかった）。
+   対策: ①クリア時に必ず端末内キューへ保存し、送信成功で消す（失敗・未同意でも残る）
+         ②開いた時・オンライン復帰時・同意した時に自動再送
+         ③統合済み端末は（同意を取り消していない限り）同意済みとして送信する
+         ④端末内の今日以降のクリア記録で未送信のものは、次回開いた時に復元して送る */
+window.QuestGradeQueue=(function(){
+  var QUEUE_KEY="questGradeSendQueueV1", SENT_KEY="questGradeSentV1";
+  var FORM_URL="https://docs.google.com/forms/d/e/1FAIpQLSfTYoh7W357KsskmbUSxOf-1pRmKhF54_GzGSPPWKsgrMxJWA/formResponse";
+  var HISTORY={"数学":"mathDailyHistory","英単語":"englishDailyHistory","英文法":"grammarDailyHistory","国語":"japaneseDailyHistory","社会":"socialDailyHistory","理科":"scienceDailyHistory","復習":"reviewQuestHistory"};
+  var RECOVER_FROM="2026-12-26"; /* この日以降のクリア記録だけ復元対象（それ以前は送信済みの可能性が高く重複を避ける） */
+  var flushing=false;
+  function readJSON(k,f){try{var v=JSON.parse(localStorage.getItem(k)||"null");return v==null?f:v;}catch(e){return f;}}
+  function writeJSON(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
+  function todayKey(){try{return new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Tokyo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());}catch(e){return "";}}
+  function consentState(){try{return localStorage.getItem("questGradeConsent");}catch(e){return null;}}
+  function isMerged(){try{return !!localStorage.getItem("questMergedV1");}catch(e){return false;}}
+  function canSend(){var s=consentState();if(s==="yes")return true;if(s==="no")return false;return isMerged();}
+  function queue(){var q=readJSON(QUEUE_KEY,[]);return Array.isArray(q)?q:[];}
+  function sentMap(){var m=readJSON(SENT_KEY,{});return (m&&typeof m==="object")?m:{};}
+  function legacyKey(r){return r.date+"|"+r.subject+"|"+r.score+"|"+r.total;}
+  function buildTopics(subject,total,topicsOverride,date){
+    var topics={};
+    if(topicsOverride&&typeof topicsOverride==="object"){try{topics=JSON.parse(JSON.stringify(topicsOverride));}catch(e){topics={};}}
+    else{try{topics=(readJSON("questTopicStats",{})||{})[subject]||{};}catch(e){topics={};}}
+    try{if(window.QuestDifficulty&&window.QuestDifficulty.info){var d=window.QuestDifficulty.info(subject);if(d)topics._difficulty={level:d.level,label:d.label,correct:d.correct,total:d.total,rate:d.rate,recent:d.recent,neededCorrect:d.neededCorrect,raiseReady:d.raiseReady,scale:5};}}catch(e){}
+    if(!topics._questions){
+      try{
+        if(window.QuestQuestionRecord&&QuestQuestionRecord.attach&&(!date||date===todayKey()))QuestQuestionRecord.attach(topics,subject,total);
+      }catch(e){}
+    }
+    if(!topics._questions||!topics._questions.length){
+      /* 復元時: 端末内に残っている問題記録から、その日・その教科分を拾う */
+      try{
+        var all=readJSON("questQuestionRecords",[])||[];
+        var list=all.filter(function(r){return r&&r.subject===subject&&r.date===(date||todayKey());});
+        if(total&&list.length>total)list=list.slice(list.length-total);
+        if(list.length){topics._questions=list;topics._missed=list.filter(function(r){return !r.correct;});}
+      }catch(e){}
+    }
+    return topics;
+  }
+  function enqueue(subject,score,total,code,topicsOverride,dateOverride,recovered){
+    try{
+      var date=dateOverride||todayKey();
+      var learner=code||"";
+      if(!learner){try{learner=localStorage.getItem("mathDailyLearnerCode")||"";}catch(e){}}
+      if(!learner)learner="未設定";
+      var topics=buildTopics(subject,total,topicsOverride,date);
+      if(recovered)topics._recovered=true;
+      var rec={id:(recovered?"recovered|":"")+date+"|"+subject+"|"+score+"|"+total+"|"+(recovered?"":(Date.now()+"-"+Math.random().toString(36).slice(2,8))),
+        date:date,learner:learner,subject:subject,score:score,total:total,
+        completedAt:new Date().toISOString(),topics:JSON.stringify(topics),attempts:0};
+      var q=queue();
+      if(q.some(function(x){return x.id===rec.id;}))return rec;
+      if(recovered){
+        var sent=sentMap();
+        if(sent[rec.id]||sent["legacy:"+legacyKey(rec)])return null;
+        if(q.some(function(x){return legacyKey(x)===legacyKey(rec);}))return null;
+      }
+      q.push(rec);writeJSON(QUEUE_KEY,q);
+      flush();
+      return rec;
+    }catch(e){return null;}
+  }
+  function markSent(rec){
+    var sent=sentMap(),now=new Date().toISOString();
+    sent[rec.id]=now;sent["legacy:"+legacyKey(rec)]=now;
+    var keys=Object.keys(sent);
+    if(keys.length>1000){keys.sort(function(a,b){return String(sent[a])<String(sent[b])?-1:1;});keys.slice(0,keys.length-1000).forEach(function(k){delete sent[k];});}
+    writeJSON(SENT_KEY,sent);
+  }
+  function post(rec){
+    var body=new URLSearchParams();
+    body.set("entry.706512054",rec.date);
+    body.set("entry.1686771775",rec.learner);
+    body.set("entry.265839149",rec.subject);
+    body.set("entry.518466502",String(rec.score));
+    body.set("entry.1456602884",String(rec.total));
+    body.set("entry.2022452744",rec.completedAt);
+    body.set("entry.1235772036",rec.topics||"{}");
+    return fetch(FORM_URL,{method:"POST",mode:"no-cors",body:body,keepalive:true});
+  }
+  function flush(){
+    if(flushing)return;
+    if(!canSend()){showPendingBanner();return;}
+    var q=queue();
+    if(!q.length){hidePendingBanner();return;}
+    flushing=true;
+    var rec=q[0];
+    post(rec).then(function(){
+      markSent(rec);
+      writeJSON(QUEUE_KEY,queue().filter(function(x){return x.id!==rec.id;}));
+      flushing=false;
+      flush();
+    }).catch(function(){
+      var q2=queue();
+      q2.forEach(function(x){if(x.id===rec.id)x.attempts=(x.attempts||0)+1;});
+      writeJSON(QUEUE_KEY,q2);
+      flushing=false;
+      showPendingBanner();
+    });
+  }
+  function recover(){
+    try{
+      var cutoff=new Date(Date.now()-7*86400000).toISOString().slice(0,10); /* 復元は直近7日分だけ（送信済み印の保持上限を超えて古い記録を再送しないため） */
+      Object.keys(HISTORY).forEach(function(subject){
+        var h=readJSON(HISTORY[subject],{})||{};
+        Object.keys(h).sort().forEach(function(date){
+          if(date<RECOVER_FROM||date<cutoff)return;
+          var r=h[date]||{};
+          if(r.total>0)enqueue(subject,r.score||0,r.total,null,null,date,true);
+        });
+      });
+    }catch(e){}
+  }
+  function hidePendingBanner(){var b=document.getElementById("gradeQueueBanner");if(b)b.remove();}
+  function showPendingBanner(){
+    try{
+      var q=queue();
+      if(!q.length||canSend()){hidePendingBanner();return;}
+      if(document.getElementById("gradeQueueBanner"))return;
+      if(!document.body)return;
+      var bar=document.createElement("div");
+      bar.id="gradeQueueBanner";
+      bar.style.cssText="position:fixed;left:8px;right:8px;bottom:8px;z-index:6000;background:#fff3bf;border:3px solid #172033;border-radius:16px;padding:10px 14px;font-size:14px;font-weight:800;color:#172033;box-shadow:0 4px 0 #172033;text-align:center";
+      bar.innerHTML="📩 未送信の成績が"+q.length+"件あります。送信に同意すると自動で送られます。 ";
+      var btn=document.createElement("button");
+      btn.type="button";btn.textContent="成績の送信に同意する";
+      btn.style.cssText="border:3px solid #172033;border-radius:999px;padding:6px 18px;font:inherit;font-weight:900;cursor:pointer;background:#20b486;color:#fff";
+      btn.onclick=function(){try{localStorage.setItem("questGradeConsent","yes");}catch(e){}hidePendingBanner();flush();};
+      bar.appendChild(btn);
+      document.body.appendChild(bar);
+    }catch(e){}
+  }
+  function init(){
+    recover();
+    flush();
+    showPendingBanner();
+    window.addEventListener("online",flush);
+    document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")flush();});
+    var cb=document.getElementById("gradeConsentButton");
+    if(cb)cb.addEventListener("click",function(){setTimeout(function(){hidePendingBanner();flush();},0);});
+  }
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);
+  else init();
+  return{enqueue:enqueue,flush:flush,recover:recover,canSend:canSend,pending:function(){return queue().length;}};
+})();
+/* grade-queue-v225: 従来の各ページの送信関数を上書きし、必ずキュー経由にする */
+window.sendGradeRecord=function(subject,score,total,code,topicsOverride,dateOverride){
+  if(window.QuestGradeQueue)QuestGradeQueue.enqueue(subject,score,total,code,topicsOverride,dateOverride,false);
+};
 </script>
 </body>
 </html>
