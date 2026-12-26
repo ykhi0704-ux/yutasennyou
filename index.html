@@ -6,7 +6,7 @@
   <title>毎日勉強クエスト</title>
   <script>/* auto-update-v1: 開くたびに最新版か確認して、古ければ自動で最新版へ再読み込み（リンクを毎回変えなくてよい） */
   (function(){
-    var APP_VERSION=207; /* OPENING_VERSION と version.json を同じ数字に保つこと */
+    var APP_VERSION=208; /* OPENING_VERSION と version.json を同じ数字に保つこと */
     try{
       if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
         navigator.serviceWorker.register("sw.js").catch(function(){});
@@ -390,6 +390,7 @@ body.manualLock{overflow:hidden} /* fixes-v187: 説明書表示中は背景固�
   <!-- quest-list-button-v1: 勉強クエスト一覧へ直接 --><button id="openingQuestTopButton" type="button" data-marker="quest-list-button-v1" aria-label="勉強クエスト一覧へ">📚 勉強クエスト一覧へ</button>
   <!-- opening-sudoku-v1: 数独へ直接 --><a id="openingSudokuButton" href="sudoku-daily.html" data-marker="opening-sudoku-v1" aria-label="数独クエストへ">🔢 数独</a>
   <!-- manual-v1: 取扱説明書 --><button id="openingManualButton" type="button" data-marker="manual-v1" aria-label="取扱説明書を開く" style="display:inline-block;padding:10px 34px;border:3px solid var(--border);border-radius:999px;background:#fff;color:var(--text);font:inherit;font-size:18px;font-weight:900;letter-spacing:2px;cursor:pointer;box-shadow:0 5px 0 var(--border)">📖 取扱説明書</button>
+  <!-- cache-clear-v1: 古い版のままのとき用。成績・ゴールドは消えない --><button id="openingCacheClearButton" type="button" data-marker="cache-clear-v1" aria-label="キャッシュクリアして最新版にする" style="display:inline-block;padding:10px 26px;border:3px solid var(--border);border-radius:999px;background:#fff3bf;color:var(--text);font:inherit;font-size:17px;font-weight:900;letter-spacing:1px;cursor:pointer;box-shadow:0 5px 0 var(--border)">🧹 キャッシュクリアして最新版にする</button>
   </div>
   <!-- merge-v7: ゆうた専用コードで記録をリンク（統合） -->
   <div id="mergeCodeBox" style="margin-top:14px;background:rgba(255,255,255,.75);border:3px solid var(--border);border-radius:20px;padding:12px 16px;max-width:min(88vw,420px)">
@@ -499,7 +500,7 @@ body.manualLock{overflow:hidden} /* fixes-v187: 説明書表示中は背景固�
 <noscript><style>#openingScreen{display:none}</style></noscript>
 <script>
 (function(){
-  var OPENING_VERSION=207; /* auto-update-v1 */ /* merge-v7: 統合ボタンを表示中のバッジ横へ（hero非表示で見えなかった不具合修正） */ /* question-record-v1: 問題・間違えた問題・難易度Lvの記録 */ /* バージョン表記: 修正のたびにこの数字を1増やす（GitHubのコミット数に合わせる） */
+  var OPENING_VERSION=208; /* auto-update-v1 */ /* cache-clear-v1: キャッシュクリアボタン */ /* merge-v7: 統合ボタンを表示中のバッジ横へ（hero非表示で見えなかった不具合修正） */ /* question-record-v1: 問題・間違えた問題・難易度Lvの記録 */ /* バージョン表記: 修正のたびにこの数字を1増やす（GitHubのコミット数に合わせる） */
   var versionEl=document.getElementById("openingVersion");
   if(versionEl)versionEl.textContent="ver."+OPENING_VERSION;
   /* 季節感: 12月・1月だけ雪がちらつく（Asia/Tokyoの月で自動切替） */
@@ -561,6 +562,43 @@ body.manualLock{overflow:hidden} /* fixes-v187: 説明書表示中は背景固�
     var cs2=document.getElementById("charSelectScreen");if(cs2)cs2.remove();
     opening.classList.add("hide");document.body.classList.remove("openingLock");setTimeout(function(){opening.remove();},280);
   });
+})();
+</script>
+<script>
+/* cache-clear-v1: Cache StorageとService Worker登録だけ消して最新版を再読み込み。localStorageの成績・ゴールド・統合記録は絶対に消さない */
+(function(){
+  function clearCacheAndReload(btn){
+    if(btn){btn.disabled=true;btn.textContent="🧹 最新版にしています…";}
+    var jobs=[];
+    try{
+      if(window.caches&&caches.keys){
+        jobs.push(caches.keys().then(function(keys){
+          return Promise.all(keys.map(function(k){return caches.delete(k);}));
+        }).catch(function(){}));
+      }
+    }catch(e){}
+    try{
+      if("serviceWorker" in navigator&&navigator.serviceWorker.getRegistrations){
+        jobs.push(navigator.serviceWorker.getRegistrations().then(function(regs){
+          return Promise.all(regs.map(function(r){return r.unregister();}));
+        }).catch(function(){}));
+      }
+    }catch(e){}
+    Promise.all(jobs).then(function(){
+      var params=new URLSearchParams(location.search);
+      params.set("v","208");
+      params.set("t",String(Date.now()));
+      location.replace(location.pathname+"?"+params.toString()+location.hash);
+    });
+  }
+  function initCacheClear(){
+    ["openingCacheClearButton","topCacheClearButton"].forEach(function(id){
+      var b=document.getElementById(id);
+      if(b&&!b.dataset.cacheClearBound){b.dataset.cacheClearBound="1";b.addEventListener("click",function(){clearCacheAndReload(b);});}
+    });
+  }
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",initCacheClear);
+  else initCacheClear();
 })();
 </script>
 <button id="petFloat" class="petFloat" type="button" aria-label="村づくりゲーム（外部サイト）へ移動" data-marker="village-link-v2" data-village-link="1"><span id="petFloatImage"></span><div id="petFloatLabel" class="petFloatLabel"></div></button>
@@ -706,7 +744,7 @@ body.manualLock{overflow:hidden} /* fixes-v187: 説明書表示中は背景固�
       <p id="noAnalysis" class="muted small"></p>
     </section>
     <p class="muted small" style="margin-top:20px">このページをブックマークしておくと、ここから全部のクエストに行けます。</p>
-    <p style="margin:6px 0 0;text-align:center"><button id="homeAddGuideButton" type="button" data-marker="home-add-guide-v1" style="border:2px solid var(--border);border-radius:999px;padding:4px 12px;font:inherit;font-size:12px;font-weight:800;cursor:pointer;background:#fff;color:var(--text)">📱 ホーム画面に追加する方法</button> <button id="topManualButton" type="button" data-marker="manual-v1" aria-label="取扱説明書を開く" style="border:2px solid var(--border);border-radius:999px;padding:4px 12px;font:inherit;font-size:12px;font-weight:800;cursor:pointer;background:#fff;color:var(--text)">📖 取扱説明書</button></p>
+    <p style="margin:6px 0 0;text-align:center"><button id="homeAddGuideButton" type="button" data-marker="home-add-guide-v1" style="border:2px solid var(--border);border-radius:999px;padding:4px 12px;font:inherit;font-size:12px;font-weight:800;cursor:pointer;background:#fff;color:var(--text)">📱 ホーム画面に追加する方法</button> <button id="topManualButton" type="button" data-marker="manual-v1" aria-label="取扱説明書を開く" style="border:2px solid var(--border);border-radius:999px;padding:4px 12px;font:inherit;font-size:12px;font-weight:800;cursor:pointer;background:#fff;color:var(--text)">📖 取扱説明書</button> <button id="topCacheClearButton" type="button" data-marker="cache-clear-v1" aria-label="キャッシュクリアして最新版にする" style="border:2px solid var(--border);border-radius:999px;padding:4px 12px;font:inherit;font-size:12px;font-weight:800;cursor:pointer;background:#fff3bf;color:var(--text)">🧹 キャッシュクリアして最新版にする</button></p>
     <div id="homeAddGuide" data-marker="home-add-guide-v1" style="display:none;margin-top:8px;background:#fff7e6;border:3px dashed var(--border);border-radius:14px;padding:10px 12px;font-size:13px;font-weight:700;line-height:1.7;text-align:left">
       <div style="font-weight:900">📱 ホーム画面に追加する方法</div>
       <div>① LINEで開いている場合は、右上の「…」→「ブラウザで開く」を押して、Chrome／Safariで開いてね（LINEの中からは追加できないよ）。</div>
