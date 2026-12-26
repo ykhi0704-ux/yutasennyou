@@ -424,21 +424,118 @@ function makeQuestions(dateKey) {
   const total = isDaily20 ? 20 : 10; /* daily-20q */
   // adaptive-v1: 苦手分野を多めに。基礎分野と少し難しい分野（比較・不定詞・受動態・現在完了など）の配分を直近成績で調整
   const BASIC_TOPICS = new Set(["be動詞","一般動詞","三単現","否定文","疑問文","疑問詞","代名詞","前置詞","進行形","過去形","未来","助動詞"]);
+
+// eng-test-step-v214: 2学期期末テスト対策（動名詞・不定詞・must・接続詞・並べ替え・短い長文）を段階式に追加
+// stage 0=基礎の1手 / 1=2手 / 2=テストに近い型。3日周期で回す（難易度Lvは画面に出さない）
+// [分野, 問題文, 正解, 選択肢, 日本語の意味, 解説, stage]
+const CHOICE_STEP = [
+  ["動名詞","He finished ___ his homework.","doing",["do","to do","doing","does"],"彼は宿題を終えました。","finish のあとは ing 形。finish doing で「〜し終える」。",0],
+  ["動名詞","I enjoy ___ to music.","listening",["listen","listens","listening","to listen"],"私は音楽を聞くのが好きです。","enjoy のあとは ing 形。enjoy listening で「聞くことを楽しむ」。",0],
+  ["動名詞","Keep ___ English every day.","practicing",["practice","practices","practicing","to practice"],"毎日英語を練習し続けてください。","keep -ing で「〜し続ける」。keep のあとは ing 形。",0],
+  ["助動詞","You must ___ quiet in the library.","be",["be","is","are","being"],"図書館では静かにしなければなりません。","must のあとは動詞の原形。だから be。",0],
+  ["助動詞","You must not ___ games in school.","play",["play","plays","playing","played"],"学校でゲームをしてはいけません。","must not のあとも原形。must not play で「遊んではいけない」。",0],
+  ["不定詞","I have nothing to ___.","say",["say","says","saying","said"],"私は何も言うことがありません。","nothing to say で「言うことが何もない」。to のあとは原形。",0],
+  ["一般動詞","Don't ___ the product.","touch",["touch","touches","touching","touched"],"その製品に触らないで。","Don't のあとは原形。touch は t-o-u-c-h と書くよ。",0],
+  ["不定詞","This bag is easy ___ carry.","to",["at","to","of","for"],"このかばんは持ち運びやすいです。","easy to carry で「持ち運びやすい」。形容詞＋to＋原形。",0],
+  ["不定詞","Show me how ___ use this camera.","to",["to","for","at","of"],"このカメラの使い方を教えてください。","how to use で「使い方」。how to＋原形の形を覚えよう。",0],
+  ["接続詞","I was happy ___ I won the game.","because",["because","so","but","or"],"試合に勝ったので、うれしかったです。","理由を言うときは because（〜なので）。",0],
+  ["助動詞","Do I ___ get up early tomorrow?","have to",["have to","has to","must to","had"],"明日早く起きなければいけませんか。","疑問文では Do I have to 〜? の形。has to は he/she のとき。",0],
+  ["動名詞","She kept ___ to speak in English.","trying",["try","tries","trying","tried"],"彼女は英語で話そうとし続けました。","keep -ing で「〜し続ける」。過去形でも kept trying。",1],
+  ["動名詞","I am looking forward ___ you again.","to seeing",["to see","seeing","see","to seeing"],"またあなたに会うのを楽しみにしています。","look forward to の to は前置詞なので、あとは ing 形。",1],
+  ["動名詞","___ together is very nice.","Walking",["Walk","Walks","To walking","Walking"],"一緒に歩くことはとても素敵です。","文の主語になるときは ing 形。Walking together is 〜。",1],
+  ["動名詞","Learning English ___ fun for me.","is",["is","are","be","being"],"英語を学ぶことは私にとって楽しいです。","Learning English（学ぶこと）は1つのことなので is。",1],
+  ["不定詞","It's difficult ___ remember children's names.","to",["to","for","at","of"],"子どもたちの名前を覚えることは難しいです。","It's difficult to 〜 で「〜することは難しい」。",1],
+  ["動名詞","I sometimes go to school without ___ breakfast.","eating",["eat","eats","eating","to eat"],"私はときどき朝食を食べずに学校へ行きます。","without のあとは ing 形。without eating で「食べずに」。",1],
+  ["不定詞","I don't know ___ a computer.","where to buy",["where to buy","how buy","what buy","where buy"],"私はどこでコンピュータを買えばいいのかわかりません。","where to buy で「どこで買えばいいか」。疑問詞＋to＋原形。",1],
+  ["三単現","An automatic door ___ people with large bags.","helps",["help","helps","helping","helped"],"自動ドアは大きなかばんを持った人々を助けます。","主語が1つ（door）なので動詞に s。helps。",1],
+  ["過去形","Last month, our class ___ universal design.","studied",["study","studied","studies","studying"],"先月、私たちのクラスはユニバーサルデザインを勉強しました。","Last month（先月）があるので過去形 studied。",1],
+  ["接続詞","Picture signs are useful ___ many people can understand them.","because",["because","so","if","but"],"多くの人が理解できるので、絵の標識は役に立ちます。","理由は because。useful because 〜 で「〜なので役に立つ」。",1],
+  ["不定詞","Can you show me ___ to use these scissors?","how",["how","what","when is","where is"],"このはさみの使い方を教えてくれますか。","how to use で「使い方」。show me how to 〜 の形。",1],
+  ["動名詞","My sister finished ___ for her family.","cooking",["cook","to cook","cooking","cooks"],"私の姉は家族のために料理を終えました。","finish のあとは ing 形。finished cooking。",2],
+  ["動名詞","I am looking forward ___ the next English class.","to taking",["to take","taking","take","to taking"],"次の英語の授業を楽しみにしています。","look forward to のあとは ing 形。to taking が正解。",2],
+  ["接続詞","___ I learned about universal design, I thought it was only for some people. Now I know it helps everyone.","Before",["Before","After","Because","So"],"ユニバーサルデザインについて知る前は、一部の人のためだけだと思っていました。","「知る前は〜と思っていた」なので Before。文の流れで選ぼう。",2],
+  ["接続詞","This design is helpful ___ some people cannot read Japanese.","because",["because","but","or","if"],"日本語が読めない人もいるので、このデザインは役に立ちます。","理由は because。helpful because 〜。",2],
+  ["不定詞","The pictures show people ___ use the machine.","how to",["what to","when","how to","where"],"その絵は機械の使い方を人々に示しています。","how to use で「使い方」。show people how to 〜。",2],
+  ["不定詞","I'm ___ to know some ideas about universal design.","glad",["glad","sorry","looking","show"],"ユニバーサルデザインについて知ることができてうれしいです。","glad to know で「知ることができてうれしい」。",2],
+  ["助動詞","You ___ do your homework every day.","must",["must","musts","must to","musting"],"毎日宿題をしなければなりません。","must のあとは原形 do。must homework とは言わないよ。",2],
+  ["動名詞","Learning foreign languages ___ interesting for me.","is",["is","are","be","being"],"外国語を学ぶことは私にとって興味深いです。","Learning 〜（学ぶこと）は1つなので is。",2],
+  ["不定詞","I have nothing ___ today.","to do",["to do","do","doing","does"],"今日は何もすることがありません。","nothing to do で「することが何もない」。",2],
+  ["一般動詞","Don't ___ this button.","touch",["touch","touches","touching","touched"],"このボタンに触らないで。","Don't のあとは原形 touch。つづりは t-o-u-c-h。",2]
+];
+// [分野, [言葉のパーツ...], 日本語の文, 解説, stage]
+const FORMULA_STEP = [
+  ["助動詞",["You","must","do","your homework"],"あなたは宿題をしなければなりません。","must のあとは原形 do。do your homework で「宿題をする」。",0],
+  ["助動詞",["You","must not","play games","in school"],"学校でゲームをしてはいけません。","must not＋原形で「〜してはいけない」。",0],
+  ["動名詞",["I","kept","practicing","English"],"私は英語を練習し続けました。","keep -ing で「〜し続ける」。",0],
+  ["不定詞",["I","have","nothing","to say"],"私は何も言うことがありません。","nothing to say で「言うことが何もない」。",0],
+  ["一般動詞",["Don't","touch","the product"],"その製品に触らないで。","Don't＋原形。touch のつづりに注意。",0],
+  ["一般動詞",["My host mother","taught","me","the house rules"],"私のホストマザーは、私に家の規則を教えてくれました。","teach 人 もの で「人にものを教える」。taught は teach の過去形。",1],
+  ["不定詞",["I","don't know","where to buy","a computer"],"私はどこでコンピュータを買えばいいのかわかりません。","where to buy で「どこで買えばいいか」。",1],
+  ["動名詞",["Learning foreign languages","is","interesting","for me"],"外国語を学ぶことは、私にとって興味深いです。","Learning 〜 is 〜。「学ぶこと」は1つなので is。",1],
+  ["不定詞",["It's","difficult","to remember","children's names"],"子どもたちの名前を覚えることは難しいです。","It's difficult to 〜 で「〜することは難しい」。",1],
+  ["動名詞",["I","sometimes","go to school","without eating breakfast"],"私はときどき朝食を食べずに学校へ行きます。","without -ing で「〜せずに」。sometimes は動詞の前。",1],
+  ["動名詞",["She","kept","trying","to speak in English"],"彼女は英語で話そうとし続けました。","kept trying で「試し続けた」。try to 〜 は「〜しようとする」。",2],
+  ["不定詞",["Show me","how to use","these scissors"],"このはさみの使い方を教えてください。","how to use で「使い方」。",2],
+  ["動名詞",["Walking together","is","very nice"],"一緒に歩くことはとても素敵です。","主語は Walking together。ing 形が主語になる。",2],
+  ["不定詞",["This bag","is","easy","to carry"],"このかばんは持ち運びやすいです。","easy to carry で「持ち運びやすい」。",2],
+  ["助動詞",["You","must not","touch","the product"],"その製品に触ってはいけません。","must not＋原形 touch。つづりは t-o-u-c-h。",2]
+];
+// [本文, 質問, 正解, 選択肢, 解説, stage] 短い長文（スマホ1画面想定）
+const READING_STEP = [
+  ["Last Friday, students in Japan talked with students in Australia on a computer. They asked questions about food, sports, and school life.","The Japanese students talked with students in Australia.", "True",["True","False"],"本文の1文目に talked with students in Australia とあるので True（正しい）。",0],
+  ["Last Friday, students in Japan talked with students in Australia on a computer. They asked questions about food, sports, and school life.","There were six questions on the bingo sheet.","False",["True","False"],"本文に質問の数は書かれていない。書かれていないことは False。",0],
+  ["Anna saw a pair of scissors at an event. Both left-handed and right-handed people can use them. Anna thought they were a great design.","What did Anna see at the event?","A pair of scissors",["A ruler","A pen","A pair of scissors","A spoon"],"本文の a pair of scissors（はさみ）を探そう。",0],
+  ["Anna saw a pair of scissors at an event. Both left-handed and right-handed people can use them. Anna thought they were a great design.","What does Anna think about the scissors?","She thought they were a great design.",["She didn't like them.","She thought they were a great design.","She wanted different scissors.","She thought they were difficult to use."],"最後の文 a great design が手がかり。",0],
+  ["At first, some students were nervous. But they soon enjoyed talking with their new friends. Yuki said, \"I want to talk with them again.\"","Some students were nervous at first.","True",["True","False"],"1文目 At first, some students were nervous そのまま。",1],
+  ["At first, some students were nervous. But they soon enjoyed talking with their new friends. Yuki said, \"I want to talk with them again.\"","Yuki did not enjoy the exchange class.","False",["True","False"],"Yuki は want to talk again と言っているので楽しんだはず。False。",1],
+  ["An automatic door opens when a person comes near it. It helps people with large bags and small children. Eighteen students chose automatic doors as the best design.","How many students chose automatic doors as the best?","Eighteen",["Eight","Four","Eighteen","Thirty"],"数字の文 Eighteen students chose 〜 を探そう。",1],
+  ["An automatic door opens when a person comes near it. It helps people with large bags and small children. Eighteen students chose automatic doors as the best design.","An automatic door helps small children.","True",["True","False"],"helps people with large bags and small children とあるので True。",1],
+  ["Each group had four Japanese students and four Australian students. There were nine questions about culture on the sheet. When a group answered correctly, they marked one box.","How many students were in each group?","Eight",["Four","Eight","Nine","Sixteen"],"4人＋4人＝8人。本文の数字を足そう。",2],
+  ["Each group had four Japanese students and four Australian students. There were nine questions about culture on the sheet. When a group answered correctly, they marked one box.","What did the students learn through the class?","They learned about each other's cultures.",["They learned only how to use the internet.","They learned about each other's cultures.","They learned only about sports.","They learned how to talk without English."],"questions about culture が手がかり。only がある選択肢は疑おう。",2],
+  ["Picture signs are useful because many people can understand them. Even foreign visitors can understand some signs easily. Eight students chose picture signs as the best design.","Why are picture signs useful?","Because many people can understand them.",["Because they are new.","Because many people can understand them.","Because students made them.","Because they are big."],"because のあとが理由。そのまま答えになることが多いよ。",2],
+  ["Picture signs are useful because many people can understand them. Even foreign visitors can understand some picture signs easily. Eight students chose picture signs as the best design.","Foreign visitors cannot understand picture signs.","False",["True","False"],"Even foreign visitors can understand とあるので反対。False。",2]
+];
+function testStageOf(dateKey){
+  const t = Date.parse(dateKey + "T00:00:00Z");
+  return isNaN(t) ? 0 : Math.floor(t / 86400000) % 3;
+}
+function pickStage(pool, n, stage, shuffle){
+  const same = shuffle(pool.filter(q => q[q.length-1] === stage));
+  const rest = shuffle(pool.filter(q => q[q.length-1] !== stage));
+  return same.concat(rest).slice(0, n);
+}
+
   const QA = (typeof window !== "undefined" && window.QuestAdaptive) ? window.QuestAdaptive : null;
+  // eng-test-step-v214: 基礎8問＋テスト対策12問（空欄6・並べ替え4・短い長文2）
+  const basicN = isDaily20 ? 8 : total;
   const picked = QA
-    ? QA.pick(FORMULA, total, "英文法", (q) => q[0], (q) => BASIC_TOPICS.has(q[0]), rng, 4)
-    : shuffle(FORMULA).slice(0, total);
-  const formulaQs = picked.map(([topic,parts,jp]) => {
+    ? QA.pick(FORMULA, basicN, "英文法", (q) => q[0], (q) => BASIC_TOPICS.has(q[0]), rng, 4)
+    : shuffle(FORMULA).slice(0, basicN);
+  const toFormula = ([topic,parts,jp,exp]) => {
     const sentence = parts.join(" ").replace(/ \?$/, "?") + (/\?$/.test(parts[parts.length-1]) ? "" : ".");
     return {
       topic, formula:true, choice:true, parts:parts.slice(), choices:shuffle(parts),
-      /* formula-hide-answer-v1: 回答前に答えの英文を見せない。問題文は日本語だけにする */
       prompt:jp, answer:parts[0], jp,
-      exp:"言葉を正しい順番に並べよう。",
+      exp:exp || "言葉を正しい順番に並べよう。",
       sentence
     };
-  });
-  return formulaQs;
+  };
+  const formulaQs = picked.map(([topic,parts,jp]) => toFormula([topic,parts,jp]));
+  if (!isDaily20) return formulaQs;
+  const stage = testStageOf(dateKey);
+  const choiceQs = pickStage(CHOICE_STEP, 6, stage, shuffle).map(([topic,prompt,answer,choices,jp,exp]) => ({
+    topic, choice:true, prompt, answer, choices:shuffle(choices), jp, exp,
+    sub:"空欄に入るものを選ぼう（4択）　意味：" + jp, hideSpeak:true, badge:"空欄",
+    sentence: prompt.replace("___", answer)
+  }));
+  const stepFormulaQs = pickStage(FORMULA_STEP, 4, stage, shuffle).map(toFormula);
+  const readingQs = pickStage(READING_STEP, 2, stage, shuffle).map(([passage,question,answer,choices,exp]) => ({
+    topic:"長文読解", choice:true, prompt:passage + "\n\n" + question, answer,
+    choices:shuffle(choices), jp:"本文の内容に合うものを選ぼう", exp,
+    sub: choices.length === 2 ? "本文に合っていれば True、合っていなければ False" : "本文の内容に合うものを選ぼう（4択）",
+    hideSpeak:true, badge:"長文", sentence:"答え：" + answer
+  }));
+  return shuffle([...formulaQs, ...choiceQs, ...stepFormulaQs, ...readingQs]).slice(0, total);
 }
 // DATA_END
 
@@ -462,7 +559,7 @@ let formulaStep = 0;
 let formulaFirstTry = 0;
 let formulaStepWrong = false;
 
-$("todayLabel").textContent = `${dateKey} の問題です。全${FORMULA.length}問の中から${questions.length}問出ます。（ver.196）`;
+$("todayLabel").textContent = `${dateKey} の問題です。全${FORMULA.length}問の中から${questions.length}問出ます。（ver.214）`;
 
 function bossSVG(color, mark, small = false) {
   return `<svg class="boss${small ? " smallBoss" : ""}" viewBox="0 0 160 160" role="img" aria-label="英文法ボス">
@@ -634,7 +731,7 @@ function renderQuestion() {
   const q = questions[current];
   answered = false;
   $("categoryBadge").textContent = q.topic;
-  $("typeBadge").textContent = q.formula ? "並べ替え" : (q.choice ? "4択" : "記述");
+  $("typeBadge").textContent = q.badge || (q.formula ? "並べ替え" : (q.choice ? "4択" : "記述"));
   $("counter").textContent = `${current + 1} / ${questions.length} 問`;
   $("progress").style.width = `${(current / questions.length) * 100}%`;
   const boss = BOSS_BY_CATEGORY[q.topic] || ["ブンポウモン", "#ff7fab", "文法"];
@@ -642,17 +739,19 @@ function renderQuestion() {
   $("bossName").textContent = `ボス：${boss[0]}`;
   /* formula-hide-answer-v1: 定式ゲームは「問題：日本語文」だけを見せる（答えの英文は出さない） */
   $("questionText").textContent = q.formula ? "問題：" + q.jp : q.prompt;
+  $("questionText").style.whiteSpace = "pre-line";
+  $("questionText").style.fontSize = q.badge === "長文" ? "17px" : "";
   formulaStep = 0; formulaFirstTry = 0; formulaStepWrong = false;
-  $("questionSub").textContent = q.formula
+  $("questionSub").textContent = q.sub || (q.formula
     ? "下の" + q.choices.length + "つの言葉を、正しい順番に押してね。まず1番目の言葉はどれ？"
-    : (q.choice ? "空欄に入るものを選ぼう（4択）" : "空欄に入る英語を書こう（記述）") + "　意味：" + q.jp;
+    : (q.choice ? "空欄に入るものを選ぼう（4択）" : "空欄に入る英語を書こう（記述）") + "　意味：" + q.jp);
   $("choices").classList.toggle("hidden", !q.choice);
   $("typingArea").classList.toggle("hidden", q.choice);
   $("answerInput").value = "";
   $("answerInput").disabled = false;
   $("checkButton").classList.remove("hidden");
   /* formula-hide-answer-v1: 定式ゲームは回答前に発音を聞くと答えが分かるので、答え終わるまで隠す */
-  $("speakButton").classList.toggle("hidden", !!q.formula);
+  $("speakButton").classList.toggle("hidden", !!q.formula || !!q.hideSpeak);
   $("feedback").className = "feedback";
   $("feedback").textContent = "";
   $("nextButton").classList.add("hidden");
@@ -705,7 +804,7 @@ function answerFormula(choice, button) {
   if (!correct) missed.push(q);
   const feedback = $("feedback");
   feedback.className = `feedback ${correct ? "ok" : "ng"}`;
-  feedback.textContent = `${correct ? "正解です。" : "おしい！"} ${q.sentence}（${q.jp}）`;
+  feedback.textContent = `${correct ? "正解です。" : "おしい！"} ${q.sentence}（${q.jp}） ${q.exp || ""}`;
   showNextButton();
   showExplainVoiceSafe([
     { text: q.sentence, lang: "en-US" },
