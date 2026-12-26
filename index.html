@@ -6,7 +6,7 @@
   <title>毎日勉強クエスト</title>
   <script>/* auto-update-v1: 開くたびに最新版か確認して、古ければ自動で最新版へ再読み込み（リンクを毎回変えなくてよい） */
   (function(){
-    var APP_VERSION=211; /* OPENING_VERSION と version.json を同じ数字に保つこと */
+    var APP_VERSION=212; /* OPENING_VERSION と version.json を同じ数字に保つこと */
     try{
       if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
         navigator.serviceWorker.register("sw.js").catch(function(){});
@@ -288,7 +288,7 @@ body.manualLock{overflow:hidden} /* fixes-v187: 説明書表示中は背景固�
     var merged=false;try{merged=!!localStorage.getItem("questMergedV1");}catch(e){}
     ["mergeSummary","mergeSummary2"].forEach(function(id){
       var el=document.getElementById(id);if(!el)return;
-      el.textContent=merged?("✅ 統合ずみの記録\n"+mergeSummaryText()):"";
+      el.textContent=merged?"✅ 統合済み":"";
       el.style.display=merged?"block":"none";
     });
     ["mergeCodeMsg","mergeCodeMsg2"].forEach(function(id){
@@ -334,7 +334,7 @@ body.manualLock{overflow:hidden} /* fixes-v187: 説明書表示中は背景固�
         applyMerge(JSON.parse(text));
         btn.textContent="📦 全教科を一括で統合する（統合ずみ）";
         msg.textContent="✅ 統合できたよ！";
-        refreshMergeSummary();showMergeNotice("✅ 統合できたよ！","全教科の記録をこのブラウザに統合したよ。難易度も統合した記録に合わせたよ。\n\n"+mergeSummaryText(),"OK",function(){location.href=location.pathname+"?v=211";});
+        refreshMergeSummary();showMergeNotice("✅ 統合できたよ！","全教科の記録をこのブラウザに統合したよ。難易度も統合した記録に合わせたよ。\n\n"+mergeSummaryText(),"OK",function(){location.href=location.pathname+"?v=212";});
       }catch(e){
         btn.disabled=false;
         msg.style.color="#c92a2a";
@@ -513,7 +513,7 @@ body.manualLock{overflow:hidden} /* fixes-v187: 説明書表示中は背景固�
 <noscript><style>#openingScreen{display:none}</style></noscript>
 <script>
 (function(){
-  var OPENING_VERSION=211; /* auto-update-v1 */ /* cache-clear-v1: キャッシュクリアボタン */ /* code-label-v211: コード入力表示（個人名なし） */ /* merge-v7: 統合ボタンを表示中のバッジ横へ（hero非表示で見えなかった不具合修正） */ /* question-record-v1: 問題・間違えた問題・難易度Lvの記録 */ /* バージョン表記: 修正のたびにこの数字を1増やす（GitHubのコミット数に合わせる） */
+  var OPENING_VERSION=212; /* auto-update-v1 */ /* cache-clear-v1: キャッシュクリアボタン */ /* code-label-v212: コード入力表示（個人名なし） */ /* merge-v7: 統合ボタンを表示中のバッジ横へ（hero非表示で見えなかった不具合修正） */ /* question-record-v1: 問題・間違えた問題・難易度Lvの記録 */ /* バージョン表記: 修正のたびにこの数字を1増やす（GitHubのコミット数に合わせる） */
   var versionEl=document.getElementById("openingVersion");
   if(versionEl)versionEl.textContent="ver."+OPENING_VERSION;
   /* 季節感: 12月・1月だけ雪がちらつく（Asia/Tokyoの月で自動切替） */
