@@ -61,6 +61,36 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
 <script>
+/* question-record-v1: 今日出た問題・正解・本人の答え・正誤・難易度Lvを記録する（モコが後から間違えた問題を確認できるように） */
+window.QuestQuestionRecord=(function(){
+  var session=[];
+  function cut(v){v=(v===undefined||v===null)?"":String(v);return v.length>300?v.slice(0,300):v;}
+  function today(){try{return new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Tokyo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());}catch(e){return "";}}
+  function levelOf(subject){try{if(window.QuestDifficulty&&window.QuestDifficulty.info){var d=window.QuestDifficulty.info(subject);if(d&&d.level)return d.level;}}catch(e){}return null;}
+  function add(subject,topic,prompt,answer,userAnswer,correct,extra){
+    try{
+      var rec={subject:cut(subject),topic:cut(topic),prompt:cut(prompt),answer:cut(answer),userAnswer:cut(userAnswer),correct:!!correct,level:levelOf(subject)};
+      if(extra){for(var k in extra){if(extra[k]!==undefined&&extra[k]!==null&&extra[k]!=="")rec[k]=cut(extra[k]);}}
+      session.push(rec);
+      /* 端末内にも直近分を保存（最大1000問分） */
+      var all=[];try{all=JSON.parse(localStorage.getItem("questQuestionRecords")||"[]")||[];}catch(e){}
+      var saved={date:today()};for(var k2 in rec)saved[k2]=rec[k2];
+      all.push(saved);if(all.length>1000)all=all.slice(all.length-1000);
+      localStorage.setItem("questQuestionRecords",JSON.stringify(all));
+    }catch(e){}
+  }
+  function attach(topics,subject,total){
+    try{
+      var list=session.filter(function(r){return r.subject===subject;});
+      if(total&&list.length>total)list=list.slice(list.length-total);
+      topics._questions=list;
+      topics._missed=list.filter(function(r){return !r.correct;});
+    }catch(e){}
+  }
+  return{add:add,attach:attach,session:session};
+})();
+</script>
+<script>
 /* adaptive-v3-5levels: 端末に保存された記録（分野別正解率・直近成績）で難易度を自動調整。
    目標は全体で約7割正解。記録が少ない端末は基礎中心から始める。
    名前・プロフィールは使わない（端末ごとの記録でその人用に調整される）。 */
@@ -641,7 +671,7 @@ function answer(choice, button) {
   answered = true;
   const q = questions[current];
   const correct = choice === q.answer;
-  if (correct) score++; recordTopicStats("国語", q.topic, correct);
+  if (correct) score++; recordTopicStats("国語", q.topic, correct); try{QuestQuestionRecord.add("国語",q.topic,q.prompt,q.answer,choice,correct);}catch(e){}
   if (!correct) missed.push(q);
 
   [...$("choices").children].forEach((b) => {
@@ -677,7 +707,7 @@ function answerTyped() {
   }
   answered = true;
   const correct = value === q.answer.toLowerCase() || (q.variants || []).some(v => value === v.toLowerCase());
-  if (correct) score++; recordTopicStats("国語", q.topic, correct);
+  if (correct) score++; recordTopicStats("国語", q.topic, correct); try{QuestQuestionRecord.add("国語",q.topic,q.prompt,q.answer,$("answerInput").value,correct);}catch(e){}
   if (!correct) missed.push(q);
   feedback.className = `feedback ${correct ? "ok" : "ng"}`;
   feedback.textContent = `${correct ? "正解です。" : "惜しいです。"} 答え：${q.answer}　${q.exp}`;
@@ -797,7 +827,7 @@ window.sendGradeRecord=function(subject,score,total,code){
     body.set("entry.518466502",String(score));
     body.set("entry.1456602884",String(total));
     body.set("entry.2022452744",new Date().toISOString());
-    try{if(window.QuestDifficulty&&window.QuestDifficulty.info){var _d=window.QuestDifficulty.info(subject);topics._difficulty={level:_d.level,label:_d.label,correct:_d.correct,total:_d.total,rate:_d.rate,recent:_d.recent,neededCorrect:_d.neededCorrect,raiseReady:_d.raiseReady,scale:5};}}catch(e){} body.set("entry.1235772036",JSON.stringify(topics));
+    try{if(window.QuestDifficulty&&window.QuestDifficulty.info){var _d=window.QuestDifficulty.info(subject);topics._difficulty={level:_d.level,label:_d.label,correct:_d.correct,total:_d.total,rate:_d.rate,recent:_d.recent,neededCorrect:_d.neededCorrect,raiseReady:_d.raiseReady,scale:5};}}catch(e){} try{QuestQuestionRecord.attach(topics,subject,total);}catch(e){} body.set("entry.1235772036",JSON.stringify(topics));
     fetch("https://docs.google.com/forms/d/e/1FAIpQLSfTYoh7W357KsskmbUSxOf-1pRmKhF54_GzGSPPWKsgrMxJWA/formResponse",{method:"POST",mode:"no-cors",body:body}).catch(function(){});
   }catch(e){}
 };

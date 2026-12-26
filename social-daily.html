@@ -60,6 +60,36 @@ input{width:100%;font:inherit;font-size:22px;font-weight:900;padding:12px;border
 <button id="retryButton" type="button" class="secondary">トップへ戻る</button>
 </section></main>
 <script>
+/* question-record-v1: 今日出た問題・正解・本人の答え・正誤・難易度Lvを記録する（モコが後から間違えた問題を確認できるように） */
+window.QuestQuestionRecord=(function(){
+  var session=[];
+  function cut(v){v=(v===undefined||v===null)?"":String(v);return v.length>300?v.slice(0,300):v;}
+  function today(){try{return new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Tokyo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());}catch(e){return "";}}
+  function levelOf(subject){try{if(window.QuestDifficulty&&window.QuestDifficulty.info){var d=window.QuestDifficulty.info(subject);if(d&&d.level)return d.level;}}catch(e){}return null;}
+  function add(subject,topic,prompt,answer,userAnswer,correct,extra){
+    try{
+      var rec={subject:cut(subject),topic:cut(topic),prompt:cut(prompt),answer:cut(answer),userAnswer:cut(userAnswer),correct:!!correct,level:levelOf(subject)};
+      if(extra){for(var k in extra){if(extra[k]!==undefined&&extra[k]!==null&&extra[k]!=="")rec[k]=cut(extra[k]);}}
+      session.push(rec);
+      /* 端末内にも直近分を保存（最大1000問分） */
+      var all=[];try{all=JSON.parse(localStorage.getItem("questQuestionRecords")||"[]")||[];}catch(e){}
+      var saved={date:today()};for(var k2 in rec)saved[k2]=rec[k2];
+      all.push(saved);if(all.length>1000)all=all.slice(all.length-1000);
+      localStorage.setItem("questQuestionRecords",JSON.stringify(all));
+    }catch(e){}
+  }
+  function attach(topics,subject,total){
+    try{
+      var list=session.filter(function(r){return r.subject===subject;});
+      if(total&&list.length>total)list=list.slice(list.length-total);
+      topics._questions=list;
+      topics._missed=list.filter(function(r){return !r.correct;});
+    }catch(e){}
+  }
+  return{add:add,attach:attach,session:session};
+})();
+</script>
+<script>
 "use strict";
 /* social-3fields-v1: 社会は歴史・地理・公民に分野分け（各分野最低1問）。daily-20q: 社会20問・理科20問。日付シードで毎日問題が変わる。
    難易度5段階自動調整: 端末の分野別記録＋直近成績でLv.1〜5を決め、苦手分野多め・基礎/標準の配分を段階ごとに変え約7割正解を狙う。 */
@@ -210,7 +240,7 @@ function showFeedback(q,correct){
 }
 function answerChoice(choice,button){
   if(answered)return;answered=true;const q=questions[current];
-  const correct=choice===q.answer;if(correct)score++;recordStats(q.topic,correct);
+  const correct=choice===q.answer;if(correct)score++;recordStats(q.topic,correct);try{QuestQuestionRecord.add(SUBJECT,q.topic,q.prompt,q.answer,choice,correct);}catch(e){}
   if(!correct)missed.push(q);
   [...$("choices").children].forEach(b=>{b.disabled=true;
     if(b.textContent===q.answer)b.classList.add("correct");
@@ -224,7 +254,7 @@ function answerTyped(){
   if(!value){const fb=$("feedback");fb.className="feedback ng";fb.textContent="答えを入力してください。";return;}
   answered=true;
   const correct=value===normalize(q.answer)||(q.variants||[]).some(v=>value===normalize(v));
-  if(correct)score++;recordStats(q.topic,correct);
+  if(correct)score++;recordStats(q.topic,correct);try{QuestQuestionRecord.add(SUBJECT,q.topic,q.prompt,q.answer,$("answerInput").value,correct);}catch(e){}
   if(!correct)missed.push(q);
   $("answerInput").disabled=true;$("checkButton").classList.add("hidden");
   showFeedback(q,correct);
@@ -267,7 +297,7 @@ window.sendGradeRecord=function(subject,score,total,code){
     body.set("entry.518466502",String(score));
     body.set("entry.1456602884",String(total));
     body.set("entry.2022452744",new Date().toISOString());
-    try{if(window.QuestDifficulty&&window.QuestDifficulty.info){var _d=window.QuestDifficulty.info(subject);topics._difficulty={level:_d.level,label:_d.label,correct:_d.correct,total:_d.total,rate:_d.rate,recent:_d.recent,neededCorrect:_d.neededCorrect,raiseReady:_d.raiseReady,scale:5};}}catch(e){} body.set("entry.1235772036",JSON.stringify(topics));
+    try{if(window.QuestDifficulty&&window.QuestDifficulty.info){var _d=window.QuestDifficulty.info(subject);topics._difficulty={level:_d.level,label:_d.label,correct:_d.correct,total:_d.total,rate:_d.rate,recent:_d.recent,neededCorrect:_d.neededCorrect,raiseReady:_d.raiseReady,scale:5};}}catch(e){} try{QuestQuestionRecord.attach(topics,subject,total);}catch(e){} body.set("entry.1235772036",JSON.stringify(topics));
     fetch("https://docs.google.com/forms/d/e/1FAIpQLSfTYoh7W357KsskmbUSxOf-1pRmKhF54_GzGSPPWKsgrMxJWA/formResponse",{method:"POST",mode:"no-cors",body:body}).catch(function(){});
   }catch(e){}
 };
