@@ -6,7 +6,7 @@
   <title>毎日勉強クエスト</title>
   <script>/* auto-update-v1: 開くたびに最新版か確認して、古ければ自動で最新版へ再読み込み（リンクを毎回変えなくてよい） */
   (function(){
-    var APP_VERSION=219; /* OPENING_VERSION と version.json を同じ数字に保つこと */
+    var APP_VERSION=220; /* OPENING_VERSION と version.json を同じ数字に保つこと */
     try{
       if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
         navigator.serviceWorker.register("sw.js").catch(function(){});
@@ -284,15 +284,19 @@ body.manualLock{overflow:hidden} /* fixes-v187: 説明書表示中は背景固�
     lines.push("🪙 ゴールド："+g);
     return lines.join("\n");
   }
+  /* code-hide-v220: 統合済みの端末ではコード入力欄と「統合済み」表示を出さない（スタートだけで入れる）。未統合の新しい端末では今までどおり出す */
   function refreshMergeSummary(){
     var merged=false;try{merged=!!localStorage.getItem("questMergedV1");}catch(e){}
+    ["mergeCodeBox","mergeCodeBox2"].forEach(function(id){
+      var el=document.getElementById(id);if(el)el.style.display=merged?"none":"";
+    });
     ["mergeSummary","mergeSummary2"].forEach(function(id){
       var el=document.getElementById(id);if(!el)return;
-      el.textContent=merged?"✅ 統合済み":"";
-      el.style.display=merged?"block":"none";
+      el.textContent="";
+      el.style.display="none";
     });
     ["mergeCodeMsg","mergeCodeMsg2"].forEach(function(id){
-      var el=document.getElementById(id);if(el&&merged){el.style.color="#2f9e44";el.textContent="✅ 統合できてるよ（統合ずみ）";}
+      var el=document.getElementById(id);if(el&&merged)el.textContent="";
     });
     var gb=document.getElementById("goldBadge");
     if(gb&&merged){var g=parseInt(localStorage.getItem("questGoldEarned")||"0",10);gb.textContent="🪙 ゴールド "+(g>=0?g:0);}
@@ -359,7 +363,7 @@ body.manualLock{overflow:hidden} /* fixes-v187: 説明書表示中は背景固�
     var msg=document.getElementById(ids[2]);
     if(!input||!button||button.dataset.ready)return;
     button.dataset.ready="1";
-    try{if(localStorage.getItem("questMergedV1")&&msg)msg.textContent="✅ 統合できてるよ（統合ずみ）";}catch(e){}
+    /* code-hide-v220: 統合済みなら欄ごと非表示（refreshMergeSummary） */
     button.onclick=async function(){
       var code=(input.value||"").trim().toUpperCase();
       if(!code){if(msg){msg.style.color="#c92a2a";msg.textContent="コードを入れてね";}return;}
@@ -415,6 +419,7 @@ body.manualLock{overflow:hidden} /* fixes-v187: 説明書表示中は背景固�
     <div id="mergeCodeMsg" style="margin-top:8px;font-weight:900;font-size:15px"></div>
     <div id="mergeSummary" style="display:none;margin-top:8px;font-weight:800;font-size:14px;line-height:1.7;white-space:pre-line;text-align:left;background:rgba(255,255,255,.8);border-radius:14px;padding:10px 14px"></div>
   </div>
+  <script>/* code-hide-v220 */try{if(localStorage.getItem("questMergedV1"))document.getElementById("mergeCodeBox").style.display="none";}catch(e){}</script>
   <p class="openSub">今日もクエストに出発しよう！</p>
   <div id="openingVersion" class="openVersion"></div>
 </div>
@@ -513,7 +518,7 @@ body.manualLock{overflow:hidden} /* fixes-v187: 説明書表示中は背景固�
 <noscript><style>#openingScreen{display:none}</style></noscript>
 <script>
 (function(){
-  var OPENING_VERSION=219; /* auto-voice-v219: 正解で「正解！」・不正解で解説を自動読み上げ＋切り替え */ /* question-voice-v218: 全教科に問題の読み上げボタン */ /* soc-test-step-v217: 社会期末テスト対策を社会クエストへ段階導入 */ /* sci-test-step-v216: 理科期末テスト対策を理科クエストへ段階導入 */ /* jpn-test-step-v215: 国語期末テスト対策を国語クエストへ段階導入 */ /* eng-test-step-v214: 英語期末テスト対策を英単語・英文法へ段階導入 */ /* auto-update-v1 */ /* cache-clear-v1: キャッシュクリアボタン */ /* math-test-step-v213: 期末テスト対策を数学クエストへ段階導入 /* code-label-v212: コード入力表示（個人名なし） */ /* merge-v7: 統合ボタンを表示中のバッジ横へ（hero非表示で見えなかった不具合修正） */ /* question-record-v1: 問題・間違えた問題・難易度Lvの記録 */ /* バージョン表記: 修正のたびにこの数字を1増やす（GitHubのコミット数に合わせる） */
+  var OPENING_VERSION=220; /* code-hide-v220: 統合済み端末ではコード入力欄と統合済み表示を出さない */ /* auto-voice-v219: 正解で「正解！」・不正解で解説を自動読み上げ＋切り替え */ /* question-voice-v218: 全教科に問題の読み上げボタン */ /* soc-test-step-v217: 社会期末テスト対策を社会クエストへ段階導入 */ /* sci-test-step-v216: 理科期末テスト対策を理科クエストへ段階導入 */ /* jpn-test-step-v215: 国語期末テスト対策を国語クエストへ段階導入 */ /* eng-test-step-v214: 英語期末テスト対策を英単語・英文法へ段階導入 */ /* auto-update-v1 */ /* cache-clear-v1: キャッシュクリアボタン */ /* math-test-step-v213: 期末テスト対策を数学クエストへ段階導入 /* code-label-v212: コード入力表示（個人名なし） */ /* merge-v7: 統合ボタンを表示中のバッジ横へ（hero非表示で見えなかった不具合修正） */ /* question-record-v1: 問題・間違えた問題・難易度Lvの記録 */ /* バージョン表記: 修正のたびにこの数字を1増やす（GitHubのコミット数に合わせる） */
   var versionEl=document.getElementById("openingVersion");
   if(versionEl)versionEl.textContent="ver."+OPENING_VERSION;
   /* 季節感: 12月・1月だけ雪がちらつく（Asia/Tokyoの月で自動切替） */
@@ -627,6 +632,7 @@ body.manualLock{overflow:hidden} /* fixes-v187: 説明書表示中は背景固�
       <div id="mergeCodeMsg2" style="margin-top:8px;font-weight:900;font-size:15px"></div>
       <div id="mergeSummary2" style="display:none;margin-top:8px;font-weight:800;font-size:14px;line-height:1.7;white-space:pre-line;text-align:left;background:rgba(255,255,255,.8);border-radius:14px;padding:10px 14px"></div>
     </div>
+    <script>/* code-hide-v220 */try{if(localStorage.getItem("questMergedV1"))document.getElementById("mergeCodeBox2").style.display="none";}catch(e){}</script>
     <div class="hero">
       <div id="heroBoss" aria-hidden="true"></div>
       <div class="heroText">
