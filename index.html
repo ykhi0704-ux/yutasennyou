@@ -6,7 +6,7 @@
   <title>毎日勉強クエスト</title>
   <script>/* auto-update-v1: 開くたびに最新版か確認して、古ければ自動で最新版へ再読み込み（リンクを毎回変えなくてよい） */
   (function(){
-    var APP_VERSION=208; /* OPENING_VERSION と version.json を同じ数字に保つこと */
+    var APP_VERSION=209; /* OPENING_VERSION と version.json を同じ数字に保つこと */
     try{
       if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
         navigator.serviceWorker.register("sw.js").catch(function(){});
@@ -156,6 +156,27 @@
 @keyframes snowFall{0%{transform:translate3d(0,-6dvh,0) rotate(0deg)}100%{transform:translate3d(var(--drift),106dvh,0) rotate(320deg)}}
 @media (prefers-reduced-motion:reduce){#openingSnow{display:none}#openingScreen .openDeco,#openingScreen .openBadge,#openingScreen .openIcon,#openingScreen h1,#openingScreen .openSub{animation:none}}
 #openingScreen .openVersion{position:absolute;left:0;right:0;bottom:14px;font-size:12px;font-weight:800;color:#6b6480;opacity:.8}
+/*opening-fit-v209: スタート画面全体をスマホ1画面に収める（コード欄・キャッシュクリア・ver表示が下部バーに被らない）*/
+#openingScreen{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;padding:10px 14px 26px;height:100dvh}
+#openingScreen .openTop{gap:6px;padding-bottom:2px}
+#openingScreen .openBadge{padding:3px 12px;font-size:12px}
+#openingScreen .openIcon{width:min(32vw,125px,16dvh);border-radius:28px;box-shadow:0 6px 0 rgba(23,32,51,.85)}
+#openingScreen h1{font-size:clamp(28px,8vw,42px)}
+#openingScreen .openButtons{gap:8px}
+#openingStartButton{padding:12px 40px;font-size:27px;box-shadow:0 6px 0 var(--border)}
+#openingQuestTopButton{padding:9px 30px;font-size:19px;box-shadow:0 5px 0 var(--border)}
+#openingSudokuButton{padding:5px 26px;font-size:15px;box-shadow:0 4px 0 var(--border)}
+#openingManualButton{padding:5px 26px!important;font-size:15px!important;box-shadow:0 4px 0 var(--border)!important}
+#openingCacheClearButton{padding:4px 16px!important;border-width:2px!important;font-size:13px!important;letter-spacing:0!important;box-shadow:0 3px 0 var(--border)!important}
+#mergeCodeBox{margin-top:2px!important;padding:7px 12px!important;border-width:2px!important;border-radius:16px!important}
+#mergeCodeBox>div:first-child{font-size:14px!important}
+#mergeCodeBox input{padding:5px!important;font-size:16px!important;width:135px!important}
+#mergeCodeButton{padding:5px 18px!important;font-size:15px!important}
+#mergeCodeMsg{margin-top:2px!important;font-size:13px!important}
+#openingScreen .openSub{padding-top:0;font-size:13px}
+#openingScreen .openVersion{bottom:6px}
+@media (max-height:620px){#openingScreen .openIcon{width:min(26vw,95px,13dvh)}#openingScreen h1{font-size:26px}#openingStartButton{font-size:23px;padding:9px 34px}#openingQuestTopButton{font-size:17px;padding:7px 24px}#openingScreen .openSub{display:none}}
+
 body.openingLock{overflow:hidden}
 body.manualLock{overflow:hidden} /* fixes-v187: 説明書表示中は背景固定 */
 @media (max-height:640px){#openingScreen .openIcon{width:min(34vw,125px,21dvh)}#openingScreen h1{font-size:32px}#openingStartButton{font-size:29px;padding:17px 36px}}
@@ -500,7 +521,7 @@ body.manualLock{overflow:hidden} /* fixes-v187: 説明書表示中は背景固�
 <noscript><style>#openingScreen{display:none}</style></noscript>
 <script>
 (function(){
-  var OPENING_VERSION=208; /* auto-update-v1 */ /* cache-clear-v1: キャッシュクリアボタン */ /* merge-v7: 統合ボタンを表示中のバッジ横へ（hero非表示で見えなかった不具合修正） */ /* question-record-v1: 問題・間違えた問題・難易度Lvの記録 */ /* バージョン表記: 修正のたびにこの数字を1増やす（GitHubのコミット数に合わせる） */
+  var OPENING_VERSION=209; /* auto-update-v1 */ /* cache-clear-v1: キャッシュクリアボタン */ /* merge-v7: 統合ボタンを表示中のバッジ横へ（hero非表示で見えなかった不具合修正） */ /* question-record-v1: 問題・間違えた問題・難易度Lvの記録 */ /* バージョン表記: 修正のたびにこの数字を1増やす（GitHubのコミット数に合わせる） */
   var versionEl=document.getElementById("openingVersion");
   if(versionEl)versionEl.textContent="ver."+OPENING_VERSION;
   /* 季節感: 12月・1月だけ雪がちらつく（Asia/Tokyoの月で自動切替） */
