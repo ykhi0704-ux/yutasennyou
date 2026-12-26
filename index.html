@@ -158,7 +158,7 @@ body.manualLock{overflow:hidden} /* fixes-v187: 説明書表示中は背景固�
 </head>
 <body>
 <script>
-/* merge-v3: 成績統合リンク(?merge=...)。統合できたら「統合できたよ」ポップアップ通知を出す */
+/* merge-v4: 成績統合リンク(?merge=...)。統合できたら「統合できたよ」ポップアップ通知を出す */
 (function(){
   var param=new URLSearchParams(location.search).get("merge");
   if(!param)return;
@@ -222,7 +222,7 @@ body.manualLock{overflow:hidden} /* fixes-v187: 説明書表示中は背景固�
     localStorage.setItem("questDifficultyLevels",JSON.stringify(levels));
     localStorage.setItem("questMergedV1",new Date().toISOString());
   }
-  /* merge-v3: 統合結果をはっきり知らせるポップアップ通知 */
+  /* merge-v4: 統合結果をはっきり知らせるポップアップ通知 */
   function showMergeNotice(title,sub,okLabel,onOk){
     var old=document.getElementById("mergeNoticeOverlay");if(old)old.remove();
     var ov=document.createElement("div");
@@ -244,7 +244,7 @@ body.manualLock{overflow:hidden} /* fixes-v187: 説明書表示中は背景固�
     document.body.appendChild(ov);
     try{ok.focus();}catch(e){}
   }
-  /* merge-v3: クエスト一覧の一番上「中学 毎日チャレンジ」の右に一括統合ボタンを出す。1回押すだけで全教科統合 */
+  /* merge-v4: クエスト一覧の一番上、表示されている「毎日チャレンジ」バッジの右に一括統合ボタンを出す。1回押すだけで全教科統合。注意: .heroはdisplay:noneのため、その中のバッジ横に入れるとボタンが見えなくなる（v200までの不具合） */
   function showMergeButton(){
     if(document.getElementById("mergeBulkButton"))return;
     /* スタート画面・キャラ選択を飛ばしてクエスト一覧を直接表示 */
@@ -267,7 +267,7 @@ body.manualLock{overflow:hidden} /* fixes-v187: 説明書表示中は背景固�
         applyMerge(JSON.parse(text));
         btn.textContent="📦 全教科を一括で統合する（統合ずみ）";
         msg.textContent="✅ 統合できたよ！";
-        showMergeNotice("✅ 統合できたよ！","全教科の記録をこのブラウザに統合したよ。難易度も統合した記録に合わせたよ。","OK",function(){location.href=location.pathname+"?v=200";});
+        showMergeNotice("✅ 統合できたよ！","全教科の記録をこのブラウザに統合したよ。難易度も統合した記録に合わせたよ。","OK",function(){location.href=location.pathname+"?v=201";});
       }catch(e){
         btn.disabled=false;
         msg.style.color="#c92a2a";
@@ -275,10 +275,12 @@ body.manualLock{overflow:hidden} /* fixes-v187: 説明書表示中は背景固�
         showMergeNotice("統合できなかった…","リンクが切れてるかも。もう一度リンクを開き直してみてね。","OK",null);
       }
     };
-    var badge=document.querySelector(".heroText .badge");
+    /* merge-v4: 表示中の「毎日チャレンジ」バッジ（.card>.row内）の右へ。見つからなければ一覧先頭に大きく出す */
+    var badge=null;
+    document.querySelectorAll(".card > .row .badge").forEach(function(el){if(!badge&&el.textContent.trim()==="毎日チャレンジ")badge=el;});
     if(badge&&badge.parentNode){badge.parentNode.insertBefore(btn,badge.nextSibling);badge.parentNode.insertBefore(msg,btn.nextSibling);}
-    else{document.body.insertBefore(btn,document.body.firstChild);document.body.insertBefore(msg,btn.nextSibling);}
-    /* merge-v3: 統合ずみのブラウザで再度開いた場合も分かる通知を出す */
+    else{var main=document.querySelector("main");btn.style.display="block";btn.style.margin="12px auto";btn.style.fontSize="18px";if(main){main.insertBefore(msg,main.firstChild);main.insertBefore(btn,main.firstChild);}else{document.body.insertBefore(btn,document.body.firstChild);document.body.insertBefore(msg,btn.nextSibling);}}
+    /* merge-v4: 統合ずみのブラウザで再度開いた場合も分かる通知を出す */
     if(already)showMergeNotice("✅ 統合できてるよ","このブラウザは統合ずみだよ。そのままクエストをやって大丈夫。","OK",null);
   }
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",showMergeButton);
@@ -401,7 +403,7 @@ body.manualLock{overflow:hidden} /* fixes-v187: 説明書表示中は背景固�
 <noscript><style>#openingScreen{display:none}</style></noscript>
 <script>
 (function(){
-  var OPENING_VERSION=200; /* merge-v3: 統合できたよ通知 */ /* question-record-v1: 問題・間違えた問題・難易度Lvの記録 */ /* バージョン表記: 修正のたびにこの数字を1増やす（GitHubのコミット数に合わせる） */
+  var OPENING_VERSION=201; /* merge-v4: 統合ボタンを表示中のバッジ横へ（hero非表示で見えなかった不具合修正） */ /* question-record-v1: 問題・間違えた問題・難易度Lvの記録 */ /* バージョン表記: 修正のたびにこの数字を1増やす（GitHubのコミット数に合わせる） */
   var versionEl=document.getElementById("openingVersion");
   if(versionEl)versionEl.textContent="ver."+OPENING_VERSION;
   /* 季節感: 12月・1月だけ雪がちらつく（Asia/Tokyoの月で自動切替） */
