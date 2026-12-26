@@ -6,7 +6,7 @@
   <title>毎日勉強クエスト</title>
   <script>/* auto-update-v1: 開くたびに最新版か確認して、古ければ自動で最新版へ再読み込み（リンクを毎回変えなくてよい） */
   (function(){
-    var APP_VERSION=209; /* OPENING_VERSION と version.json を同じ数字に保つこと */
+    var APP_VERSION=210; /* OPENING_VERSION と version.json を同じ数字に保つこと */
     try{
       if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
         navigator.serviceWorker.register("sw.js").catch(function(){});
@@ -278,7 +278,7 @@ body.manualLock{overflow:hidden} /* fixes-v187: 説明書表示中は背景固�
       var topics=all[subj]||{},c=0,t=0;
       Object.keys(topics).forEach(function(k){c+=topics[k].correct||0;t+=topics[k].total||0;});
       var h=readJSON(HISTORY[subj],{})||{},days=Object.keys(h).length;
-      lines.push(subj+"：累計 "+c+"／"+t+"問正解（記録 "+days+"日分）");
+      lines.push(subj+"："+c+"／"+t+"問（"+days+"日分）");
     });
     var g=parseInt(localStorage.getItem("questGoldEarned")||"0",10);if(!(g>=0))g=0;
     lines.push("🪙 ゴールド："+g);
@@ -297,27 +297,19 @@ body.manualLock{overflow:hidden} /* fixes-v187: 説明書表示中は背景固�
     var gb=document.getElementById("goldBadge");
     if(gb&&merged){var g=parseInt(localStorage.getItem("questGoldEarned")||"0",10);gb.textContent="🪙 ゴールド "+(g>=0?g:0);}
   }
-  /* merge-v8: 統合結果をはっきり知らせるポップアップ通知 */
+  /* merge-toast-v210: 大きなポップアップは廃止。画面上部に小さく数秒だけ表示（タップでも消える）。内訳はコード欄近くの小さな表示で確認 */
   function showMergeNotice(title,sub,okLabel,onOk){
     var old=document.getElementById("mergeNoticeOverlay");if(old)old.remove();
-    var ov=document.createElement("div");
-    ov.id="mergeNoticeOverlay";ov.setAttribute("role","alertdialog");ov.setAttribute("aria-label",title);
-    ov.style.cssText="position:fixed;inset:0;z-index:5000;background:rgba(23,32,51,.6);display:flex;align-items:center;justify-content:center;padding:18px";
-    var card=document.createElement("div");
-    card.style.cssText="max-width:420px;width:100%;background:#fffaf0;border:4px solid #172033;border-radius:28px;box-shadow:0 10px 0 #172033;padding:28px 22px;text-align:center";
-    var h=document.createElement("div");
-    h.textContent=title;
-    h.style.cssText="font-size:34px;font-weight:900;line-height:1.3;color:#2f9e44";
-    var p=document.createElement("p");
-    p.textContent=sub;
-    p.style.cssText="margin:14px 0 22px;font-size:16px;font-weight:800;line-height:1.7;white-space:pre-line;text-align:left";
-    var ok=document.createElement("button");
-    ok.type="button";ok.textContent=okLabel||"OK";
-    ok.style.cssText="padding:14px 52px;border:4px solid #172033;border-radius:999px;background:#2f9e44;color:#fff;font:inherit;font-size:22px;font-weight:900;cursor:pointer;box-shadow:0 6px 0 #172033";
-    ok.onclick=function(){ov.remove();if(onOk)onOk();};
-    card.appendChild(h);card.appendChild(p);card.appendChild(ok);ov.appendChild(card);
-    document.body.appendChild(ov);
-    try{ok.focus();}catch(e){}
+    var toast=document.createElement("div");
+    toast.id="mergeNoticeOverlay";toast.setAttribute("role","status");toast.setAttribute("aria-label",title);
+    toast.textContent=title;
+    var fail=title.indexOf("できなかった")>=0;
+    toast.style.cssText="position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:5000;max-width:88vw;padding:10px 20px;border:3px solid #172033;border-radius:999px;background:"+(fail?"#ffe3e3":"#d3f9d8")+";color:"+(fail?"#c92a2a":"#2f9e44")+";font-size:17px;font-weight:900;text-align:center;box-shadow:0 4px 0 #172033;cursor:pointer;box-sizing:border-box";
+    var done=false;
+    function close(){if(done)return;done=true;toast.remove();if(onOk)onOk();}
+    toast.onclick=close;
+    document.body.appendChild(toast);
+    setTimeout(close,3500);
   }
   /* merge-v7: クエスト一覧の一番上、表示されている「毎日チャレンジ」バッジの右に一括統合ボタンを出す。1回押すだけで全教科統合。注意: .heroはdisplay:noneのため、その中のバッジ横に入れるとボタンが見えなくなる（v200までの不具合） */
   function showMergeButton(){
@@ -342,7 +334,7 @@ body.manualLock{overflow:hidden} /* fixes-v187: 説明書表示中は背景固�
         applyMerge(JSON.parse(text));
         btn.textContent="📦 全教科を一括で統合する（統合ずみ）";
         msg.textContent="✅ 統合できたよ！";
-        refreshMergeSummary();showMergeNotice("✅ 統合できたよ！","全教科の記録をこのブラウザに統合したよ。難易度も統合した記録に合わせたよ。\n\n"+mergeSummaryText(),"OK",function(){location.href=location.pathname+"?v=206";});
+        refreshMergeSummary();showMergeNotice("✅ 統合できたよ！","全教科の記録をこのブラウザに統合したよ。難易度も統合した記録に合わせたよ。\n\n"+mergeSummaryText(),"OK",function(){location.href=location.pathname+"?v=210";});
       }catch(e){
         btn.disabled=false;
         msg.style.color="#c92a2a";
@@ -521,7 +513,7 @@ body.manualLock{overflow:hidden} /* fixes-v187: 説明書表示中は背景固�
 <noscript><style>#openingScreen{display:none}</style></noscript>
 <script>
 (function(){
-  var OPENING_VERSION=209; /* auto-update-v1 */ /* cache-clear-v1: キャッシュクリアボタン */ /* merge-v7: 統合ボタンを表示中のバッジ横へ（hero非表示で見えなかった不具合修正） */ /* question-record-v1: 問題・間違えた問題・難易度Lvの記録 */ /* バージョン表記: 修正のたびにこの数字を1増やす（GitHubのコミット数に合わせる） */
+  var OPENING_VERSION=210; /* auto-update-v1 */ /* cache-clear-v1: キャッシュクリアボタン */ /* merge-v7: 統合ボタンを表示中のバッジ横へ（hero非表示で見えなかった不具合修正） */ /* question-record-v1: 問題・間違えた問題・難易度Lvの記録 */ /* バージョン表記: 修正のたびにこの数字を1増やす（GitHubのコミット数に合わせる） */
   var versionEl=document.getElementById("openingVersion");
   if(versionEl)versionEl.textContent="ver."+OPENING_VERSION;
   /* 季節感: 12月・1月だけ雪がちらつく（Asia/Tokyoの月で自動切替） */
