@@ -16,6 +16,7 @@ button{border:3px solid var(--border);border-radius:16px;padding:10px 16px;font:
 button.secondary{background:#fff;color:var(--text)}button:disabled{cursor:default}
 .progressWrap{height:16px;background:#fff;border:3px solid var(--border);border-radius:999px;overflow:hidden;margin:8px 0}
 .progress{height:100%;width:0;background:repeating-linear-gradient(45deg,#20b486 0 14px,#35d0a5 14px 28px);transition:width .25s}
+.qtable{border-collapse:collapse;margin:8px 0;font-size:15px;background:#fff}.qtable td{border:2px solid #172033;padding:4px 8px;font-weight:800}
 .question{font-size:24px;font-weight:900;line-height:1.35;margin:10px 0 4px;overflow-wrap:anywhere}
 .choices{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
 .choice{background:#fff;color:var(--text);text-align:left;font-size:17px;padding:12px;min-height:52px}
@@ -35,7 +36,7 @@ input{width:100%;font:inherit;font-size:22px;font-weight:900;padding:12px;border
 <span class="badge">中1・中2 社会クエスト</span>
 <h1>毎日社会クエスト</h1><p id="todayLabel" class="muted" style="margin:2px 0"></p></div></div>
 <div class="mission"><b>今日のミッション　20問クリアしよう</b>
-<p class="muted" style="margin:4px 0">歴史・地理・公民を合わせて毎日20問（7・7・6問を日替わりで回すよ）。 前半10問は4択、後半10問は記述。難易度は記録に合わせて自動調整（約7割正解が目標）だよ。</p></div>
+<p class="muted" style="margin:4px 0">歴史・地理・公民を合わせて毎日20問（地理のテスト対策を厚く、歴史・公民も入るよ）。 前半10問は4択、後半10問は記述。難易度は記録に合わせて自動調整（約7割正解が目標）だよ。</p></div>
 <button id="startButton" type="button">今日の問題を始める</button>
 <p id="lastResult" class="muted small"></p>
 <p class="small"><a href="index.html">← トップ画面へ戻る</a></p>
@@ -44,6 +45,7 @@ input{width:100%;font:inherit;font-size:22px;font-weight:900;padding:12px;border
 <div class="row"><span id="categoryBadge" class="badge"></span><span id="typeBadge" class="badge"></span><span class="spacer"></span><strong id="counter"></strong></div>
 <div class="progressWrap"><div id="progress" class="progress"></div></div>
 <div id="questionText" class="question"></div>
+<div id="questionFigure"></div>
 <p class="muted small" id="questionSub" style="margin:2px 0"></p>
 <div id="choices" class="choices"></div>
 <div id="typingArea" class="hidden"><label for="answerInput"><b>答えを入力</b></label>
@@ -167,22 +169,140 @@ function pick(pool,n,rng,quota){
   }
   return picked;
 }
+
+/* soc-test-step-v217: 社会期末テスト対策（九州・中国四国の地理、資料読み取り）を段階導入 */
+/* soc-test-gen-start */
+function socStepOf(dateKey){const p=dateKey.split("-").map(Number);return Math.floor(Date.UTC(p[0],p[1]-1,p[2])/86400000)%3;}
+function socPick(rng,arr){return arr[Math.floor(rng()*arr.length)];}
+function socChoiceQ(step,prompt,answer,choices,exp,html){return{topic:"地理",lv:step+1,prompt,answer,choices,exp,choice:true,html:html||""};}
+function socTypedQ(step,prompt,answer,variants,exp){return{topic:"地理",lv:step+1,prompt,answer,variants,exp,choice:false,html:""};}
+function socTable(rows){return '<table class="qtable">'+rows.map(r=>"<tr>"+r.map(c=>"<td>"+c+"</td>").join("")+"</tr>").join("")+"</table>";}
+function socGenClimate(rng,step){
+  if(step===0){const c=socPick(rng,[
+    ["瀬戸内海に面した地域の気候の特徴は？","一年を通して降水量が少ない",["一年を通して降水量が少ない","冬に雪がとても多い","夏だけ雨が極端に多い","一年中気温が低い"],"瀬戸内は中国山地と四国山地にはさまれ、季節風の湿った空気が届きにくいので雨が少ないよ。"],
+    ["太平洋側で夏に雨が多くなる主な理由は？","南東の季節風が湿った空気を運ぶ",["南東の季節風が湿った空気を運ぶ","北西の季節風が雪を運ぶ","偏西風が止まる","海水温が下がる"],"夏は太平洋から南東の季節風。冬は大陸から北西の季節風、とセットで覚えよう。"],
+    ["日本海側で冬に雪が多くなる主な理由は？","北西の季節風が日本海で湿気を含む",["北西の季節風が日本海で湿気を含む","南東の季節風が太平洋で湿気を含む","台風が雪を運ぶ","山地が雪を止める"],"乾いた北西の風が日本海で水分を吸い、山地に当たって雪を降らせるよ。"]]);
+    return socChoiceQ(step,c[0],c[1],c[2],c[3]);}
+  const kind=socPick(rng,["setouchi","pacific","japansea"]);
+  const data={setouchi:["A市",[5,25,45,60],[6,26,55,70]],pacific:["B市",[6,27,40,320],[7,28,90,260]],japansea:["C市",[1,26,280,60],[2,27,230,80]]}[kind];
+  const html=socTable([["", "1月気温","8月気温","1月降水量","8月降水量"],[data[0],data[1][0]+"℃",data[1][1]+"℃",data[1][2]+"mm",data[1][3]+"mm"]]);
+  if(step===1){
+    const ans={setouchi:"瀬戸内海に面した地域",pacific:"太平洋側の地域",japansea:"日本海側の地域"}[kind];
+    return socChoiceQ(step,"表の"+data[0]+"は、どの地域の気候に近い？",ans,["瀬戸内海に面した地域","太平洋側の地域","日本海側の地域","北海道の地域"],
+      "手順：まず冬（1月）の降水量を見る→多ければ日本海側。次に夏（8月）→多ければ太平洋側。どちらも少なければ瀬戸内だよ。",html);}
+  const c=socPick(rng,[
+    ["高松など瀬戸内海に面した地域で降水量が少ない理由として正しいのは？","中国山地と四国山地にはさまれ、湿った季節風が届きにくいから",["中国山地と四国山地にはさまれ、湿った季節風が届きにくいから","海から遠く離れているから","標高の高い高原だから","冬の季節風が直接吹きつけるから"],"夏の南東の風は四国山地に、冬の北西の風は中国山地にさえぎられる。両側の山地がポイントだよ。"],
+    ["雨温図で、冬の降水量が夏よりずっと多い都市はどこ側にある？","日本海側",["日本海側","太平洋側","瀬戸内海側","内陸の高原"],"冬に多い＝日本海側、夏に多い＝太平洋側、一年を通して少ない＝瀬戸内。まず多い季節を見るのが手順だよ。"]]);
+  return socChoiceQ(step,c[0],c[1],c[2],c[3],html);
+}
+function socGenLand(rng,step){
+  if(step===0){const c=socPick(rng,[
+    ["本州の中国地方を東西に走る山地は？","中国山地",["中国山地","四国山地","九州山地","飛騨山脈"],"北側が中国山地、南の四国を走るのが四国山地だよ。"],
+    ["四国を東西に走る山地は？","四国山地",["四国山地","中国山地","紀伊山地","奥羽山脈"],"瀬戸内海をはさんで、北に中国山地・南に四国山地があるよ。"],
+    ["九州北部、福岡県と佐賀県に広がる平野は？","筑紫平野",["筑紫平野","宮崎平野","濃尾平野","石狩平野"],"筑後川の流れる九州最大級の平野だよ。宮崎平野は九州南東部。"],
+    ["火山の噴火でできた大きな窪地を何という？","カルデラ",["カルデラ","シラス台地","リアス海岸","扇状地"],"阿蘇山のカルデラが世界最大級だよ。"]]);
+    return socChoiceQ(step,c[0],c[1],c[2],c[3]);}
+  if(step===1){const c=socPick(rng,[
+    ["中国地方の県を西から東の順に並べたものは？","山口県→広島県→岡山県",["山口県→広島県→岡山県","岡山県→広島県→山口県","広島県→山口県→岡山県","山口県→岡山県→広島県"],"地図を西（左）から読むのが手順。山陽側は山口・広島・岡山・兵庫の順だよ。"],
+    ["四国4県のうち、瀬戸内海に面していない県は？","高知県",["高知県","香川県","愛媛県","徳島県"],"高知県は太平洋側。香川・愛媛・徳島は瀬戸内海に面するよ。"],
+    ["人口が日本で最も少ない県は？","鳥取県",["鳥取県","島根県","高知県","徳島県"],"最も少ないのは鳥取県、次が島根県。中国・四国地方に人口の少ない県が多いよ。"]]);
+    return socChoiceQ(step,c[0],c[1],c[2],c[3]);}
+  const c=socPick(rng,[
+    ["新大阪駅から山陽新幹線で博多駅へ行くとき、通過する県の順序は？（兵庫県・福岡県を除く）","岡山県→広島県→山口県",["岡山県→広島県→山口県","広島県→岡山県→山口県","岡山県→山口県→広島県","山口県→広島県→岡山県"],"東から西へ：兵庫→岡山→広島→山口→福岡。地図の左へ進む順に読もう。"],
+    ["九州南部のシラス台地の説明として正しいのは？","火山の噴出物が積もった台地で、水はけが良く畑作に向く",["火山の噴出物が積もった台地で、水はけが良く畑作に向く","川が運んだ土でできた平野で、稲作だけが行われる","海の底が盛り上がった台地で、塩田が多い","雪が積もってできた台地で、酪農がさかん"],"シラスは火山灰などが積もったもの。水はけが良いのでサツマイモなどの畑作や畜産が行われるよ。"]]);
+  return socChoiceQ(step,c[0],c[1],c[2],c[3]);
+}
+function socGenAgri(rng,step){
+  if(step===0){const c=socPick(rng,[
+    ["同じ田畑で1年に2回、違う作物を栽培することを何という？","二毛作",["二毛作","促成栽培","抑制栽培","輪作だけ"],"例：夏に稲、冬に小麦。回数が名前の手がかりだよ。"],
+    ["ビニールハウスなどで出荷時期を早める栽培を何という？","促成栽培",["促成栽培","抑制栽培","二毛作","露地栽培"],"早める＝促成、遅らせる＝抑制。黒潮の影響で温暖な地域でさかんだよ。"],
+    ["出荷時期を遅らせて、値段の高い時期に出す栽培は？","抑制栽培",["抑制栽培","促成栽培","二毛作","水耕栽培"],"涼しい高原などを利用して遅らせるのが抑制栽培だよ。"]]);
+    return socChoiceQ(step,c[0],c[1],c[2],c[3]);}
+  const rows=[["A県","5万t","0.1万t","3.6万t","1.2万t"],["B県","6.4万t","0.5万t","0.1万t","0万t"],["C県","7.1万t","0.05万t","0.25万t","0.1万t"],["徳島県","5.4万t","0.02万t","0.67万t","0.05万t"]];
+  const html=socTable([["県","米","小麦","なす","ピーマン"]].concat(rows));
+  if(step===1)return socChoiceQ(step,"表（自作の数値）で、なすとピーマンの生産が特に多いA県は四国のどの県に近い？","高知県",["高知県","香川県","愛媛県","徳島県"],
+    "手順：まず目立つ数字を探す。なす・ピーマンが多い＝温暖な高知県の園芸農業。みかんが多いと愛媛県だよ。",html);
+  const c=socPick(rng,[
+    ["九州南部の農業の説明として正しいのは？","シラス台地では水はけの良さを生かし、サツマイモなどの畑作や畜産がさかん",["シラス台地では水はけの良さを生かし、サツマイモなどの畑作や畜産がさかん","シラス台地は水もちが良いので、稲作だけが行われる","九州南部は寒いので、りんご栽培が中心である","ビニールハウスは九州では使われていない"],"水はけが良い＝稲作には向きにくい、畑作・畜産に向く、とつなげて考えよう。"],
+    ["温暖な気候を生かして野菜の出荷時期を早める農業がさかんなのは？","黒潮の影響を受ける九州・四国の太平洋側",["黒潮の影響を受ける九州・四国の太平洋側","雪の多い日本海側","標高の高い高原だけ","北海道の平野"],"暖流の黒潮→温暖→促成栽培、の流れで覚えよう。"]]);
+  return socChoiceQ(step,c[0],c[1],c[2],c[3],html);
+}
+function socGenEnergy(rng,step){
+  if(step===0){const c=socPick(rng,[
+    ["日本の発電量で最も多いのは？","火力発電",["火力発電","水力発電","原子力発電","太陽光発電"],"火力が約7〜8割。化石燃料を使うので温室効果ガスを多く出すよ。"],
+    ["太陽光・風力・地熱など、くり返し使えるエネルギーは？","再生可能エネルギー",["再生可能エネルギー","化石燃料","原子力エネルギー","火力エネルギー"],"石油・石炭・天然ガスは化石燃料で、再生可能ではないよ。"],
+    ["熊本県で、工場から出たメチル水銀が原因で起こった公害病は？","水俣病",["水俣病","イタイイタイ病","四日市ぜんそく","新潟水俣病"],"水俣病＝熊本・メチル水銀。原因物質と場所をセットで覚えよう。"],
+    ["明治時代に官営八幡製鉄所が建てられたのはどこ？","北九州市（福岡県）",["北九州市（福岡県）","熊本市（熊本県）","鹿児島市（鹿児島県）","長崎市（長崎県）"],"九州北部の石炭を背景に、北九州で鉄鋼業が発達したよ。"]]);
+    return socChoiceQ(step,c[0],c[1],c[2],c[3]);}
+  const html=socTable([["発電の種類","割合"],["A","約8割"],["B","約1割"],["その他","約1割"]]);
+  if(step===1)return socChoiceQ(step,"表は日本の発電量の内訳（おおよそ）だよ。Aにあたるのは？","火力発電",["火力発電","水力発電","原子力発電","太陽光発電"],
+    "手順：一番大きい割合＝火力。残りが水力・原子力・再生可能エネルギーだよ。",html);
+  const c=socPick(rng,[
+    ["化石燃料を使う発電の問題点として正しいのは？","温室効果ガスを大量に排出し、地球温暖化の原因になる",["温室効果ガスを大量に排出し、地球温暖化の原因になる","発電量がまったく安定しない","夜に発電できない","燃料が無限にある"],"火力発電は安定している反面、二酸化炭素を多く出す。太陽光は夜・雨の日が弱点だよ。"],
+    ["再生可能エネルギーの組み合わせとして正しいのは？","風力・地熱・バイオマス",["風力・地熱・バイオマス","石油・石炭・天然ガス","風力・石油・石炭","天然ガス・地熱・石油"],"石油・石炭・天然ガスは化石燃料。1つでも入っていたら再生可能だけの組み合わせではないよ。"]]);
+  return socChoiceQ(step,c[0],c[1],c[2],c[3],html);
+}
+function socGenPop(rng,step){
+  if(step===0){const c=socPick(rng,[
+    ["子どもの割合が減り、高齢者の割合が増える現象は？","少子高齢化",["少子高齢化","過疎化だけ","都市化","核家族化"],"少子（子どもが少ない）＋高齢化（高齢者が多い）だよ。"],
+    ["65歳以上の人口が全人口に占める割合が高くなることを何という？","高齢化",["高齢化","少子化","過密化","人口爆発"],"0〜14歳の割合が下がるのが少子化、65歳以上が上がるのが高齢化だよ。"],
+    ["農村や山間部で若い人が減り、人口が減って生活が成り立ちにくくなる現象は？","過疎化",["過疎化","過密化","都市化","少子化だけ"],"大都市へ若者が移ることで、地方で過疎化と高齢化が進むよ。"]]);
+    return socChoiceQ(step,c[0],c[1],c[2],c[3]);}
+  const html=socTable([["年代","1950年ごろ","2020年ごろ"],["0〜14歳","約35%","約12%"],["15〜64歳","約60%","約59%"],["65歳以上","約5%","約29%"]]);
+  if(step===1)return socChoiceQ(step,"表（おおよその割合）から読み取れる変化は？","0〜14歳の割合が減り、65歳以上の割合が増えた",["0〜14歳の割合が減り、65歳以上の割合が増えた","0〜14歳の割合が増え、65歳以上が減った","どの年代も割合が変わっていない","15〜64歳の割合が2倍になった"],
+    "手順：同じ年代の行を左右で比べる。子ども↓・高齢者↑＝少子高齢化だよ。",html);
+  const c=socPick(rng,[
+    ["人口ピラミッドで、底（0〜14歳）が広く上に行くほど細い「富士山型」はどの時代に近い？","1950年ごろ（子どもが多い時代）",["1950年ごろ（子どもが多い時代）","2020年ごろ（高齢者が多い時代）","2050年の推計（高齢者がさらに多い）","どの時代も同じ形"],"底が広い＝子どもが多い＝昔。底が細く上が太い＝少子高齢化が進んだ今だよ。"],
+    ["中国・四国地方の過疎化の説明として正しいのは？","若い世代が大都市へ移り、山間部や離島で高齢化が進んでいる",["若い世代が大都市へ移り、山間部や離島で高齢化が進んでいる","人口が増えすぎて住宅が不足している","工場が増えて公害が深刻になっている","外国人が増えて人口が急増している"],"高度経済成長期から若者が大都市へ移ったことが背景だよ。交通網が整うと買い物客が大都市へ流れる面もある。"]]);
+  return socChoiceQ(step,c[0],c[1],c[2],c[3],html);
+}
+function socGenMap(rng,step){
+  if(step===0){const c=socPick(rng,[
+    ["日本標準時の基準になる東経135度の経線が通る県は？","兵庫県",["兵庫県","大阪府","京都府","岡山県"],"明石市（兵庫県）を通る東経135度が基準だよ。"],
+    ["緯度が大きくなるほど、気温は一般にどうなる？","低くなる",["低くなる","高くなる","変わらない","雨が必ず増える"],"赤道（緯度0度）から離れるほど寒くなるよ。"],
+    ["日本が石油を最も多く輸入している地域は？","中東（サウジアラビア・アラブ首長国連邦など）",["中東（サウジアラビア・アラブ首長国連邦など）","オーストラリア","ブラジル","カナダ"],"石油は中東、鉄鉱石と石炭はオーストラリアが1位だよ。"]]);
+    return socChoiceQ(step,c[0],c[1],c[2],c[3]);}
+  if(step===1){const c=socPick(rng,[
+    ["福岡市の位置に最も近い緯度・経度は？","北緯34度・東経130度",["北緯34度・東経130度","北緯40度・東経140度","北緯35度・東経137度","北緯36度・東経135度"],"手順：九州は西にあるので東経は小さめ（約130度）、緯度も南なので小さめだよ。"],
+    ["鉄鉱石の輸入先1位の国は？","オーストラリア",["オーストラリア","サウジアラビア","ブラジル","インドネシア"],"鉄鉱石・石炭はオーストラリア、石油は中東。品目と国をセットで覚えよう。"],
+    ["石炭の輸入先1位の国は？","オーストラリア",["オーストラリア","インドネシア","カナダ","サウジアラビア"],"石炭もオーストラリアが1位。石油だけ中東が中心だよ。"]]);
+    return socChoiceQ(step,c[0],c[1],c[2],c[3]);}
+  const html=socTable([["品目","輸入先1位の割合"],["石油","約40%（中東の国）"],["鉄鉱石","約56%"],["石炭","約64%"]]);
+  const c=socPick(rng,[
+    ["表の鉄鉱石と石炭の輸入先1位に共通する国は？","オーストラリア",["オーストラリア","サウジアラビア","ブラジル","クウェート"],"石油は中東、鉄鉱石・石炭はオーストラリア。この2つを分けるのが手順だよ。"],
+    ["本州と四国を結ぶ橋や高速道路が整備された影響として正しいのは？","移動が便利になった一方、買い物客が大都市へ流れ、地方の商店街が衰退する面もある",["移動が便利になった一方、買い物客が大都市へ流れ、地方の商店街が衰退する面もある","地方の人口が急に増えた","高速バスの便数が減った","四国と本州の交流がなくなった"],"便利さの裏側（ストロー効果）まで読むのが記述選択のコツだよ。"]]);
+  return socChoiceQ(step,c[0],c[1],c[2],c[3],html);
+}
+const SOC_TYPED_POOL=[
+  [["九州南部に広がる、火山の噴出物が積もった地層を書こう","シラス",["しらす"]],["九州南部のシラス台地の「シラス」を書こう","シラス",["しらす"]],["水はけの良い台地をつくる火山の噴出物の地層を書こう","シラス",["しらす"]]],
+  [["旅行者が自然を観察・体験する観光の在り方を書こう","エコツーリズム",["えこつーりずむ"]],["自然を守りながら楽しむ観光を書こう","エコツーリズム",["えこつーりずむ"]],["屋久島などで行われる自然体験型の観光を書こう","エコツーリズム",["えこつーりずむ"]]],
+  [["火山の噴火でできた大きな窪地を書こう","カルデラ",["かるでら"]],["阿蘇山にある世界最大級の窪地を書こう","カルデラ",["かるでら"]],["火山の山頂付近が陥没してできた窪地を書こう","カルデラ",["かるでら"]]],
+  [["同じ田畑で1年に2回違う作物を作ることを書こう","二毛作",["にもうさく"]],["夏に稲・冬に小麦を作るような農業を書こう","二毛作",["にもうさく"]],["稲を収穫した後の冬に小麦を栽培する農業を書こう","二毛作",["にもうさく"]]],
+  [["出荷時期を早める栽培を漢字で書こう","促成栽培",["そくせいさいばい"]],["ビニールハウスで出荷を早める栽培を書こう","促成栽培",["そくせいさいばい"]],["温暖な気候を生かし野菜を早く出荷する栽培を書こう","促成栽培",["そくせいさいばい"]]],
+  [["熊本県でメチル水銀が原因で起こった公害病を書こう","水俣病",["みなまたびょう"]],["工場排水のメチル水銀が原因の公害病を書こう","水俣病",["みなまたびょう"]],["四大公害病の一つで熊本県で発生したものを書こう","水俣病",["みなまたびょう"]]]
+];
+function socMakeTestQuestions(rng,dateKey,shuffle){
+  const step=socStepOf(dateKey);
+  const gens=[socGenClimate,socGenLand,socGenAgri,socGenEnergy,socGenPop,socGenMap];
+  const choice=gens.map(g=>{const q=g(rng,step);q.choices=shuffle(q.choices);return q;});
+  const typed=SOC_TYPED_POOL.map(pool=>{const c=pool[step];const exp={"シラス":"シラス台地は水はけが良く、畑作や畜産に向くよ。","エコツーリズム":"自然を守りながら観察・体験する観光だよ。","カルデラ":"阿蘇山のカルデラが世界最大級だよ。","二毛作":"夏に稲、冬に小麦のように1年に2回作るよ。","促成栽培":"早める＝促成、遅らせる＝抑制。漢字も正確に書こう。","水俣病":"熊本県・メチル水銀が原因の公害病だよ。"}[c[1]]||"用語と意味をセットで思い出そう。";
+    return socTypedQ(step,c[0],c[1],c[2],exp);});
+  return{choice:shuffle(choice),typed:shuffle(typed),step};
+}
+/* soc-test-gen-end */
 function makeQuestions(dateKey){
   const rng=mulberry32(hashSeed("social-daily-v1:"+dateKey));
   const shuffle=a=>{const x=a.slice();for(let i=x.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[x[i],x[j]]=[x[j],x[i]];}return x;};
-  /* daily-20q: 歴史・地理・公民 合計20問（7・7・6問、6問の分野は日替わり）。4択10問・記述10問 */
-  const fields=["歴史","地理","公民"];
-  const rot=hashSeed(dateKey)%3;
-  const choiceQuota={},typedQuota={};
-  fields.forEach((f,i)=>{const total=(i===rot)?6:7;choiceQuota[f]=Math.ceil(total/2);typedQuota[f]=total-choiceQuota[f];});
-  const c=pick(CHOICE,10,rng,choiceQuota).map(([topic,lv,prompt,answer,choices,exp])=>({topic,lv,prompt,answer,choices:shuffle(choices),exp,choice:true}));
-  const t=pick(TYPED,10,rng,typedQuota).map(([topic,lv,prompt,answer,variants,display,exp])=>({topic,lv,prompt,answer,variants,exp,choice:false}));
-  return [...c,...t];
+  /* 基礎8問（歴史4・公民3・地理1）＋地理テスト対策12問（4択6＋記述6）、3日周期で段階が回る。合計20問・前半10問4択・後半10問記述 */
+  const bc=pick(CHOICE,4,rng,{"歴史":2,"公民":1,"地理":1}).map(([topic,lv,prompt,answer,choices,exp])=>({topic,lv,prompt,answer,choices:shuffle(choices),exp,choice:true,html:""}));
+  const bt=pick(TYPED,4,rng,{"歴史":2,"公民":2}).map(([topic,lv,prompt,answer,variants,display,exp])=>({topic,lv,prompt,answer,variants,exp,choice:false,html:""}));
+  const test=socMakeTestQuestions(rng,dateKey,shuffle);
+  return [...shuffle(bc),...test.choice,...shuffle(bt),...test.typed];
 }
 const dateKey=todayInJapan();
 const questions=makeQuestions(dateKey);
 let current=0,score=0,answered=false,missed=[];
-$("todayLabel").textContent=dateKey+" の問題です。全"+(CHOICE.length+TYPED.length)+"問の中から20問出ます。";
+$("todayLabel").textContent=dateKey+" の問題です。基礎と地理のテスト対策を合わせて20問出ます。";
 function showLastResult(){const s=readJSON(LAST_KEY,null);if(s)$("lastResult").textContent="前回の記録："+s.date+" に "+s.score+"/"+s.total+" 問正解";}
 showLastResult();
 let voiceText="";
@@ -204,6 +324,7 @@ function renderQuestion(){
   $("counter").textContent=(current+1)+" / "+questions.length+" 問";
   $("progress").style.width=(current/questions.length*100)+"%";
   $("questionText").textContent=q.prompt;
+  $("questionFigure").innerHTML=q.html||"";
   $("questionSub").textContent=q.choice?"正しいものを選ぼう（4択）":"答えを書こう（記述）";
   $("choices").classList.toggle("hidden",!q.choice);
   $("typingArea").classList.toggle("hidden",q.choice);
