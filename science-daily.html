@@ -16,7 +16,7 @@ button{border:3px solid var(--border);border-radius:16px;padding:10px 16px;font:
 button.secondary{background:#fff;color:var(--text)}button:disabled{cursor:default}
 .progressWrap{height:16px;background:#fff;border:3px solid var(--border);border-radius:999px;overflow:hidden;margin:8px 0}
 .progress{height:100%;width:0;background:repeating-linear-gradient(45deg,#20b486 0 14px,#35d0a5 14px 28px);transition:width .25s}
-.question{font-size:24px;font-weight:900;line-height:1.35;margin:10px 0 4px;overflow-wrap:anywhere}
+.qfig{overflow-x:auto}.qfig table{max-width:100%}.question{font-size:24px;font-weight:900;line-height:1.35;margin:10px 0 4px;overflow-wrap:anywhere}
 .choices{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
 .choice{background:#fff;color:var(--text);text-align:left;font-size:17px;padding:12px;min-height:52px}
 .choice.correct{background:#b8f3dc}.choice.wrong{background:#ffc9c9}.choice.dim{opacity:.55}
@@ -43,7 +43,7 @@ input{width:100%;font:inherit;font-size:22px;font-weight:900;padding:12px;border
 <section id="quizScreen" class="card hidden" aria-live="polite">
 <div class="row"><span id="categoryBadge" class="badge"></span><span id="typeBadge" class="badge"></span><span class="spacer"></span><strong id="counter"></strong></div>
 <div class="progressWrap"><div id="progress" class="progress"></div></div>
-<div id="questionText" class="question"></div>
+<div id="questionText" class="question"></div><div id="questionFigure" class="qfig"></div>
 <p class="muted small" id="questionSub" style="margin:2px 0"></p>
 <div id="choices" class="choices"></div>
 <div id="typingArea" class="hidden"><label for="answerInput"><b>答えを入力</b></label>
@@ -156,17 +156,136 @@ function pick(pool,n,rng){
   }
   return picked;
 }
+/* sci-test-step-v216: 理科期末テスト対策（消化・循環・刺激と反応・呼吸）を段階導入 */
+/* sci-test-gen-start */
+function sciStepOf(dateKey){const p=dateKey.split("-").map(Number);return Math.floor(Date.UTC(p[0],p[1]-1,p[2])/86400000)%3;}
+function sciPick(rng,arr){return arr[Math.floor(rng()*arr.length)];}
+function sciChoiceQ(step,prompt,answer,choices,exp,html){return{topic:"生物",lv:step+1,prompt,answer,choices,exp,choice:true,html:html||""};}
+function sciTypedQ(step,prompt,answer,variants,exp){return{topic:"生物",lv:step+1,prompt,answer,variants,exp,choice:false,html:""};}
+const SCI_TABLE_STYLE='style="border-collapse:collapse;margin:8px 0;font-size:15px;background:#fff"';
+function sciTd(s){return '<td style="border:2px solid #172033;padding:4px 8px;font-weight:800">'+s+'</td>';}
+function sciGenExperiment(rng,step){
+  if(step===0){const c=sciPick(rng,[
+    ["デンプンがあるかどうかを調べる液は？","ヨウ素液",["ヨウ素液","ベネジクト液","石灰水","BTB溶液"],"デンプンがあるとヨウ素液は青紫色になるよ。手順：調べたいもの＝デンプン→ヨウ素液。"],
+    ["麦芽糖などの糖があるかどうかを調べる液は？","ベネジクト液",["ベネジクト液","ヨウ素液","石灰水","フェノールフタレイン溶液"],"ベネジクト液は加熱して赤褐色になれば糖があるよ。"],
+    ["唾液にふくまれ、デンプンを分解する消化酵素は？","アミラーゼ",["アミラーゼ","ペプシン","リパーゼ","トリプシン"],"唾液のアミラーゼがデンプンを麦芽糖などに分解するよ。"]]);
+    return sciChoiceQ(step,c[0],c[1],c[2],c[3]);}
+  const temp=sciPick(rng,[35,37,40]);
+  const html='<table '+SCI_TABLE_STYLE+'><tr>'+sciTd("試験管")+sciTd("中身")+sciTd("ヨウ素液")+sciTd("ベネジクト液")+'</tr><tr>'+sciTd("A")+sciTd("デンプン液＋水")+sciTd("青紫色")+sciTd("変化なし")+'</tr><tr>'+sciTd("B")+sciTd("デンプン液＋唾液")+sciTd("変化なし")+sciTd("赤褐色")+'</tr></table>';
+  if(step===1)return sciChoiceQ(step,"表は"+temp+"℃で5分置いた結果だよ。Bでデンプンはどうなった？","分解されて糖ができた",["分解されて糖ができた","そのまま残っている","水に変わった","蒸発した"],"ヨウ素液が反応しない＝デンプンが消えた、ベネジクト液が赤褐色＝糖ができた、の2つを合わせて読むよ。",html);
+  const c=sciPick(rng,[
+    ["唾液のはたらきを確かめる対照実験として正しい組み合わせは？","唾液の代わりに水を入れた試験管と比べる",["唾液の代わりに水を入れた試験管と比べる","温度も中身も両方変えた試験管と比べる","唾液を2倍入れた試験管だけを見る","デンプン液を入れない試験管だけを見る"],"対照実験は調べたい条件1つだけを変えるよ。唾液あり／なし（水）だけを変えるのが手順。"],
+    ["氷水に入れた試験管ではデンプンが分解されなかった。理由として正しいのは？","低温では消化酵素のはたらきが弱くなるから",["低温では消化酵素のはたらきが弱くなるから","デンプンが凍って消えたから","唾液が水に変わったから","ヨウ素液が効かなくなるから"],"酵素は体温に近い温度でよくはたらき、低温では弱くなるよ。"]]);
+  return sciChoiceQ(step,c[0],c[1],c[2],c[3],html);
+}
+function sciGenDigestion(rng,step){
+  const rows=[
+    ["タンパク質","胃液のペプシン","アミノ酸"],["脂肪","すい液のリパーゼ","脂肪酸とモノグリセリド"],
+    ["デンプン","唾液のアミラーゼ","麦芽糖"],["タンパク質","すい液のトリプシン","アミノ酸"]];
+  const r=sciPick(rng,rows);
+  if(step===0)return sciChoiceQ(step,r[0]+"を分解する消化酵素はどれ？",r[1],["胃液のペプシン","すい液のリパーゼ","唾液のアミラーゼ","すい液のトリプシン"],"栄養分と酵素をセットで覚えよう：デンプン→アミラーゼ、タンパク質→ペプシン・トリプシン、脂肪→リパーゼ。");
+  if(step===1)return sciChoiceQ(step,r[0]+"が最終的に分解されてできる物質は？",r[2],["アミノ酸","脂肪酸とモノグリセリド","麦芽糖","ブドウ糖"],"最終形：タンパク質→アミノ酸、脂肪→脂肪酸とモノグリセリド、デンプン→ブドウ糖（途中は麦芽糖）。");
+  const c=sciPick(rng,[
+    ["胆汁について正しいのは？","肝臓でつくられ、胆のうにたくわえられる",["肝臓でつくられ、胆のうにたくわえられる","胆のうでつくられ、肝臓にたくわえられる","すい臓でつくられ、胃にたくわえられる","小腸でつくられ、大腸にたくわえられる"],"つくる場所＝肝臓、ためる場所＝胆のう。入れかえに注意。胆汁は脂肪を細かくして消化を助けるよ。"],
+    ["小腸の柔毛がたくさんある理由は？","表面積を大きくして養分を吸収しやすくするため",["表面積を大きくして養分を吸収しやすくするため","食物を細かくかみ砕くため","消化液をたくさん出すため","水分だけを吸収するため"],"突起が多い＝表面積が大きい＝吸収しやすい、とつなげて答えるよ。"],
+    ["吸収されたブドウ糖の一部は肝臓で何という物質としてたくわえられる？","グリコーゲン",["グリコーゲン","麦芽糖","アミノ酸","脂肪酸"],"ブドウ糖→グリコーゲンに変えて肝臓にたくわえるよ。"]]);
+  return sciChoiceQ(step,c[0],c[1],c[2],c[3]);
+}
+function sciGenCirculation(rng,step){
+  if(step===0){const c=sciPick(rng,[
+    ["肺へ血液を送り、全身へは送らない循環を何という？","肺循環",["肺循環","体循環","門脈循環","リンパ循環"],"心臓→肺→心臓が肺循環、心臓→全身→心臓が体循環だよ。"],
+    ["血液を固めるはたらきがある固形成分は？","血小板",["血小板","赤血球","白血球","血しょう"],"血小板＝固める、赤血球＝酸素、白血球＝細菌を倒す、と役割で分けるよ。"],
+    ["全身に血液を送り出す心臓の部屋は？","左心室",["左心室","右心房","左心房","右心室"],"左心室は壁が厚く、全身へ強く送り出すよ。"]]);
+    return sciChoiceQ(step,c[0],c[1],c[2],c[3]);}
+  if(step===1){const c=sciPick(rng,[
+    ["肺から心臓へ戻る血液が通る血管と、その血液の種類の組み合わせは？","肺静脈・動脈血",["肺静脈・動脈血","肺静脈・静脈血","肺動脈・動脈血","肺動脈・静脈血"],"血管の名前は心臓から出るか戻るか、血液の種類は酸素の多さで決まる。肺から戻る血液は酸素が多い動脈血だよ。"],
+    ["小腸で吸収された養分を多くふくむ血液が最初に通る器官は？","肝臓",["肝臓","心臓","肺","腎臓"],"小腸→肝臓→心臓の順。肝臓を通らないものもあるが、養分はまず肝臓へ運ばれるよ。"],
+    ["尿素が最も少ない血液が流れる血管はどれ？","腎臓から出る静脈",["腎臓から出る静脈","腎臓へ入る動脈","小腸から出る静脈","肺へ行く動脈"],"腎臓で尿素が取り除かれた直後の血液が一番少ないよ。"]]);
+    return sciChoiceQ(step,c[0],c[1],c[2],c[3]);}
+  const beat=sciPick(rng,[60,70,80,100,140]),per=sciPick(rng,[50,60,70,80]);
+  const total=beat*per,liters=(total/1000).toFixed(1).replace(/\.0$/,"");
+  const wrongs=[String(total/100),String(total*10),String(beat+per)];
+  return sciChoiceQ(step,"心臓が1分間に"+beat+"回拍動し、1回の拍動で"+per+"mLの血液を送り出す。1分間に送り出される血液量は？",total+"mL（"+liters+"L）",[total+"mL（"+liters+"L）",wrongs[0]+"mL",wrongs[1]+"mL",wrongs[2]+"mL"],"計算は 拍動数×1回の量 ＝ "+beat+"×"+per+"＝"+total+"mL。単位をそろえてからかけるのが手順だよ。");
+}
+function sciGenBloodHeart(rng,step){
+  if(step===0){const c=sciPick(rng,[
+    ["赤血球にふくまれ、酸素と結びつく物質は？","ヘモグロビン",["ヘモグロビン","血しょう","フィブリン","グリコーゲン"],"ヘモグロビンは酸素が多いところで結びつき、少ないところで離すよ。"],
+    ["手足の静脈にある弁のはたらきは？","血液の逆流を防ぐ",["血液の逆流を防ぐ","血液を送り出す","酸素を増やす","血圧を上げる"],"弁は一方通行の扉。逆流を防ぐ、と理由まで答えるよ。"],
+    ["アンモニアを尿素に変える器官は？","肝臓",["肝臓","腎臓","ぼうこう","すい臓"],"有害なアンモニア→肝臓で尿素→腎臓で取り除き→ぼうこうにためる、の順だよ。"]]);
+    return sciChoiceQ(step,c[0],c[1],c[2],c[3]);}
+  if(step===1){const c=sciPick(rng,[
+    ["ヘモグロビンについて正しいのは？","酸素が多い肺で結びつき、酸素が少ない細胞で離す",["酸素が多い肺で結びつき、酸素が少ない細胞で離す","酸素が少ない肺で結びつき、多い細胞で離す","どこでも同じ強さで結びつく","二酸化炭素とだけ結びつく"],"多いところで受け取り、少ないところで渡す。動脈血は鮮やかな赤、静脈血は暗い赤だよ。"],
+    ["心臓の部屋のうち、肺から戻った血液が入るのは？","左心房",["左心房","右心房","左心室","右心室"],"肺→左心房→左心室→全身。右側は全身から戻る血液だよ。"],
+    ["不要な物質を排出する順序として正しいのは？","アンモニア→肝臓で尿素→腎臓→ぼうこう→尿",["アンモニア→肝臓で尿素→腎臓→ぼうこう→尿","アンモニア→腎臓で尿素→肝臓→ぼうこう→尿","尿素→肝臓でアンモニア→腎臓→尿","アンモニア→ぼうこう→腎臓→尿"],"変えるのは肝臓、取り除くのは腎臓、ためるのはぼうこうだよ。"]]);
+    return sciChoiceQ(step,c[0],c[1],c[2],c[3]);}
+  const c=sciPick(rng,[
+    ["血液の流れの順序として正しいのは？","右心室→肺動脈→肺→肺静脈→左心房",["右心室→肺動脈→肺→肺静脈→左心房","左心室→肺動脈→肺→肺静脈→右心房","右心房→肺静脈→肺→肺動脈→左心室","左心房→肺動脈→肺→肺静脈→右心室"],"右心室から肺へ、肺から左心房へ。動脈・静脈の名前と血液の種類は別々に考えるよ。"],
+    ["養分を最も多くふくむ血液が流れるのは？","小腸から肝臓へ向かう血管",["小腸から肝臓へ向かう血管","肝臓から心臓へ向かう血管","腎臓から出る血管","肺から心臓へ向かう血管"],"吸収した直後の小腸を出た血液が一番養分が多いよ。"]]);
+  return sciChoiceQ(step,c[0],c[1],c[2],c[3]);
+}
+function sciGenSenses(rng,step){
+  if(step===0){const c=sciPick(rng,[
+    ["目に入る光の量を調節する部分は？","虹彩",["虹彩","網膜","レンズ","角膜"],"明るいと虹彩が働いて瞳が小さくなるよ。像が映るのは網膜。"],
+    ["耳の中で、音の振動を受け取る部分は？","うずまき管",["うずまき管","耳小骨","鼓膜","三半規管"],"鼓膜→耳小骨→うずまき管の順に振動が伝わるよ。"],
+    ["脳と脊髄をまとめて何という？","中枢神経",["中枢神経","末しょう神経","感覚神経","運動神経"],"判断・命令の中心が中枢神経（脳・脊髄）だよ。"]]);
+    return sciChoiceQ(step,c[0],c[1],c[2],c[3]);}
+  if(step===1){const c=sciPick(rng,[
+    ["明るい場所へ出たとき、瞳（ひとみ）はどうなる？","小さくなる",["小さくなる","大きくなる","変わらない","消える"],"光が多すぎないように虹彩が調節して瞳を小さくするよ。暗い場所では大きくなる。"],
+    ["音が耳に届いてから脳へ信号が伝わる順序は？","鼓膜→耳小骨→うずまき管→感覚神経→脳",["鼓膜→耳小骨→うずまき管→感覚神経→脳","耳小骨→鼓膜→うずまき管→脳","うずまき管→鼓膜→耳小骨→脳","鼓膜→うずまき管→耳小骨→脳"],"外側から内側へ：鼓膜、耳小骨、うずまき管の順だよ。"],
+    ["熱いものに触れて無意識に手を引く反応を何という？","反射",["反射","随意運動","学習","本能だけ"],"意識とは無関係に起こる反応が反射。信号は脊髄を通るよ。"]]);
+    return sciChoiceQ(step,c[0],c[1],c[2],c[3]);}
+  const speed=sciPick(rng,[10,15,20]),time=sciPick(rng,[0.2,0.24,0.26,0.28,0.3]);
+  const dist=Math.round(speed*time*10)/10;
+  const c=sciPick(rng,[
+    ["合図を聞いてボタンを押す反応の信号経路として正しいのは？","耳→感覚神経→脳→運動神経→手の筋肉",["耳→感覚神経→脳→運動神経→手の筋肉","耳→運動神経→脳→感覚神経→手の筋肉","手の筋肉→脳→耳","耳→脊髄だけ→手の筋肉"],"意識して行う反応は脳を通る。受け取る器官→感覚神経→脳→運動神経→筋肉の順だよ。"],
+    ["熱いものに触れて手を引く反射の信号経路は？","皮膚→感覚神経→脊髄→運動神経→筋肉",["皮膚→感覚神経→脊髄→運動神経→筋肉","皮膚→感覚神経→脳→運動神経→筋肉","筋肉→脊髄→皮膚","皮膚→運動神経→脊髄→感覚神経→筋肉"],"反射は脳を通らず脊髄で折り返すから速いよ。"],
+    ["クレーンが秒速"+speed+"cmで動く。合図から止まるまで"+time+"秒かかった。クレーンはずれる距離は？",dist+"cm",[dist+"cm",(dist*10)+"cm",(Math.round(dist/2*10)/10)+"cm",(speed+time)+"cm"],"距離＝速さ×時間＝"+speed+"×"+time+"＝"+dist+"cm。反応時間の分だけ進むよ。"]]);
+  return sciChoiceQ(step,c[0],c[1],c[2],c[3]);
+}
+function sciGenBreathing(rng,step){
+  if(step===0){const c=sciPick(rng,[
+    ["肺の中で気体の交換が行われる小さな袋は？","肺胞",["肺胞","気管支","横隔膜","肋骨"],"肺胞がたくさんあることで表面積が大きくなり、交換しやすくなるよ。"],
+    ["肺の下にあり、上下して呼吸を助ける筋肉の膜は？","横隔膜",["横隔膜","肺胞","気管","食道"],"横隔膜が下がると胸の空間が広がり、空気が入るよ。"],
+    ["うでを曲げるとき、縮むのはどちらの筋肉？","うでの内側の筋肉",["うでの内側の筋肉","うでの外側の筋肉","両方とも縮む","両方ともゆるむ"],"曲げるときは内側が縮み外側がゆるむ。伸ばすときは反対だよ。筋肉はけんで骨につく。"]]);
+    return sciChoiceQ(step,c[0],c[1],c[2],c[3]);}
+  const html='<table '+SCI_TABLE_STYLE+'><tr>'+sciTd("")+sciTd("酸素")+sciTd("二酸化炭素")+sciTd("窒素")+'</tr><tr>'+sciTd("吸気")+sciTd("約21%")+sciTd("約0.04%")+sciTd("約78%")+'</tr><tr>'+sciTd("呼気")+sciTd("約16%")+sciTd("約4%")+sciTd("約78%")+'</tr></table>';
+  if(step===1)return sciChoiceQ(step,"表から、呼気で吸気より減っている気体と増えている気体は？","酸素が減り、二酸化炭素が増えている",["酸素が減り、二酸化炭素が増えている","酸素が増え、二酸化炭素が減っている","窒素が大きく減っている","どちらも変わっていない"],"細胞の呼吸で酸素を使い、二酸化炭素を出すからだよ。窒素はほぼ変わらない。",html);
+  const c=sciPick(rng,[
+    ["肺の模型でゴム膜を下へ引くと風船がふくらむ。ゴム膜が表しているのは？","横隔膜",["横隔膜","肺胞","肋骨","気管"],"ゴム膜＝横隔膜、風船＝肺、ペットボトルの中＝胸の空間。横隔膜が下がると肺がふくらむよ。"],
+    ["うでを伸ばすときの筋肉のようすは？","内側がゆるみ、外側が縮む",["内側がゆるみ、外側が縮む","内側が縮み、外側がゆるむ","両方が縮む","両方がゆるむ"],"曲げる・伸ばすで縮む筋肉が入れかわるよ。筋肉の両端はけんで別々の骨についている。"],
+    ["肺胞がたくさんあることの利点は？","表面積が大きくなり気体の交換が効率よく行われる",["表面積が大きくなり気体の交換が効率よく行われる","空気をたくわえる量が減る","肺が重くなる","血液が通らなくなる"],"柔毛と同じ考え方：小さい突起・袋が多い＝表面積が大きい＝交換・吸収しやすい。"]]);
+  return sciChoiceQ(step,c[0],c[1],c[2],c[3],html);
+}
+const SCI_TYPED_POOL=[
+  [["唾液の消化酵素を書こう","アミラーゼ",["あみらーぜ"]],["デンプンを分解する唾液の酵素を書こう","アミラーゼ",["あみらーぜ"]],["デンプン液に唾液を入れると分解が進むのは、唾液中の何のはたらき？","アミラーゼ",["あみらーぜ"]]],
+  [["脂肪を分解するすい液の酵素を書こう","リパーゼ",["りぱーぜ"]],["胃液でタンパク質を分解する酵素を書こう","ペプシン",["ぺぷしん"]],["胆汁をつくる器官を書こう（胆のうではない）","肝臓",["かんぞう"]]],
+  [["小腸の内側の小さな突起を書こう","柔毛",["じゅうもう"]],["柔毛の中にあり、ブドウ糖やアミノ酸が入る血管を書こう","毛細血管",["もうさいけっかん"]],["脂肪酸とモノグリセリドが入る管を書こう","リンパ管",["りんぱかん"]]],
+  [["血液を固める固形成分を書こう","血小板",["けっしょうばん"]],["心臓→肺→心臓の循環を書こう","肺循環",["はいじゅんかん"]],["全身へ血液を送り出す心臓の部屋を書こう","左心室",["さしんしつ"]]],
+  [["目に入る光の量を調節する部分を書こう","虹彩",["こうさい"]],["像が映る目の内側の膜を書こう","網膜",["もうまく"]],["耳で音の振動を受け取る部分を書こう","うずまき管",["うずまきかん","蝸牛"]]],
+  [["肺の小さな袋を書こう","肺胞",["はいほう"]],["呼吸を助ける肺の下の膜を書こう","横隔膜",["おうかくまく"]],["筋肉を骨につなぐものを書こう","けん",["腱","けん"]]]
+];
+function sciMakeTestQuestions(rng,dateKey,shuffle){
+  const step=sciStepOf(dateKey);
+  const gens=[sciGenExperiment,sciGenDigestion,sciGenCirculation,sciGenBloodHeart,sciGenSenses,sciGenBreathing];
+  const choice=gens.map(g=>{const q=g(rng,step);q.choices=shuffle(q.choices);return q;});
+  const typed=SCI_TYPED_POOL.map(pool=>{const c=pool[step];const exp={"アミラーゼ":"唾液のアミラーゼがデンプンを麦芽糖などに分解するよ。","リパーゼ":"脂肪→リパーゼ→脂肪酸とモノグリセリドだよ。","ペプシン":"胃液のペプシンはタンパク質を分解するよ。","肝臓":"胆汁は肝臓でつくられ胆のうにたまるよ。","柔毛":"柔毛で表面積を大きくして吸収しやすくするよ。","毛細血管":"ブドウ糖・アミノ酸は毛細血管へ入るよ。","リンパ管":"脂肪酸とモノグリセリドはリンパ管へ入るよ。","血小板":"血小板は血液を固めるよ。","肺循環":"心臓→肺→心臓が肺循環だよ。","左心室":"左心室が全身へ血液を送り出すよ。","虹彩":"虹彩が瞳の大きさを変えて光の量を調節するよ。","網膜":"像は網膜に映り、信号が脳へ伝わるよ。","うずまき管":"鼓膜→耳小骨→うずまき管の順だよ。","肺胞":"肺胞が多く表面積が大きいので気体交換しやすいよ。","横隔膜":"横隔膜が下がると肺がふくらんで空気が入るよ。","けん":"筋肉はけんで別々の骨についているよ。"}[c[1]]||"名称と役割をセットで思い出そう。";
+    return sciTypedQ(step,c[0],c[1],c[2],exp);});
+  return{choice:shuffle(choice),typed:shuffle(typed),step};
+}
+/* sci-test-gen-end */
 function makeQuestions(dateKey){
   const rng=mulberry32(hashSeed("science-daily-v1:"+dateKey));
   const shuffle=a=>{const x=a.slice();for(let i=x.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[x[i],x[j]]=[x[j],x[i]];}return x;};
-  const c=pick(CHOICE,10,rng).map(([topic,lv,prompt,answer,choices,exp])=>({topic,lv,prompt,answer,choices:shuffle(choices),exp,choice:true}));
-  const t=pick(TYPED,10,rng).map(([topic,lv,prompt,answer,variants,display,exp])=>({topic,lv,prompt,answer,variants,exp,choice:false}));
-  return [...c,...t];
+  /* 基礎8問（4択4＋記述4）＋テスト対策12問（4択6＋記述6）、3日周期で段階が回る */
+  const bc=pick(CHOICE,4,rng).map(([topic,lv,prompt,answer,choices,exp])=>({topic,lv,prompt,answer,choices:shuffle(choices),exp,choice:true,html:""}));
+  const bt=pick(TYPED,4,rng).map(([topic,lv,prompt,answer,variants,display,exp])=>({topic,lv,prompt,answer,variants,exp,choice:false,html:""}));
+  const test=sciMakeTestQuestions(rng,dateKey,shuffle);
+  return [...bc,...test.choice,...bt,...test.typed];
 }
 const dateKey=todayInJapan();
 const questions=makeQuestions(dateKey);
 let current=0,score=0,answered=false,missed=[];
-$("todayLabel").textContent=dateKey+" の問題です。全"+(CHOICE.length+TYPED.length)+"問の中から20問出ます。";
+$("todayLabel").textContent=dateKey+" の問題です。基礎とテスト対策を合わせて20問出ます。";
 function showLastResult(){const s=readJSON(LAST_KEY,null);if(s)$("lastResult").textContent="前回の記録："+s.date+" に "+s.score+"/"+s.total+" 問正解";}
 showLastResult();
 let voiceText="";
@@ -188,6 +307,7 @@ function renderQuestion(){
   $("counter").textContent=(current+1)+" / "+questions.length+" 問";
   $("progress").style.width=(current/questions.length*100)+"%";
   $("questionText").textContent=q.prompt;
+  $("questionFigure").innerHTML=q.html||"";
   $("questionSub").textContent=q.choice?"正しいものを選ぼう（4択）":"答えを書こう（記述）";
   $("choices").classList.toggle("hidden",!q.choice);
   $("typingArea").classList.toggle("hidden",q.choice);
