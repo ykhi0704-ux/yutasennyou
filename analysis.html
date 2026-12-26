@@ -976,7 +976,7 @@ renderPet();
     var rawLv=level,prev=(read("questDifficultyLevels",{})||{})[subject];
     var today=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Tokyo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
     if(prev&&prev.scale===5&&prev.level&&level>prev.level){
-      if(recent==null||recent<0.7||total<30)level=prev.level;
+      if((recent==null||recent<0.7||total<30)&&!(total>=30&&rate!==null&&rate>=0.85))level=prev.level;
       else if(prev.raisedDate===today)level=prev.level;
       else level=Math.min(level,prev.level+1);
     }

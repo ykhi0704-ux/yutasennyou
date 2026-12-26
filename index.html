@@ -157,6 +157,103 @@ body.manualLock{overflow:hidden} /* fixes-v187: 説明書表示中は背景固�
 <link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
 </head>
 <body>
+<script>
+/* merge-v1: 成績統合リンク(?merge=...)。確認してからこのブラウザの記録へ統合する */
+(function(){
+  var param=new URLSearchParams(location.search).get("merge");
+  if(!param)return;
+  function b64decode(s){s=s.replace(/-/g,"+").replace(/_/g,"/");while(s.length%4)s+="=";var bin=atob(s),bytes=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);return bytes;}
+  async function inflate(bytes){
+    if(typeof DecompressionStream!=="undefined"){
+      var ds=new DecompressionStream("deflate");
+      var stream=new Blob([bytes]).stream().pipeThrough(ds);
+      return await new Response(stream).text();
+    }
+    throw new Error("unsupported");
+  }
+  function readJSON(k,f){try{var v=JSON.parse(localStorage.getItem(k)||"null");return v==null?f:v;}catch(e){return f;}}
+  var HISTORY={"数学":"mathDailyHistory","英単語":"englishDailyHistory","英文法":"grammarDailyHistory","国語":"japaneseDailyHistory","社会":"socialDailyHistory","理科":"scienceDailyHistory","復習":"reviewQuestHistory"};
+  function applyMerge(data){
+    /* 分野別累計: 最大値方式 */
+    var all=readJSON("questTopicStats",{})||{};
+    Object.keys(data.stats||{}).forEach(function(subj){
+      all[subj]=all[subj]||{};
+      Object.keys(data.stats[subj]).forEach(function(topic){
+        var inc=data.stats[subj][topic],cur=all[subj][topic]||{correct:0,total:0};
+        cur.correct=Math.max(cur.correct||0,inc.correct||0);
+        cur.total=Math.max(cur.total||0,inc.total||0);
+        if(inc.lastDate&&(!cur.lastDate||inc.lastDate>cur.lastDate))cur.lastDate=inc.lastDate;
+        all[subj][topic]=cur;
+      });
+    });
+    localStorage.setItem("questTopicStats",JSON.stringify(all));
+    /* 履歴: 日付で合流（同じ日は点数の高い方） */
+    Object.keys(data.hist||{}).forEach(function(key){
+      var h=readJSON(key,{})||{};
+      Object.keys(data.hist[key]).forEach(function(date){
+        var inc=data.hist[key][date];
+        if(!h[date]||(inc.score||0)>(h[date].score||0))h[date]={score:inc.score,total:inc.total};
+      });
+      localStorage.setItem(key,JSON.stringify(h));
+    });
+    /* ゴールド: 大きい方 */
+    var g=parseInt(localStorage.getItem("questGoldEarned")||"0",10);if(!(g>=0))g=0;
+    if((data.gold||0)>g)localStorage.setItem("questGoldEarned",String(data.gold));
+    /* 難易度: 復元した累計+履歴から適正Lvを再計算して前回値に合わせる（全教科） */
+    var levels=readJSON("questDifficultyLevels",{})||{};
+    Object.keys(HISTORY).forEach(function(subj){
+      var topics=all[subj]||{},correct=0,total=0;
+      Object.keys(topics).forEach(function(t){correct+=topics[t].correct||0;total+=topics[t].total||0;});
+      var h=readJSON(HISTORY[subj],{})||{},dates=Object.keys(h).sort().slice(-3),rs=0,rt=0;
+      dates.forEach(function(d){rs+=h[d].score||0;rt+=h[d].total||0;});
+      var recent=rt>=10?rs/rt:null;
+      if(!total&&rt){correct=rs;total=rt;}
+      var lv=1;
+      if(total){
+        var rate=correct/total;
+        var raw=1+rate*3.5+Math.min(1,total/150)+(recent===null?0:(recent-0.7)*2);
+        if(total<10)raw=Math.min(raw,2);
+        if(total<30)raw=Math.min(raw,2);
+        lv=Math.max(1,Math.min(5,Math.round(raw)));
+      }
+      var prev=levels[subj]||{};
+      levels[subj]={level:lv,scale:5,raisedDate:prev.raisedDate||null,updated:new Date().toISOString()};
+    });
+    localStorage.setItem("questDifficultyLevels",JSON.stringify(levels));
+    localStorage.setItem("questMergedV1",new Date().toISOString());
+  }
+  document.addEventListener("DOMContentLoaded",async function(){
+    var already=false;
+    try{already=!!localStorage.getItem("questMergedV1");}catch(e){}
+    var overlay=document.createElement("div");
+    overlay.style.cssText="position:fixed;inset:0;background:rgba(20,28,48,.72);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px";
+    var box=document.createElement("div");
+    box.style.cssText="background:#fff;border-radius:16px;padding:20px;max-width:420px;width:100%;text-align:center;font-weight:700;color:#172033";
+    box.innerHTML="<div style='font-size:20px;margin-bottom:10px'>📦 成績の統合</div>"+
+      (already?"<p>このブラウザでは統合ずみだよ。<br>もう一度統合しても記録は減らないけど、やる？</p>"
+              :"<p>今までの成績（全教科）を<br>このブラウザの記録に統合するよ。<br>難易度も実績に合わせて直るよ。</p>")+
+      "<button id='mergeYes' style='display:block;width:100%;padding:14px;margin:14px 0 8px;border:0;border-radius:12px;background:#2f9e44;color:#fff;font-size:17px;font-weight:900'>統合する</button>"+
+      "<button id='mergeNo' style='display:block;width:100%;padding:12px;border:2px solid #ccc;border-radius:12px;background:#fff;font-size:15px;font-weight:700'>やめておく</button>"+
+      "<p id='mergeMsg' style='min-height:20px'></p>";
+    overlay.appendChild(box);document.body.appendChild(overlay);
+    document.getElementById("mergeNo").onclick=function(){overlay.remove();};
+    document.getElementById("mergeYes").onclick=async function(){
+      var msg=document.getElementById("mergeMsg");
+      try{
+        msg.textContent="統合中…";
+        var text=await inflate(b64decode(param));
+        var data=JSON.parse(text);
+        applyMerge(data);
+        msg.textContent="✅ 統合できたよ！ページを読み直すね。";
+        setTimeout(function(){location.href=location.pathname+"?v=197";},900);
+      }catch(e){
+        msg.textContent="統合できなかった…リンクが切れてるかも。";
+      }
+    };
+  });
+})();
+</script>
+
 <div id="openingScreen" data-marker="opening-screen-v1" role="dialog" aria-label="オープニング画面">
   <div id="openingSnow" aria-hidden="true"></div>
   <span class="openDeco" style="top:6%;left:8%" aria-hidden="true">⭐</span>
@@ -271,7 +368,7 @@ body.manualLock{overflow:hidden} /* fixes-v187: 説明書表示中は背景固�
 <noscript><style>#openingScreen{display:none}</style></noscript>
 <script>
 (function(){
-  var OPENING_VERSION=196; /* バージョン表記: 修正のたびにこの数字を1増やす（GitHubのコミット数に合わせる） */
+  var OPENING_VERSION=197; /* バージョン表記: 修正のたびにこの数字を1増やす（GitHubのコミット数に合わせる） */
   var versionEl=document.getElementById("openingVersion");
   if(versionEl)versionEl.textContent="ver."+OPENING_VERSION;
   /* 季節感: 12月・1月だけ雪がちらつく（Asia/Tokyoの月で自動切替） */
@@ -366,8 +463,8 @@ body.manualLock{overflow:hidden} /* fixes-v187: 説明書表示中は背景固�
         <div id="mathBoss" aria-hidden="true"></div>
         <div class="stars" aria-hidden="true">★★★</div>
         <div class="appTitle">毎日数学クエスト</div>
-        <p class="appDesc">中1・中2の数学が毎日10問。ボスをたおしながら進もう。</p>
-        <span class="badge pink">10問</span>
+        <p class="appDesc">中1・中2の数学が毎日20問。ボスをたおしながら進もう。</p>
+        <span class="badge pink">20問</span>
         <span class="badge">中1・中2</span>
         <div id="mathStatus" class="status"></div>
         <p style="margin:16px 0 0"><span class="go">▶ スタート</span></p>
@@ -389,7 +486,7 @@ body.manualLock{overflow:hidden} /* fixes-v187: 説明書表示中は背景固�
         <div class="stars" aria-hidden="true">★★★</div>
         <div class="appTitle">毎日英文法クエスト</div>
         <p class="appDesc">中学英文法クエスト。4択・記述・定式ゲーム（A+B+C）だよ。</p>
-        <span class="badge green2">10問</span>
+        <span class="badge green2">20問</span>
         <span class="badge">4択＋記述</span>
         <div id="grammarStatus" class="status"></div>
         <p style="margin:16px 0 0"><span class="go green2">▶ スタート</span></p>
@@ -399,8 +496,8 @@ body.manualLock{overflow:hidden} /* fixes-v187: 説明書表示中は背景固�
         <div id="japaneseBoss" aria-hidden="true"></div>
         <div class="stars" aria-hidden="true">★★★</div>
         <div class="appTitle">毎日国語クエスト</div>
-        <p class="appDesc">中2レベルの国語が毎日10問。前半5問は4択、後半5問は記述だよ。</p>
-        <span class="badge pink">10問</span>
+        <p class="appDesc">中2レベルの国語が毎日20問。前半10問は4択、後半10問は記述だよ。</p>
+        <span class="badge pink">20問</span>
         <span class="badge">4択＋記述</span>
         <div id="japaneseStatus" class="status"></div>
         <p style="margin:16px 0 0"><span class="go">▶ スタート</span></p>
@@ -1269,7 +1366,7 @@ document.querySelectorAll(".apps .app").forEach(function(card){
     var rawLv=level,prev=(read("questDifficultyLevels",{})||{})[subject];
     var today=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Tokyo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
     if(prev&&prev.scale===5&&prev.level&&level>prev.level){
-      if(recent==null||recent<0.7||total<30)level=prev.level;
+      if((recent==null||recent<0.7||total<30)&&!(total>=30&&rate!==null&&rate>=0.85))level=prev.level;
       else if(prev.raisedDate===today)level=prev.level;
       else level=Math.min(level,prev.level+1);
     }

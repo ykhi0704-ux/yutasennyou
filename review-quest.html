@@ -88,14 +88,14 @@ window.QuestAdaptive = (function(){
     var rate=total?correct/total:(recent||0);
     var raw=1+rate*3.5+Math.min(1,total/150)+(recent===null?0:(recent-0.7)*2);
     if(total<10)raw=Math.min(raw,2);
-    return{level:Math.max(1,Math.min(5,Math.round(raw))),total:total,recent:recent};
+    return{level:Math.max(1,Math.min(5,Math.round(raw))),total:total,correct:correct,rate:rate,recent:recent};
   }
   function level(subject){
     var r=rawLevel(subject),lv=r.level;
     try{
       var all=readJSON("questDifficultyLevels",{})||{},prev=all[subject];
       if(prev&&prev.scale===5&&prev.level&&lv>prev.level){
-        if(r.recent===null||r.recent<0.7||r.total<30)lv=prev.level;
+        if((r.recent===null||r.recent<0.7||r.total<30)&&!(r.total>=30&&r.rate>=0.85))lv=prev.level;
         else if(prev.raisedDate===todayKey())lv=prev.level;
         else lv=Math.min(lv,prev.level+1);
       }
@@ -1480,7 +1480,7 @@ $("topButton").addEventListener("click", () => { location.href = "index.html"; }
     var rawLv=level,prev=(read("questDifficultyLevels",{})||{})[subject];
     var today=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Tokyo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
     if(prev&&prev.scale===5&&prev.level&&level>prev.level){
-      if(recent==null||recent<0.7||total<30)level=prev.level;
+      if((recent==null||recent<0.7||total<30)&&!(total>=30&&rate!==null&&rate>=0.85))level=prev.level;
       else if(prev.raisedDate===today)level=prev.level;
       else level=Math.min(level,prev.level+1);
     }
