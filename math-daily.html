@@ -50,7 +50,8 @@
     .levelBar { height:18px; background:#fff; border:3px solid var(--border); border-radius:999px; overflow:hidden; flex:1; min-width:120px; }
     .levelFill { height:100%; width:18%; background:#ffdf6b; }
     @media (max-width:560px) { .card{padding:20px;border-radius:24px} button{width:100%} .row button{width:auto; flex:1} .hero{align-items:flex-start} .boss{width:104px;height:104px} .boss.smallBoss{width:78px;height:78px} }
-  /*compact-quest*/body{padding:6px!important}main,.wrap,.container{padding:6px!important}.card{padding:10px!important}h1{font-size:20px!important;margin:2px 0!important}.boss{width:56px!important;height:56px!important;font-size:28px!important}button{padding:8px 12px!important;font-size:15px!important;margin:4px!important}input{font-size:18px!important;padding:8px!important}.q,.question{font-size:20px!important;margin:8px 0!important}p{margin:4px 0!important}/*compact-q2*/.choices,.choiceGrid{display:grid!important;grid-template-columns:1fr 1fr!important;gap:6px!important}.choice{padding:8px!important;font-size:15px!important}.bossCard,.enemy{padding:6px!important}.progress{height:8px!important}/*compact-q3*/.choice{min-height:44px!important}.progressWrap,.progress{margin:4px 0!important}.feedback,.explain,.explanation{padding:8px!important;margin:6px 0!important;font-size:14px!important}.boss{width:44px!important;height:44px!important}</style>
+  /*compact-quest*/body{padding:6px!important}main,.wrap,.container{padding:6px!important}.card{padding:10px!important}h1{font-size:20px!important;margin:2px 0!important}.boss{width:56px!important;height:56px!important;font-size:28px!important}button{padding:8px 12px!important;font-size:15px!important;margin:4px!important}input{font-size:18px!important;padding:8px!important}.q,.question{font-size:20px!important;margin:8px 0!important}p{margin:4px 0!important}/*compact-q2*/.choices,.choiceGrid{display:grid!important;grid-template-columns:1fr 1fr!important;gap:6px!important}.choice{padding:8px!important;font-size:15px!important}.bossCard,.enemy{padding:6px!important}.progress{height:8px!important}/*compact-q3*/.choice{min-height:44px!important}.progressWrap,.progress{margin:4px 0!important}.feedback,.explain,.explanation{padding:8px!important;margin:6px 0!important;font-size:14px!important}.boss{width:44px!important;height:44px!important}.questionFigure{text-align:center;margin:4px 0}.questionFigure svg{max-width:100%;height:138px}.choices{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0}.choices button{background:#fff;color:#172033;box-shadow:0 4px 0 #172033}.choices button.selected{background:#ffe066}@media(max-width:560px){.questionFigure svg{height:118px}.choices button{font-size:14px!important;padding:8px 6px!important}}
+</style>
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
 <script>
@@ -234,14 +235,14 @@ window.QuestAdaptive = (function(){
       </div>
     </div>
     <div class="row" style="margin-top:16px">
-      <span class="badge">Lv.1 見習い</span>
+      <span class="badge">見習い</span>
       <div class="levelBar" aria-hidden="true"><div class="levelFill"></div></div>
       <span class="badge green">毎日チャレンジ</span>
     </div>
     <div class="mission">
       <div class="missionTitle">今日のミッション　15問クリアしよう</div>
       <div class="stars" aria-hidden="true">★★★</div>
-      <p class="muted" style="margin:6px 0 0">小学校の算数を中心に15問です（割合4問・確率4問）。できている分野は少しずつレベルアップするよ。答えたあとに短い解説が出るよ。今日すでに終わっていても、新しい問題でもう一度挑戦できるよ。分数は <code>3/4</code> のように入力できます。</p>
+      <p class="muted" style="margin:6px 0 0">20問です。できている基礎も混ぜながら、テストで間違えた一次関数・角度・図形などを、やさしい1手から少しずつ練習するよ。答えたあとに短い解説が出るよ。分数は <code>3/4</code> のように入力できます。</p>
     </div>
     <label for="learnerCode">学習者コード</label>
     <input id="learnerCode" autocomplete="off" placeholder="例：student1">
@@ -268,6 +269,8 @@ window.QuestAdaptive = (function(){
       </div>
     </div>
     <div id="questionText" class="question"></div>
+    <div id="questionFigure" class="questionFigure" aria-hidden="true"></div>
+    <div id="choiceBox" class="choices"></div>
     <label for="answerInput">答え</label>
     <input id="answerInput" inputmode="text" autocomplete="off" placeholder="答えを入力">
     <div class="row" style="margin-top:16px">
@@ -723,6 +726,258 @@ function makeQuestions(dateKey) {
     return { grade:"中学の基礎", topic:"一次関数", prompt:`y = 2x + 1 で、x = ${x} のとき y はいくつですか。`, answer:2*x+1, explanation:`y = 2 × ${x} + 1 = ${2*x+1} です。` };
   };
 
+
+  /* math-test-step-v213: 2学期期末テストで間違えた型を、基礎1手→2手→テストに近い形で日替わり循環させる。
+     段階は画面に出さない。約7割を狙い、できている基礎6問＋テスト対策14問にする。 */
+  const dayNo = Math.floor(Date.parse(dateKey.slice(0,10) + "T00:00:00Z") / 86400000);
+  const stageFor = (off) => ((dayNo + off) % 3) + 1;
+  const signed = (n) => n >= 0 ? `+ ${n}` : `- ${Math.abs(n)}`;
+  const slopeText = (a) => a === 1 ? "" : a === -1 ? "-" : String(a);
+  const choiceQ = (topic, prompt, options, correctText, explanation, figure) => {
+    const opts = shuffle(options.slice());
+    return { grade:"テスト対策", topic, prompt, choices:opts, answer:opts.indexOf(correctText)+1,
+      answerText:correctText, explanation, figure:figure || "" };
+  };
+  const svgWrap = (inner) => `<svg viewBox="0 0 320 170" role="img">${inner}</svg>`;
+  const graphSVG = (pts, maxX, maxY, xLabel, yLabel) => {
+    const X = (x) => 42 + (x / maxX) * 248, Y = (y) => 142 - (y / maxY) * 118;
+    const line = pts.map((pt) => `${X(pt[0]).toFixed(1)},${Y(pt[1]).toFixed(1)}`).join(" ");
+    let grid = "";
+    for (let i = 1; i <= 4; i++) grid += `<line x1="${42+i*62}" y1="24" x2="${42+i*62}" y2="142" stroke="#d8dee9"/><line x1="42" y1="${142-i*29.5}" x2="290" y2="${142-i*29.5}" stroke="#d8dee9"/>`;
+    const dots = pts.map((pt) => `<circle cx="${X(pt[0])}" cy="${Y(pt[1])}" r="4" fill="#ff5d8f"/><text x="${X(pt[0])+5}" y="${Y(pt[1])-6}" font-size="12" font-weight="700">(${pt[0]}, ${pt[1]})</text>`).join("");
+    return svgWrap(`${grid}<line x1="42" y1="142" x2="300" y2="142" stroke="#172033" stroke-width="3"/><line x1="42" y1="142" x2="42" y2="14" stroke="#172033" stroke-width="3"/><polyline points="${line}" fill="none" stroke="#1971c2" stroke-width="4" stroke-linejoin="round"/>${dots}<text x="252" y="164" font-size="13" font-weight="700">${xLabel}</text><text x="4" y="22" font-size="13" font-weight="700">${yLabel}</text>`);
+  };
+  const angleLinesSVG = (a, label, opposite) => {
+    const rad = a * Math.PI / 180, x2 = 160 + 105 * Math.cos(rad), y2 = 88 - 105 * Math.sin(rad);
+    return svgWrap(`<line x1="35" y1="88" x2="290" y2="88" stroke="#172033" stroke-width="3"/><line x1="160" y1="155" x2="${x2}" y2="${y2}" stroke="#1971c2" stroke-width="3"/><line x1="160" y1="88" x2="${320-x2}" y2="${176-y2}" stroke="#1971c2" stroke-width="3"/><text x="176" y="78" font-size="17" font-weight="900">${label}</text><text x="${opposite?128:176}" y="${opposite?112:112}" font-size="17" font-weight="900">x</text>`);
+  };
+  const parallelSVG = (a, alternate) => {
+    const rad = a * Math.PI / 180, dx = 62 / Math.tan(rad);
+    return svgWrap(`<line x1="35" y1="48" x2="290" y2="48" stroke="#172033" stroke-width="3"/><line x1="35" y1="122" x2="290" y2="122" stroke="#172033" stroke-width="3"/><line x1="${150-dx}" y1="18" x2="${150+dx}" y2="152" stroke="#1971c2" stroke-width="3"/><text x="292" y="52" font-size="15" font-weight="900">ℓ</text><text x="292" y="126" font-size="15" font-weight="900">m</text><text x="162" y="68" font-size="16" font-weight="900">${a}°</text><text x="${alternate?112:162}" y="116" font-size="16" font-weight="900">x</text>`);
+  };
+  const rectSVG = (w, h) => svgWrap(`<rect x="70" y="30" width="180" height="105" fill="#e7f5ff" stroke="#172033" stroke-width="3"/><circle cx="190" cy="30" r="6" fill="#ff5d8f"/><text x="252" y="28" font-size="16" font-weight="900">A</text><text x="48" y="28" font-size="16" font-weight="900">B</text><text x="48" y="150" font-size="16" font-weight="900">C</text><text x="252" y="150" font-size="16" font-weight="900">D</text><text x="184" y="20" font-size="15" font-weight="900">P</text><text x="145" y="155" font-size="14" font-weight="700">CD=${w}cm</text><text x="8" y="88" font-size="14" font-weight="700">BC=${h}cm</text>`);
+
+  const signSquareQ = () => {
+    const st = stageFor(0), a = ri(2,5), v = pick(["m","x","a"]);
+    if (st === 1) return { grade:"テスト対策", topic:"式の計算", prompt:`(-${a}${v})² を計算すると、何${v}²ですか。数字だけ答えてください。`, answer:a*a,
+      explanation:`かっこの中全体を2乗するよ。(-${a}${v})×(-${a}${v}) = +${a*a}${v}² です。マイナス×マイナスはプラスだよ。` };
+    if (st === 2) return { grade:"テスト対策", topic:"式の計算", prompt:`-(-${a}${v})² を計算すると、何${v}²ですか。数字だけ答えてください。`, answer:-a*a,
+      explanation:`まず2乗だけ計算すると (-${a}${v})² = ${a*a}${v}²。その前にマイナスがあるので、答えは -${a*a}${v}² です。` };
+    const b = ri(2,12);
+    return { grade:"テスト対策", topic:"式の計算", prompt:`-(-${a}${v})² + ${b}${v}² を計算すると、何${v}²ですか。数字だけ答えてください。`, answer:b-a*a,
+      explanation:`-(-${a}${v})² = -${a*a}${v}²。だから係数は -${a*a} + ${b} = ${b-a*a} で、答えは ${b-a*a}${v}² です。` };
+  };
+
+  const linearFormulaQ = () => {
+    const st = stageFor(1), a = pick([-3,-2,-1,1,2,3]);
+    if (st === 1) { const b = ri(-5,6), y = a + b;
+      return { grade:"テスト対策", topic:"一次関数", prompt:`変化の割合が ${a} で、点(1, ${y})を通る直線は y = ${slopeText(a)}x + b です。b はいくつですか。`, answer:b,
+        explanation:`y = ${slopeText(a)}x + b に x=1、y=${y} を入れるよ。${y} = ${a} + b だから b = ${y} - (${a}) = ${b} です。` }; }
+    const x0 = pick([-2,-1,1,2,3]), b = pick([-6,-5,-4,-3,-2,-1,1,2,3,4,5,6]), y0 = a*x0 + b;
+    if (st === 2) return { grade:"テスト対策", topic:"一次関数", prompt:`変化の割合が ${a} で、点(${x0}, ${y0})を通る直線は y = ${slopeText(a)}x + b です。b はいくつですか。`, answer:b,
+      explanation:`通る点を代入するよ。${y0} = ${a}×(${x0}) + b = ${a*x0} + b だから、b = ${y0} - (${a*x0}) = ${b} です。` };
+    const correct = `y = ${slopeText(a)}x ${signed(b)}`;
+    return choiceQ("一次関数", `変化の割合が ${a} で、点(${x0}, ${y0})を通る直線の式はどれですか。`,
+      [correct, `y = ${slopeText(a)}x ${signed(-b)}`, `y = ${slopeText(-a)}x ${signed(b)}`, `y = ${slopeText(a)}x ${signed(y0)}`].filter((v,i,arr)=>arr.indexOf(v)===i),
+      correct, `まず y = ${slopeText(a)}x + b と置くよ。点(${x0}, ${y0})を入れると b = ${b} になるので、式は ${correct} です。`);
+  };
+
+  const linearRangeQ = () => {
+    const st = stageFor(2);
+    if (st === 1) { const a = pick([1,2,3]), b = ri(-3,4), lo = ri(-3,0), hi = lo + ri(2,4), askMax = rng() < 0.5;
+      const ans = askMax ? a*hi+b : a*lo+b;
+      return { grade:"テスト対策", topic:"一次関数", prompt:`y = ${slopeText(a)}x ${signed(b)} で、x の変域が ${lo} ≦ x ≦ ${hi} のとき、y の${askMax?"最大値":"最小値"}はいくつですか。`, answer:ans,
+        explanation:`傾きがプラスなら、x が大きいほど y も大きいよ。端の x=${askMax?hi:lo} を入れると y = ${ans} です。` }; }
+    const a = pick([-1,-2,-3]), b = ri(2,7), lo = ri(-2,1), hi = lo + ri(2,4);
+    const yLo = a*lo+b, yHi = a*hi+b;
+    if (st === 2) { const askMax = rng() < 0.5;
+      return { grade:"テスト対策", topic:"一次関数", prompt:`y = ${slopeText(a)}x ${signed(b)} で、x の変域が ${lo} ≦ x ≦ ${hi} のとき、y の${askMax?"最大値":"最小値"}はいくつですか。`, answer:askMax?yLo:yHi,
+        explanation:`傾きがマイナスだと、x が増えるほど y は減るよ。だから${askMax?"最大値は左端":"最小値は右端"} x=${askMax?lo:hi} で、y = ${askMax?yLo:yHi} です。` }; }
+    const correct = `${yHi} ≦ y ≦ ${yLo}`;
+    return choiceQ("一次関数", `y = ${slopeText(a)}x ${signed(b)} で、x の変域が ${lo} ≦ x ≦ ${hi} のとき、y の変域はどれですか。`,
+      [correct, `${yLo} ≦ y ≦ ${yHi}`, `${yHi} ≦ y ≦ ${yLo+2}`, `${yHi-2} ≦ y ≦ ${yLo}`], correct,
+      `端を計算すると x=${lo} で y=${yLo}、x=${hi} で y=${yHi}。傾きがマイナスなので大小が逆になり、${correct} です。`);
+  };
+
+  const graphStoryQ = () => {
+    const st = stageFor(0);
+    if (st === 1) { const t = pick([30,40,60]), d = pick([2,3,4]), half = t/2;
+      return { grade:"テスト対策", topic:"一次関数", prompt:`グラフは、出発してから x 分後に家から y km の地点にいることを表しています。${half}分後は何km地点ですか。`,
+        answer:d/2, figure:graphSVG([[0,0],[t,d]], t, d+1, "x分", "y km"),
+        explanation:`グラフの点(${t}, ${d})までまっすぐ進むので、時間も距離も半分の ${half}分で ${d/2}km地点です。` }; }
+    if (st === 2) { const d1 = pick([2,3]), d2 = d1 + pick([2,3]);
+      const pts = [[0,0],[40,d1],[60,d1],[90,d2]];
+      return { grade:"テスト対策", topic:"一次関数", prompt:`グラフは家からの距離で、到着地点は家から ${d2}kmです。公園で休んだあと出発してから15分後（出発から75分後）は、到着地点から何km手前ですか。`,
+        answer:d2-(d1+d2)/2, figure:graphSVG(pts, 90, d2+1, "x分", "y km"),
+        explanation:`75分後は家から ${(d1+d2)/2}km地点。聞かれているのは到着地点からの距離だから、${d2} - ${(d1+d2)/2} = ${d2-(d1+d2)/2}km手前です。` }; }
+    const meetX = pick([20,30,40]), meetY = pick([2,3,4]), total = meetY + pick([2,3,4]);
+    return { grade:"テスト対策", topic:"一次関数", prompt:`Aさんは家から、Bさんは ${total}km先の地点から向かい合って進みます。2人が出会うのは出発から ${meetX}分後で、Aさんの家から ${meetY}km地点でした。Bさんは ${meetX}分で何km進みましたか。`,
+      answer:total-meetY, explanation:`出会った地点は、Bさんの出発地点から ${total} - ${meetY} = ${total-meetY}km のところです。` };
+  };
+
+  const movingPointQ = () => {
+    const st = stageFor(1), w = pick([5,6,8]), h = pick([4,6].filter((v)=>v!==w));
+    if (st === 1) { const x = ri(1,w-1);
+      return { grade:"テスト対策", topic:"一次関数", prompt:`長方形ABCDで、点PはAからBへ毎秒1cmで動きます。出発から ${x}秒後の△APDの面積は何cm²ですか。`,
+        answer:x*h/2, figure:rectSVG(w,h),
+        explanation:`AP = ${x}cm、AD = ${h}cm。△APDは底辺AP・高さADで、面積は ${x}×${h}÷2 = ${x*h/2}cm² です。` }; }
+    if (st === 2) { const onBC = rng() < 0.5;
+      if (onBC) return { grade:"テスト対策", topic:"一次関数", prompt:`長方形ABCDで点Pが辺BC上を動くとき、△APDの面積は何cm²で一定ですか。`,
+        answer:w*h/2, figure:rectSVG(w,h),
+        explanation:`辺BC上では、ADから点Pまでの距離がずっと ${w}cm。面積は ${h}×${w}÷2 = ${w*h/2}cm² で変わりません。` };
+      const correct = `y = ${-h/2}x + ${(w*2+h)*h/2}`;
+      return choiceQ("一次関数", `長方形ABCD（AB=${w}cm、BC=${h}cm）で、点Pが毎秒1cmでA→B→C→Dと動きます。x秒後の△APDの面積を y cm²とすると、点Pが辺CD上にあるときの式はどれですか。`,
+        [correct, `y = ${h/2}x`, `y = ${w*h/2}`, `y = ${-h/2}x + ${w*h/2}`], correct,
+        `辺CD上では面積がだんだん減るよ。x=${w+h}（点C）で面積は ${w*h/2}cm²、x=${w*2+h}（点D）で0cm²になる式は ${correct} です。`, rectSVG(w,h)); }
+    const target = pick([h, h*1.5, h*2].filter((v)=>v < w*h/2));
+    const t1 = target*2/h, t2 = 2*w+h-t1;
+    if (rng() < 0.5) {
+      const correct = `${t1}秒後と${t2}秒後`;
+      return choiceQ("一次関数", `長方形ABCD（AB=${w}cm、BC=${h}cm）で点Pが毎秒1cmでA→B→C→Dと動きます。△APDの面積が ${target}cm²になるのはいつですか。`,
+        [correct, `${t1}秒後だけ`, `${t2}秒後だけ`, `${w}秒後と${w+h}秒後`], correct,
+        `面積は増えてから減るので、同じ面積になる時刻が2つあるよ。辺AB上で ${t1}秒後、辺CD上で ${t2}秒後です。`, rectSVG(w,h));
+    }
+    return { grade:"テスト対策", topic:"一次関数", prompt:`長方形ABCD（AB=${w}cm、BC=${h}cm）で点PがAからBへ毎秒1cmで動きます。△APDの面積が ${target}cm²になるのは何秒後ですか。`,
+      answer:t1, figure:rectSVG(w,h),
+      explanation:`辺AB上では面積 y = ${h/2}x。${target} = ${h/2}x だから x = ${t1}秒後です。` };
+  };
+
+  const angleBasicQ = () => {
+    const st = stageFor(2);
+    if (st === 1) { const a = pick([35,42,55,68,75]), opposite = rng() < 0.5;
+      return { grade:"テスト対策", topic:"図形の性質", prompt:opposite?`2直線が交わり、1つの角が ${a}°です。その向かい合う角（対頂角）x は何度ですか。`:`2直線が交わり、1つの角が ${a}°です。そのとなり合う角 x は何度ですか。`,
+        answer:opposite?a:180-a, figure:angleLinesSVG(a, `${a}°`, opposite),
+        explanation:opposite?`対頂角は等しいので x = ${a}° です。`:`となり合う角は一直線で180°になるよ。x = 180 - ${a} = ${180-a}° です。` }; }
+    if (st === 2) { const a = pick([40,52,65,78,105,120]), alternate = rng() < 0.5;
+      return { grade:"テスト対策", topic:"図形の性質", prompt:`ℓ // m です。図の ${a}°の角と${alternate?"錯角":"同側内角"}の関係にある角 x は何度ですか。`,
+        answer:alternate?a:180-a, figure:parallelSVG(a, alternate),
+        explanation:alternate?`平行線の錯角は等しいので x = ${a}° です。`:`平行線の同側内角の和は180°だよ。x = 180 - ${a} = ${180-a}° です。` }; }
+    const a = ri(25,65), b = ri(25,65);
+    return { grade:"テスト対策", topic:"図形の性質", prompt:`三角形で、1つの外角が x°、その外角ととなり合わない2つの内角が ${a}°と ${b}°です。x は何度ですか。`,
+      answer:a+b, explanation:`三角形の外角は、となり合わない2つの内角の和に等しいよ。x = ${a} + ${b} = ${a+b}° です。` };
+  };
+
+  const angleAdvancedQ = () => {
+    const st = stageFor(0), kind = pick(["boomerang","star"]);
+    if (kind === "boomerang") { const a=ri(20,45), b=ri(20,45), c=ri(20,45);
+      if (st <= 2) return { grade:"テスト対策", topic:"図形の性質", prompt:`ブーメラン型の図形で、3つのとがった角が ${a}°、${b}°、${c}°です。へこんだところの大きい角 x は何度ですか。`,
+        answer:a+b+c, explanation:`ブーメラン型では、へこんだ角 = 3つのとがった角の和だよ。x = ${a}+${b}+${c} = ${a+b+c}° です。` };
+      return { grade:"テスト対策", topic:"図形の性質", prompt:`ブーメラン型の図形で、へこんだところの大きい角が ${a+b+c}°、とがった角のうち2つが ${a}°と ${b}°です。残りのとがった角 x は何度ですか。`,
+        answer:c, explanation:`へこんだ角は3つの和だから、x = ${a+b+c} - ${a} - ${b} = ${c}° です。` }; }
+    const a=ri(20,40), b=ri(20,40), c=ri(20,40), d=ri(20,35), x=180-a-b-c-d;
+    if (x <= 5) return angleAdvancedQ();
+    return { grade:"テスト対策", topic:"図形の性質", prompt:`星型（五角星）の5つのとがった角のうち、4つが ${a}°、${b}°、${c}°、${d}°です。残りの角 x は何度ですか。`,
+      answer:x, explanation:`星型の5つのとがった角の和は180°だよ。x = 180 - ${a} - ${b} - ${c} - ${d} = ${x}° です。` };
+  };
+
+  const polygonQ = () => {
+    const st = stageFor(1);
+    if (st === 1) { const askSum = rng() < 0.5; const n = askSum ? pick([5,6,8,9,10,11,12]) : pick([5,6,8,9,10,12]);
+      return { grade:"テスト対策", topic:"図形の性質", prompt:askSum?`${n}角形の内角の和は何度ですか。`:`正${n}角形の1つの外角は何度ですか。`,
+        answer:askSum?(n-2)*180:360/n,
+        explanation:askSum?`内角の和は (n-2)×180°だよ。(${n}-2)×180 = ${(n-2)*180}° です。`:`外角の和はいつも360°。正${n}角形では 360÷${n} = ${360/n}° です。` }; }
+    if (st === 2) { const n = pick([5,6,8,9,10,12,15,18,20]);
+      return { grade:"テスト対策", topic:"図形の性質", prompt:`正${n}角形の1つの内角は何度ですか。`, answer:180-360/n,
+        explanation:`まず外角は 360÷${n} = ${360/n}°。内角は一直線の残りで 180 - ${360/n} = ${180-360/n}° です。` }; }
+    const kind = pick(["sum","interior","exterior"]);
+    if (kind === "sum") { const n = pick([9,11,13,15,17]); const sum=(n-2)*180;
+      return { grade:"テスト対策", topic:"図形の性質", prompt:`内角の和が ${sum}°になる多角形は、何角形ですか。数字だけ答えてください。`, answer:n,
+        explanation:`(n-2)×180 = ${sum} だから n-2 = ${sum/180}、よって n = ${n}角形です。` }; }
+    const n = pick([8,9,10,12,15,18,20]), ext=360/n, inter=180-ext;
+    if (kind === "interior") return { grade:"テスト対策", topic:"図形の性質", prompt:`1つの内角が ${inter}°になる正多角形は、正何角形ですか。数字だけ答えてください。`, answer:n,
+      explanation:`外角は 180 - ${inter} = ${ext}°。外角の和360°を割ると 360÷${ext} = ${n} だから正${n}角形です。` };
+    return { grade:"テスト対策", topic:"図形の性質", prompt:`1つの外角が ${ext}°になる正多角形は、正何角形ですか。数字だけ答えてください。`, answer:n,
+      explanation:`外角の和は360°だよ。360÷${ext} = ${n} だから正${n}角形です。` };
+  };
+
+  const triangleTypeQ = () => {
+    const st = stageFor(2);
+    if (st === 1) { const a=ri(30,70), b=ri(30,70), c=180-a-b;
+      const type = c>90?"鈍角三角形":c===90?"直角三角形":"鋭角三角形";
+      return choiceQ("図形の性質", `三角形の2つの内角が ${a}°と ${b}°です。この三角形はどれですか。`,
+        ["鋭角三角形","直角三角形","鈍角三角形"], type,
+        `残りの角は 180 - ${a} - ${b} = ${c}°。一番大きい角が${c>90?"90°より大きいので鈍角":c===90?"90°なので直角":"90°より小さいので鋭角"}三角形です。`); }
+    if (st === 2) { const cases=[
+        {p:"三角形の1つの外角が80°です。", t:"必ず鈍角三角形", e:"外角80°のとなり合う内角は100°で、90°より大きいから鈍角三角形だよ。"},
+        {p:"三角形で ∠A + ∠B = ∠C です。", t:"必ず直角三角形", e:"内角の和180°の半分が∠Cになるので ∠C=90°、直角三角形だよ。"},
+        {p:"三角形の2つの内角の和が100°です。", t:"鈍角三角形とは限らない", e:"残りの角は80°だけど、2つの角のどちらかが90°を超えることもあるので決まらないよ。"}];
+      const c=pick(cases);
+      return choiceQ("図形の性質", `${c.p} この三角形について正しいものはどれですか。`,
+        ["必ず鈍角三角形","必ず直角三角形","鈍角三角形とは限らない"], c.t, c.e); }
+    const a=pick([30,40,50]), b=pick([30,40,50]), c=180-a-b;
+    const type=c>90?"鈍角三角形":c===90?"直角三角形":"鋭角三角形";
+    return choiceQ("図形の性質", `△ABCで ∠B=${a}°、∠C=${b}°です。この三角形はどれですか。`,
+      ["鋭角三角形","直角三角形","鈍角三角形"], type,
+      `∠A = 180 - ${a} - ${b} = ${c}°。一番大きい角で種類を決めるので${type}です。`);
+  };
+
+  const congruenceQ = () => {
+    const st = stageFor(0);
+    if (st === 1) { const len=ri(3,9), askSide=rng()<0.5;
+      if (askSide) return { grade:"テスト対策", topic:"図形の性質", prompt:`△ABC ≡ △DEF で、DE = ${len}cmです。対応する辺ABは何cmですか。`, answer:len,
+        explanation:`合同な図形では対応する辺の長さが等しいよ。A↔D、B↔Eなので AB = DE = ${len}cm です。` };
+      const ang=pick([35,42,55,68]);
+      return { grade:"テスト対策", topic:"図形の性質", prompt:`△ABC ≡ △DEF で、∠E = ${ang}°です。対応する∠Bは何度ですか。`, answer:ang,
+        explanation:`BとEが対応しているので、∠B = ∠E = ${ang}° です。` }; }
+    if (st === 2) { const len=ri(3,8);
+      return { grade:"テスト対策", topic:"図形の性質", prompt:`四角形ABCD ≡ 四角形EHGF で、EF = ${len}cmです。辺ADは何cmですか。`, answer:len,
+        explanation:`対応は A↔E、B↔H、C↔G、D↔F。ADに対応するのはEFなので ${len}cm です。` }; }
+    const ang=pick([48,57,63,74]);
+    return { grade:"テスト対策", topic:"図形の性質", prompt:`△ABC ≡ △FDE で、∠D = ${ang}°です。対応する角は何度ですか。`, answer:ang,
+      explanation:`書かれた順に対応するよ。A↔F、B↔D、C↔Eなので、∠B = ∠D = ${ang}° です。` };
+  };
+
+  const congruenceConditionQ = () => {
+    const st = stageFor(1);
+    const opts=["3組の辺がそれぞれ等しい","2組の辺とその間の角がそれぞれ等しい","1組の辺とその両端の角がそれぞれ等しい","3組の角がそれぞれ等しい"];
+    if (st === 1) { const c=pick(opts.slice(0,3));
+      return choiceQ("図形の性質", `2つの三角形で「${c}」とき、必ず合同といえますか。`,
+        ["必ず合同","合同とは限らない"], "必ず合同",
+        `合同条件は、3辺／2辺とその間の角／1辺とその両端の角、の3つだよ。`); }
+    if (st === 2) { const cases=[
+      {p:"AB = DE、AC = DF、∠A = ∠D", c:opts[1], e:"等しい2辺AB・ACの間の角が∠Aだよ。"},
+      {p:"AB = DE、BC = EF、CA = FD", c:opts[0], e:"3組の辺がすべて等しいよ。"},
+      {p:"BC = EF、∠B = ∠E、∠C = ∠F", c:opts[2], e:"辺BCの両端の角が∠Bと∠Cだよ。"}];
+      const c=pick(cases);
+      return choiceQ("図形の性質", `△ABCと△DEFで ${c.p} です。使った合同条件はどれですか。`, opts, c.c, c.e); }
+    const cases=[
+      {p:"3組の角がそれぞれ等しい", e:"角だけでは大きさが決まらず、拡大・縮小した三角形もできてしまうよ。"},
+      {p:"2組の辺と、その間ではない角がそれぞれ等しい", e:"「間の角」でないと、形が2通りに決まってしまうことがあるよ。"}];
+    const c=pick(cases);
+    return choiceQ("図形の性質", `2つの三角形で「${c.p}」とき、合同といえますか。`,
+      ["必ず合同","合同とは限らない"], "合同とは限らない", c.e);
+  };
+
+  const foldRotationQ = () => {
+    const st = stageFor(2);
+    if (st === 1) { const a=pick([100,110,118,124,130]), x=(180-a)/2;
+      return { grade:"テスト対策", topic:"図形の性質", prompt:`長方形の紙を折り返したら、折り目のところで ∠AEF = ${a}°になりました。折り返して重なった角 x は何度ですか。`,
+        answer:x, explanation:`折り返した角は等しく、3つの角で一直線180°になるよ。x = (180 - ${a}) ÷ 2 = ${x}° です。` }; }
+    if (st === 2) { const a=pick([38,45,52,64]);
+      return { grade:"テスト対策", topic:"図形の性質", prompt:`△ABCを点Cを中心に回転移動して△DECに重ねました。∠B = ${a}°のとき、対応する∠Eは何度ですか。`,
+        answer:a, explanation:`回転移動では形も大きさも変わらないよ。BとEが対応するので ∠E = ${a}° です。` }; }
+    const d=pick([40,48,52,60]), ace=pick([30,38,42]), x=(180-d-ace)/2;
+    return { grade:"テスト対策", topic:"図形の性質", prompt:`△ABCを点Cを中心に回転移動して△DECに重ね、ED // BC になっています。∠D = ${d}°、∠ACE = ${ace}°のとき、∠DEC（x）は何度ですか。`,
+      answer:x, explanation:`ED//BCなので錯角で ∠ECB = x。回転で ∠ACB = ∠DCE だから x + ${ace} = 180 - ${d} - x。これを解くと x = ${x}° です。` };
+  };
+
+  const linearSecondQ = () => {
+    const st = stageFor(1);
+    if (dayNo % 2 === 0) { // 出会う問題の段階
+      if (st === 1) { const v1=pick([60,80,100]), v2=pick([40,60,80]), t=pick([10,15,20]);
+        return { grade:"テスト対策", topic:"一次関数", prompt:`Aさんは分速 ${v1}m、Bさんは分速 ${v2}mで向かい合って進みます。2人の距離は1分で何m縮まりますか。`,
+          answer:v1+v2, explanation:`向かい合って進むときは速さを足すよ。${v1} + ${v2} = 分速 ${v1+v2}m で縮まります。` }; }
+      const v1=pick([60,80]), v2=pick([40,60]), t=pick([10,20]), dist=(v1+v2)*t;
+      return { grade:"テスト対策", topic:"一次関数", prompt:`${dist}m離れた2人が、分速 ${v1}mと分速 ${v2}mで向かい合って進みます。出会うのは何分後ですか。`,
+        answer:t, explanation:`1分で ${v1+v2}m縮まるよ。${dist} ÷ ${v1+v2} = ${t}分後です。` }; }
+    // 動く点のグラフの形
+    const correct="増える → 一定 → 減る";
+    return choiceQ("一次関数", `長方形の周りを点PがA→B→C→Dと動くとき、△APDの面積のグラフの形はどれですか。`,
+      [correct,"ずっと増える","一定 → 増える → 一定","減る → 一定 → 増える"], correct,
+      `辺AB上では面積が増え、辺BC上では一定、辺CD上では減るよ。だから「増える → 一定 → 減る」です。`, rectSVG(6,4));
+  };
+
+
   const questions = [];
   const seenPrompts = new Set();
   const add = (make, topic) => {
@@ -732,27 +987,44 @@ function makeQuestions(dateKey) {
     }
     questions.push(make(topic ? topicLevel(topic) : 1));
   };
-  const mult = 1; // all-topics-v1 20問: 割合3・確率3・分数1・小数1・平均1＋全分野カバー11問＝20問（全16分野最低1問）
   const takeMakers = (arr, n) => { const sh = shuffle(arr); const out = [];
     for (let i = 0; i < n; i++) out.push(sh[i % sh.length]); return out; };
-  // adaptive-v1: 苦手分野（60%未満）の出題を増やし、得意分野から回す（合計は変えない）
-  const counts = isDaily20 ? { "割合": 3, "確率": 3, "分数": 1, "小数": 1, "平均": 1 }
-                            : { "割合": 2, "確率": 2, "分数": 1, "小数": 1, "平均": 1 };
-  if (typeof window !== "undefined" && window.QuestAdaptive) window.QuestAdaptive.adjustCounts("数学", counts, mult);
-  takeMakers(topicLevel("割合") >= 2 ? wariaiHard : wariai, counts["割合"]).forEach((make) => add(make));
-  takeMakers(topicLevel("確率") >= 2 ? kakuritsuHard : kakuritsu, counts["確率"]).forEach((make) => add(make));
-  for (let i = 0; i < counts["分数"]; i++) add(bunsu, "分数");
-  for (let i = 0; i < counts["小数"]; i++) add(shosu, "小数");
-  for (let i = 0; i < counts["平均"]; i++) add(heikin, "平均");
-  const coverTopics = ["比","速さ","単位","面積","正負の数","文字式","一次方程式","比例","式の計算","連立方程式","一次関数"];
   if (isDaily20) {
-    coverTopics.forEach((t) => add(coverQ(t), t)); /* カバー11分野を最低1問ずつ */
+    /* math-test-step-v213: 基礎7問（成功体験）＋テスト対策13問＝20問 */
+    add(pick(topicLevel("割合") >= 2 ? wariaiHard : wariai));
+    add(pick(topicLevel("確率") >= 2 ? kakuritsuHard : kakuritsu));
+    const basicRotate = [() => bunsu(topicLevel("分数")), () => shosu(topicLevel("小数")), () => heikin(topicLevel("平均"))];
+    add(basicRotate[dayNo % 3]);
+    add(coverQ("式の計算"), "式の計算");       /* 同類項（できていた） */
+    add(coverQ("連立方程式"), "連立方程式");   /* できていた */
+    add(coverQ(pick(["正負の数","文字式","一次方程式","比例"])));
+    add(signSquareQ);
+    add(linearFormulaQ);
+    add(linearRangeQ);
+    add(graphStoryQ);
+    add(movingPointQ);
+    add(angleBasicQ);
+    add(angleAdvancedQ);
+    add(polygonQ);
+    add(triangleTypeQ);
+    add(congruenceQ);
+    add(congruenceConditionQ);
+    add(foldRotationQ);
+    add(linearSecondQ);
+    /* 成功体験を残す基礎をもう1問（日替わり） */
+    add(pick([pick(wariai), pick(kakuritsu), coverQ(pick(["比","速さ","単位","面積"]))]));
   } else {
-    /* 15問では全16分野は入らないので、カバー分野を日替わりで回す */
+    const counts = { "割合": 2, "確率": 2, "分数": 1, "小数": 1, "平均": 1 };
+    takeMakers(topicLevel("割合") >= 2 ? wariaiHard : wariai, counts["割合"]).forEach((make) => add(make));
+    takeMakers(topicLevel("確率") >= 2 ? kakuritsuHard : kakuritsu, counts["確率"]).forEach((make) => add(make));
+    for (let i = 0; i < counts["分数"]; i++) add(bunsu, "分数");
+    for (let i = 0; i < counts["小数"]; i++) add(shosu, "小数");
+    for (let i = 0; i < counts["平均"]; i++) add(heikin, "平均");
+    const coverTopics = ["比","速さ","単位","面積","正負の数","文字式","一次方程式","比例","式の計算","連立方程式","一次関数"];
     const start = hashSeed(dateKey) % coverTopics.length;
     for (let i = 0; i < 8; i++) { const t = coverTopics[(start + i) % coverTopics.length]; add(coverQ(t), t); }
   }
-  return shuffle(questions).map((q) => ({ ...q, grade: q.grade === "レベルアップ" ? "算数レベルアップ" : (q.grade === "中学の基礎" ? "中学の基礎" : "算数の基礎") }));
+  return shuffle(questions).map((q) => ({ ...q, grade: q.grade === "レベルアップ" ? "算数レベルアップ" : (q.grade === "中学の基礎" || q.grade === "テスト対策" ? q.grade : "算数の基礎") }));
 }
 
 function recordTopicStats(subject, topic, correct) {
@@ -958,6 +1230,26 @@ function renderQuestion() {
   $("quizBoss").innerHTML = bossSVG(boss[1], boss[2], true);
   $("bossName").textContent = `ボス：${boss[0]}`;
   $("questionText").textContent = q.prompt;
+  $("questionFigure").innerHTML = q.figure || "";
+  const choiceBox = $("choiceBox");
+  choiceBox.innerHTML = "";
+  if (q.choices && q.choices.length) {
+    q.choices.forEach((text, idx) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = `${"①②③④"[idx]} ${text}`;
+      b.addEventListener("click", () => {
+        if (answered) return;
+        $("answerInput").value = String(idx + 1);
+        choiceBox.querySelectorAll("button").forEach((x) => x.classList.remove("selected"));
+        b.classList.add("selected");
+      });
+      choiceBox.appendChild(b);
+    });
+    $("answerInput").placeholder = "上の選択肢を押してね";
+  } else {
+    $("answerInput").placeholder = "答えを入力";
+  }
   $("answerInput").value = "";
   $("answerInput").disabled = false;
   $("feedback").className = "feedback";
@@ -1061,7 +1353,7 @@ $("checkButton").addEventListener("click", () => {
   }
   answered = true;
   const correct = Math.abs(value - q.answer) < 1e-9;
-  if (correct) score++; recordTopicStats("数学", q.topic, correct); try{QuestQuestionRecord.add("数学",q.topic,q.prompt,q.answer,$("answerInput").value,correct,{grade:q.grade});}catch(e){}
+  if (correct) score++; recordTopicStats("数学", q.topic, correct); try{QuestQuestionRecord.add("数学",q.topic,q.choices?q.prompt+" 選択肢:"+q.choices.join(" / "):q.prompt,q.answerText||q.answer,q.choices?(q.choices[Number($("answerInput").value)-1]||$("answerInput").value):$("answerInput").value,correct,{grade:q.grade});}catch(e){}
   feedback.className = `feedback ${correct ? "ok" : "ng"}`;
   feedback.textContent = `${correct ? "正解です。" : "惜しいです。"} ${q.explanation}`;
   showExplainVoice([{ text: q.explanation, lang: "ja-JP" }]);
