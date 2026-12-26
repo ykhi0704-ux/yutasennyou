@@ -6,7 +6,7 @@
   <title>毎日勉強クエスト</title>
   <script>/* auto-update-v1: 開くたびに最新版か確認して、古ければ自動で最新版へ再読み込み（リンクを毎回変えなくてよい） */
   (function(){
-    var APP_VERSION=221; /* OPENING_VERSION と version.json を同じ数字に保つこと */
+    var APP_VERSION=222; /* OPENING_VERSION と version.json を同じ数字に保つこと */
     try{
       if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
         navigator.serviceWorker.register("sw.js").catch(function(){});
@@ -193,6 +193,14 @@ body.manualLock{overflow:hidden} /* fixes-v187: 説明書表示中は背景固�
 #openingScreen.codeHidden .openIcon{width:min(38vw,150px,20dvh)}
 #openingScreen.codeHidden .openTop{gap:10px}
 @media (max-height:640px){#openingScreen.codeHidden{gap:7px}#openingScreen.codeHidden .openIcon{width:min(30vw,110px,15dvh)}#openingScreen h1{font-size:clamp(24px,7vw,32px)}}
+/*sudoku-square-v222: 数独ボタンをアプリのアイコンくらいの大きさの四角いボタンに。入れた後の全体バランスも調整（アイコンと同寸・間隔・短い画面では自動で小さく）*/
+#openingSudokuButton{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;width:min(36vw,140px,18dvh);height:min(36vw,140px,18dvh);padding:10px;border:4px solid var(--border);border-radius:30px;background:linear-gradient(180deg,#e7f5ff 0%,#ffffff 100%);box-shadow:0 7px 0 var(--border);letter-spacing:0}
+#openingSudokuButton .sudokuGrid{width:68%;height:auto;display:block}
+#openingSudokuButton .sudokuLabel{font-size:23px;font-weight:900;letter-spacing:6px;margin-right:-6px;line-height:1;color:var(--text)}
+#openingScreen.codeHidden{gap:10px}
+#openingScreen.codeHidden .openIcon{width:min(36vw,140px,19dvh)}
+@media (max-height:640px){#openingSudokuButton{width:min(30vw,110px,17dvh);height:min(30vw,110px,17dvh);border-radius:24px;padding:7px;gap:3px}#openingSudokuButton .sudokuLabel{font-size:19px}}
+@media (max-height:560px){#openingSudokuButton{width:min(26vw,92px,15dvh);height:min(26vw,92px,15dvh)}#openingSudokuButton .sudokuLabel{font-size:16px;letter-spacing:4px;margin-right:-4px}}
 /*card-start-v1*/
 .apps .go{display:block!important;width:fit-content;margin:6px auto 0;padding:5px 18px;border-radius:999px;font-size:13px;box-shadow:0 3px 0 var(--border)}
 .apps a.app>p{margin:0!important}
@@ -419,7 +427,7 @@ body.manualLock{overflow:hidden} /* fixes-v187: 説明書表示中は背景固�
   <div class="openButtons">
   <!-- char-random-select-v1: スタートでキャラクター選択画面へ --><button id="openingStartButton" type="button" data-marker="char-random-select-v1" aria-label="キャラクター選択へスタート">▶ スタート</button>
   <!-- quest-list-button-v1: 勉強クエスト一覧へ直接 --><button id="openingQuestTopButton" type="button" data-marker="quest-list-button-v1" aria-label="勉強クエスト一覧へ">📚 勉強クエスト一覧へ</button>
-  <!-- opening-sudoku-v1: 数独へ直接 --><a id="openingSudokuButton" href="sudoku-daily.html" data-marker="opening-sudoku-v1" aria-label="数独クエストへ">🔢 数独</a>
+  <!-- sudoku-square-v222: 数独へ直接（アイコンくらいの四角ボタン） --><a id="openingSudokuButton" href="sudoku-daily.html" data-marker="sudoku-square-v222" aria-label="数独クエストへ"><svg class="sudokuGrid" viewBox="0 0 90 90" aria-hidden="true"><rect x="1.5" y="1.5" width="87" height="87" rx="6" fill="#ffffff" stroke="#172033" stroke-width="3"/><path d="M10 2V88M20 2V88M40 2V88M50 2V88M70 2V88M80 2V88M2 10H88M2 20H88M2 40H88M2 50H88M2 70H88M2 80H88" stroke="#a5d8ff" stroke-width="1.4"/><path d="M30 2V88M60 2V88M2 30H88M2 60H88" stroke="#172033" stroke-width="2.4"/><g font-size="11" font-weight="900" text-anchor="middle" font-family="inherit"><text x="15" y="19" fill="#1971c2">5</text><text x="45" y="19" fill="#e64980">3</text><text x="75" y="19" fill="#1971c2">8</text><text x="25" y="39" fill="#e64980">7</text><text x="65" y="39" fill="#1971c2">2</text><text x="35" y="59" fill="#1971c2">9</text><text x="75" y="59" fill="#e64980">4</text><text x="15" y="79" fill="#e64980">6</text><text x="55" y="79" fill="#1971c2">1</text></g></svg><span class="sudokuLabel">数独</span></a>
   <!-- manual-v1: 取扱説明書 --><button id="openingManualButton" type="button" data-marker="manual-v1" aria-label="取扱説明書を開く" style="display:inline-block;padding:10px 34px;border:3px solid var(--border);border-radius:999px;background:#fff;color:var(--text);font:inherit;font-size:18px;font-weight:900;letter-spacing:2px;cursor:pointer;box-shadow:0 5px 0 var(--border)">📖 取扱説明書</button>
   <!-- cache-clear-v1: 古い版のままのとき用。成績・ゴールドは消えない --><button id="openingCacheClearButton" type="button" data-marker="cache-clear-v1" aria-label="キャッシュクリアして最新版にする" style="display:inline-block;padding:10px 26px;border:3px solid var(--border);border-radius:999px;background:#fff3bf;color:var(--text);font:inherit;font-size:17px;font-weight:900;letter-spacing:1px;cursor:pointer;box-shadow:0 5px 0 var(--border)">🧹 キャッシュクリアして最新版にする</button>
   </div>
@@ -532,7 +540,7 @@ body.manualLock{overflow:hidden} /* fixes-v187: 説明書表示中は背景固�
 <noscript><style>#openingScreen{display:none}</style></noscript>
 <script>
 (function(){
-  var OPENING_VERSION=221; /* opening-balance-v221: スタート画面を中央揃えに配置し直し */ /* code-hide-v220: 統合済み端末ではコード入力欄と統合済み表示を出さない */ /* auto-voice-v219: 正解で「正解！」・不正解で解説を自動読み上げ＋切り替え */ /* question-voice-v218: 全教科に問題の読み上げボタン */ /* soc-test-step-v217: 社会期末テスト対策を社会クエストへ段階導入 */ /* sci-test-step-v216: 理科期末テスト対策を理科クエストへ段階導入 */ /* jpn-test-step-v215: 国語期末テスト対策を国語クエストへ段階導入 */ /* eng-test-step-v214: 英語期末テスト対策を英単語・英文法へ段階導入 */ /* auto-update-v1 */ /* cache-clear-v1: キャッシュクリアボタン */ /* math-test-step-v213: 期末テスト対策を数学クエストへ段階導入 /* code-label-v212: コード入力表示（個人名なし） */ /* merge-v7: 統合ボタンを表示中のバッジ横へ（hero非表示で見えなかった不具合修正） */ /* question-record-v1: 問題・間違えた問題・難易度Lvの記録 */ /* バージョン表記: 修正のたびにこの数字を1増やす（GitHubのコミット数に合わせる） */
+  var OPENING_VERSION=222; /* sudoku-square-v222: 数独ボタンを四角く大きく（全体バランス調整込み） */ /* opening-balance-v221: スタート画面を中央揃えに配置し直し */ /* code-hide-v220: 統合済み端末ではコード入力欄と統合済み表示を出さない */ /* auto-voice-v219: 正解で「正解！」・不正解で解説を自動読み上げ＋切り替え */ /* question-voice-v218: 全教科に問題の読み上げボタン */ /* soc-test-step-v217: 社会期末テスト対策を社会クエストへ段階導入 */ /* sci-test-step-v216: 理科期末テスト対策を理科クエストへ段階導入 */ /* jpn-test-step-v215: 国語期末テスト対策を国語クエストへ段階導入 */ /* eng-test-step-v214: 英語期末テスト対策を英単語・英文法へ段階導入 */ /* auto-update-v1 */ /* cache-clear-v1: キャッシュクリアボタン */ /* math-test-step-v213: 期末テスト対策を数学クエストへ段階導入 /* code-label-v212: コード入力表示（個人名なし） */ /* merge-v7: 統合ボタンを表示中のバッジ横へ（hero非表示で見えなかった不具合修正） */ /* question-record-v1: 問題・間違えた問題・難易度Lvの記録 */ /* バージョン表記: 修正のたびにこの数字を1増やす（GitHubのコミット数に合わせる） */
   var versionEl=document.getElementById("openingVersion");
   if(versionEl)versionEl.textContent="ver."+OPENING_VERSION;
   /* 季節感: 12月・1月だけ雪がちらつく（Asia/Tokyoの月で自動切替） */
