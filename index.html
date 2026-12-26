@@ -6,7 +6,7 @@
   <title>毎日勉強クエスト</title>
   <script>/* auto-update-v1: 開くたびに最新版か確認して、古ければ自動で最新版へ再読み込み（リンクを毎回変えなくてよい） */
   (function(){
-    var APP_VERSION=220; /* OPENING_VERSION と version.json を同じ数字に保つこと */
+    var APP_VERSION=221; /* OPENING_VERSION と version.json を同じ数字に保つこと */
     try{
       if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
         navigator.serviceWorker.register("sw.js").catch(function(){});
@@ -180,6 +180,19 @@
 body.openingLock{overflow:hidden}
 body.manualLock{overflow:hidden} /* fixes-v187: 説明書表示中は背景固定 */
 @media (max-height:640px){#openingScreen .openIcon{width:min(34vw,125px,21dvh)}#openingScreen h1{font-size:32px}#openingStartButton{font-size:29px;padding:17px 36px}}
+/*opening-balance-v221: 中央揃え（旧grid時代のalign-self:end/startが右寄り・左寄りの原因だった）*/
+#openingScreen{width:100%;max-width:100vw;overflow:hidden}
+#openingScreen .openTop,#openingScreen .openButtons,#openingScreen .openSub,#mergeCodeBox{align-self:center;width:min(100%,420px);margin-left:auto;margin-right:auto;text-align:center}
+#openingScreen .openTop{align-items:center}
+#openingScreen h1{max-width:100%;white-space:nowrap;font-size:clamp(26px,7.6vw,40px)}
+#openingScreen .openButtons{align-items:center}
+#openingStartButton,#openingQuestTopButton{width:min(100%,370px);min-width:0}
+#openingScreen .openSub{align-self:center;max-width:100%}
+#openingScreen .openVersion{text-align:center}
+#openingScreen.codeHidden{gap:12px}
+#openingScreen.codeHidden .openIcon{width:min(38vw,150px,20dvh)}
+#openingScreen.codeHidden .openTop{gap:10px}
+@media (max-height:640px){#openingScreen.codeHidden{gap:7px}#openingScreen.codeHidden .openIcon{width:min(30vw,110px,15dvh)}#openingScreen h1{font-size:clamp(24px,7vw,32px)}}
 /*card-start-v1*/
 .apps .go{display:block!important;width:fit-content;margin:6px auto 0;padding:5px 18px;border-radius:999px;font-size:13px;box-shadow:0 3px 0 var(--border)}
 .apps a.app>p{margin:0!important}
@@ -290,6 +303,7 @@ body.manualLock{overflow:hidden} /* fixes-v187: 説明書表示中は背景固�
     ["mergeCodeBox","mergeCodeBox2"].forEach(function(id){
       var el=document.getElementById(id);if(el)el.style.display=merged?"none":"";
     });
+    var os=document.getElementById("openingScreen");if(os)os.classList.toggle("codeHidden",merged);
     ["mergeSummary","mergeSummary2"].forEach(function(id){
       var el=document.getElementById(id);if(!el)return;
       el.textContent="";
@@ -419,7 +433,7 @@ body.manualLock{overflow:hidden} /* fixes-v187: 説明書表示中は背景固�
     <div id="mergeCodeMsg" style="margin-top:8px;font-weight:900;font-size:15px"></div>
     <div id="mergeSummary" style="display:none;margin-top:8px;font-weight:800;font-size:14px;line-height:1.7;white-space:pre-line;text-align:left;background:rgba(255,255,255,.8);border-radius:14px;padding:10px 14px"></div>
   </div>
-  <script>/* code-hide-v220 */try{if(localStorage.getItem("questMergedV1"))document.getElementById("mergeCodeBox").style.display="none";}catch(e){}</script>
+  <script>/* code-hide-v220 opening-balance-v221 */try{if(localStorage.getItem("questMergedV1")){document.getElementById("mergeCodeBox").style.display="none";document.getElementById("openingScreen").classList.add("codeHidden");}}catch(e){}</script>
   <p class="openSub">今日もクエストに出発しよう！</p>
   <div id="openingVersion" class="openVersion"></div>
 </div>
@@ -518,7 +532,7 @@ body.manualLock{overflow:hidden} /* fixes-v187: 説明書表示中は背景固�
 <noscript><style>#openingScreen{display:none}</style></noscript>
 <script>
 (function(){
-  var OPENING_VERSION=220; /* code-hide-v220: 統合済み端末ではコード入力欄と統合済み表示を出さない */ /* auto-voice-v219: 正解で「正解！」・不正解で解説を自動読み上げ＋切り替え */ /* question-voice-v218: 全教科に問題の読み上げボタン */ /* soc-test-step-v217: 社会期末テスト対策を社会クエストへ段階導入 */ /* sci-test-step-v216: 理科期末テスト対策を理科クエストへ段階導入 */ /* jpn-test-step-v215: 国語期末テスト対策を国語クエストへ段階導入 */ /* eng-test-step-v214: 英語期末テスト対策を英単語・英文法へ段階導入 */ /* auto-update-v1 */ /* cache-clear-v1: キャッシュクリアボタン */ /* math-test-step-v213: 期末テスト対策を数学クエストへ段階導入 /* code-label-v212: コード入力表示（個人名なし） */ /* merge-v7: 統合ボタンを表示中のバッジ横へ（hero非表示で見えなかった不具合修正） */ /* question-record-v1: 問題・間違えた問題・難易度Lvの記録 */ /* バージョン表記: 修正のたびにこの数字を1増やす（GitHubのコミット数に合わせる） */
+  var OPENING_VERSION=221; /* opening-balance-v221: スタート画面を中央揃えに配置し直し */ /* code-hide-v220: 統合済み端末ではコード入力欄と統合済み表示を出さない */ /* auto-voice-v219: 正解で「正解！」・不正解で解説を自動読み上げ＋切り替え */ /* question-voice-v218: 全教科に問題の読み上げボタン */ /* soc-test-step-v217: 社会期末テスト対策を社会クエストへ段階導入 */ /* sci-test-step-v216: 理科期末テスト対策を理科クエストへ段階導入 */ /* jpn-test-step-v215: 国語期末テスト対策を国語クエストへ段階導入 */ /* eng-test-step-v214: 英語期末テスト対策を英単語・英文法へ段階導入 */ /* auto-update-v1 */ /* cache-clear-v1: キャッシュクリアボタン */ /* math-test-step-v213: 期末テスト対策を数学クエストへ段階導入 /* code-label-v212: コード入力表示（個人名なし） */ /* merge-v7: 統合ボタンを表示中のバッジ横へ（hero非表示で見えなかった不具合修正） */ /* question-record-v1: 問題・間違えた問題・難易度Lvの記録 */ /* バージョン表記: 修正のたびにこの数字を1増やす（GitHubのコミット数に合わせる） */
   var versionEl=document.getElementById("openingVersion");
   if(versionEl)versionEl.textContent="ver."+OPENING_VERSION;
   /* 季節感: 12月・1月だけ雪がちらつく（Asia/Tokyoの月で自動切替） */
