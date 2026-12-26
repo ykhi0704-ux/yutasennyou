@@ -612,7 +612,22 @@ function pickSpeechVoice(lang) {
   try {
     const vs = speechSynthesis.getVoices() || [];
     const prefix = lang.slice(0, 2).toLowerCase();
-    return vs.find((v) => v.lang && v.lang.toLowerCase().startsWith(prefix)) || null;
+    const cands = vs.filter((v) => v.lang && v.lang.toLowerCase().startsWith(prefix));
+    if (!cands.length) return null;
+    const female = prefix === "ja"
+      ? ["kyoko", "o-ren", "oren", "nanami", "ayumi", "haruka", "sayaka", "google 日本語", "google japanese"]
+      : ["samantha", "karen", "moira", "tessa", "fiona", "aria", "jenny", "zira", "emma", "joanna", "salli", "kimberly", "amy", "google us english", "female"];
+    const male = prefix === "ja"
+      ? ["otoya", "ichiro", "keita", "daichi", "male"]
+      : ["daniel", "alex", "fred", "david", "guy", "christopher", "male"];
+    const score = (v) => {
+      const n = (v.name || "").toLowerCase();
+      for (let i = 0; i < female.length; i++) if (n.includes(female[i])) return 100 - i;
+      for (let j = 0; j < male.length; j++) if (n.includes(male[j])) return -50;
+      return 0;
+    };
+    cands.sort((a, b) => score(b) - score(a));
+    return cands[0];
   } catch (_) { return null; }
 }
 function speakParts(parts, key) {
@@ -633,6 +648,7 @@ function speakParts(parts, key) {
       const u = new SpeechSynthesisUtterance(p.text);
       u.lang = p.lang;
       u.rate = p.lang.startsWith("en") ? 0.85 : 0.95;
+      u.pitch = p.lang.startsWith("en") ? 1.1 : 1.15;
       const v = pickSpeechVoice(p.lang);
       if (v) u.voice = v;
       if (idx === list.length - 1) {
@@ -965,7 +981,27 @@ window.sendGradeRecord=function(subject,score,total,code){
   var anchor = document.getElementById("questionSub") || document.getElementById("questionFigure") || qEl;
   anchor.parentNode.insertBefore(btn, anchor.nextSibling);
 
+  /* auto-voice-v219: 正解で「正解！」・不正解で解説を自動読み上げ（オン／オフ切り替え付き・初期値オン） */
+  var autoVoiceOn = true;
+  try { autoVoiceOn = localStorage.getItem("questAutoVoice") !== "off"; } catch (_) {}
+  var toggleBtn = document.createElement("button");
+  toggleBtn.id = "autoVoiceToggle";
+  toggleBtn.type = "button";
+  toggleBtn.className = "secondary";
+  toggleBtn.style.cssText = "display:inline-block;width:auto;padding:8px 12px;font-size:13px;margin:4px 0 10px 8px;border-radius:999px;box-shadow:0 3px 0 var(--border,#333)";
+  if (!supported) toggleBtn.style.display = "none";
+  function renderToggle(){ toggleBtn.textContent = autoVoiceOn ? "🔊 自動読み上げ: オン" : "🔇 自動読み上げ: オフ"; }
+  renderToggle();
+  btn.parentNode.insertBefore(toggleBtn, btn.nextSibling);
+  toggleBtn.addEventListener("click", function(){
+    autoVoiceOn = !autoVoiceOn;
+    try { localStorage.setItem("questAutoVoice", autoVoiceOn ? "on" : "off"); } catch (_) {}
+    renderToggle();
+    if (!autoVoiceOn) { try { speechSynthesis.cancel(); } catch (_) {} resetBtn(); }
+  });
+
   var speaking = false;
+  var autoSpeaking = false;
   function resetBtn(){ speaking = false; btn.textContent = "🔊 問題を聞く"; }
   function stopQuestionVoice(){
     if (!supported) return;
@@ -1112,11 +1148,68 @@ window.sendGradeRecord=function(subject,score,total,code){
   /* 答える・次の問題へ進む等で前の読み上げを止める（解説ボタンも含む） */
   document.addEventListener("click", function(ev){
     var t = ev.target && ev.target.closest ? ev.target.closest("button") : null;
-    if (t && t.id !== "questionVoiceButton" && speaking) stopQuestionVoice();
+    if (t && t.id !== "questionVoiceButton" && t.id !== "autoVoiceToggle" && (speaking || autoSpeaking)) {
+      stopQuestionVoice();
+      autoSpeaking = false;
+      try { speechSynthesis.cancel(); } catch (_) {}
+    }
   }, true);
   document.addEventListener("keydown", function(ev){
     if (ev.key === "Enter" && speaking) stopQuestionVoice();
   }, true);
+  /* auto-voice-v219: 答え合わせの表示を見て、正解なら「正解！」・不正解なら解説を自動で読む */
+  function speakShort(text){
+    if (!supported || !autoVoiceOn) return;
+    try {
+      speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(text);
+      u.lang = "ja-JP";
+      u.rate = 0.95;
+      u.pitch = 1.15;
+      var v = pickVoice("ja-JP");
+      if (v) u.voice = v;
+      autoSpeaking = true;
+      u.onend = function(){ autoSpeaking = false; };
+      u.onerror = function(){ autoSpeaking = false; };
+      speechSynthesis.speak(u);
+      if (speechSynthesis.resume) speechSynthesis.resume();
+    } catch (_) { autoSpeaking = false; }
+  }
+  var lastAutoKey = "";
+  function handleFeedback(){
+    if (!supported || !autoVoiceOn) return;
+    var fb = document.getElementById("feedback");
+    if (!fb) return;
+    var text = (fb.textContent || "").trim();
+    if (!text) { lastAutoKey = ""; return; }
+    var isCorrect = text.indexOf("正解です") === 0;
+    var isWrong = text.indexOf("惜しいです") === 0 || text.indexOf("おしい") === 0;
+    if (!isCorrect && !isWrong) return;
+    var counter = document.getElementById("counter");
+    var key = (counter ? counter.textContent : "") + "|" + text;
+    if (key === lastAutoKey) return;
+    lastAutoKey = key;
+    if (isCorrect) {
+      speakShort("正解！");
+    } else {
+      /* 既存の「解説を聞く」を押したのと同じ読み上げ（聞き直しもそのボタンでできる） */
+      setTimeout(function(){
+        if (!autoVoiceOn) return;
+        var eb = document.getElementById("explainVoiceButton");
+        if (eb && !eb.classList.contains("hidden")) {
+          try { speechSynthesis.cancel(); } catch (_) {}
+          if (speaking) resetBtn();
+          setTimeout(function(){ try { eb.click(); } catch (_) {} }, 60);
+        }
+      }, 30);
+    }
+  }
+  try {
+    var fbEl = document.getElementById("feedback");
+    if (fbEl && ("MutationObserver" in window)) {
+      new MutationObserver(handleFeedback).observe(fbEl, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ["class"] });
+    }
+  } catch (_) {}
   window.addEventListener("pagehide", stopQuestionVoice);
   try { if (supported) speechSynthesis.getVoices(); } catch (_) {}
 })();
