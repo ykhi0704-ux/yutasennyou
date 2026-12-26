@@ -1,5 +1,5 @@
-/* auto-update-v1: HTMLとversion.jsonは毎回ネットワークから最新版を取る（ホーム画面ショートカットでも古い版が残らないように） */
-var CACHE = "quest-auto-update-v1";
+/* auto-update-v2: HTMLとversion.jsonは毎回ネットワークから最新版を取る（ホーム画面ショートカットでも古い版が残らないように） */
+var CACHE = "quest-auto-update-v2";
 self.addEventListener("install", function(e){ self.skipWaiting(); });
 self.addEventListener("activate", function(e){
   e.waitUntil(Promise.all([
@@ -20,7 +20,7 @@ self.addEventListener("fetch", function(e){
   if (!isPage && !isVersion) return; /* 画像などは通常のキャッシュに任せる */
   e.respondWith(
     fetch(req.url, { cache: "no-store", credentials: "same-origin" }).then(function(res){
-      if (res && res.ok) {
+      if (res && res.ok && !isVersion) {
         var copy = res.clone();
         caches.open(CACHE).then(function(c){ c.put(req, copy); }).catch(function(){});
       }

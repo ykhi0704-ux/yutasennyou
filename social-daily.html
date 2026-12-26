@@ -2,6 +2,127 @@
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>毎日社会クエスト</title>
+<script>/* auto-update-v2 (ver.224): 開いた時・戻ってきた時・スタート/一覧ボタンを押した時に最新版か確認し、古ければ自動で最新版へ。キャッシュクリアや?v=付きリンクを毎回使わなくてよい。成績・ゴールド等のlocalStorageは消さない */
+(function(){
+  var APP_VERSION=224; /* 全ページ共通。OPENING_VERSION と version.json と同じ数字に保つこと（修正のたびに全HTMLのこの数字も上げる） */
+  var checking=false, interacted=false, pendingLatest=0, hiddenAt=0, lastCheck=0;
+  var isIndex=/(\/|^)(index\.html)?$/.test(location.pathname)||location.pathname.endsWith("/");
+  try{ ["pointerdown","keydown"].forEach(function(ev){document.addEventListener(ev,function(){interacted=true;},{once:true,capture:true,passive:true});}); }catch(e){}
+  function clearCaches(){
+    var jobs=[];
+    try{ if(window.caches&&caches.keys) jobs.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k);}));}).catch(function(){})); }catch(e){}
+    return Promise.all(jobs);
+  }
+  function reloadLatest(latest,intent){
+    /* 無限リロード防止: 同じ版への試行は10分に1回まで（旧v1のsession中ずっと禁止だと古い版で止まり続けた） */
+    try{
+      var k="questAutoUpdateTry"+latest, last=parseInt(localStorage.getItem(k)||"0",10);
+      if(Date.now()-last<10*60*1000) return false;
+      localStorage.setItem(k,String(Date.now()));
+    }catch(e){}
+    if(intent){ try{sessionStorage.setItem("questAutoIntent",JSON.stringify({a:intent,t:Date.now()}));}catch(e){} }
+    clearCaches().then(function(){
+      var p=new URLSearchParams(location.search);
+      p.set("v",String(latest)); p.set("u",String(Date.now()));
+      location.replace(location.pathname+"?"+p.toString()+location.hash);
+    });
+    return true;
+  }
+  function fetchLatest(){
+    return fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.json():null;}).then(function(d){
+      return d?parseInt(d.version,10)||0:0;
+    }).catch(function(){return 0;});
+  }
+  function deferNotice(latest){
+    /* 教科ページで回答中なら邪魔しない。内部リンクに最新版パラメータを付けて、次に進んだ時に最新になる */
+    pendingLatest=latest;
+    try{
+      document.querySelectorAll('a[href]').forEach(function(a){
+        try{ var u=new URL(a.getAttribute("href"),location.href);
+          if(u.origin===location.origin&&/\.html$/.test(u.pathname)){u.searchParams.set("v",String(latest));a.setAttribute("href",u.pathname+"?"+u.searchParams.toString()+u.hash);} }catch(e){}
+      });
+      if(!document.getElementById("questAutoUpdateToast")){
+        var t=document.createElement("div"); t.id="questAutoUpdateToast";
+        t.textContent="✨ 新しい版があるよ。終わったら自動で最新になるね";
+        t.style.cssText="position:fixed;left:50%;top:8px;transform:translateX(-50%);z-index:99999;background:#172033;color:#fff;font-weight:800;font-size:13px;padding:8px 14px;border-radius:999px;box-shadow:0 4px 12px rgba(0,0,0,.25);pointer-events:none;white-space:nowrap";
+        (document.body||document.documentElement).appendChild(t);
+        setTimeout(function(){t.remove();},5000);
+      }
+    }catch(e){}
+  }
+  function check(intent,force){
+    if(checking) return Promise.resolve(false);
+    if(!force&&Date.now()-lastCheck<15000) return Promise.resolve(false);
+    checking=true; lastCheck=Date.now();
+    return fetchLatest().then(function(latest){
+      checking=false;
+      if(!latest||latest<=APP_VERSION) return false;
+      if(!isIndex&&interacted&&!intent){ deferNotice(latest); return false; }
+      return reloadLatest(latest,intent);
+    });
+  }
+  window.__questAutoUpdate={version:APP_VERSION,check:check,fetchLatest:fetchLatest,reloadLatest:reloadLatest};
+  /* Service Worker: sw.js自体をHTTPキャッシュから取らない＋開くたび更新確認 */
+  try{
+    if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol)){
+      navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(function(reg){ try{reg.update();}catch(e){} }).catch(function(){});
+    }
+  }catch(e){}
+  check(null,true);
+  /* ホーム画面アイコンやタブへ戻ってきた時（ページが再読み込みされず復帰する場面）にも確認する */
+  window.addEventListener("pageshow",function(){ check(null,false); });
+  document.addEventListener("visibilitychange",function(){
+    if(document.visibilityState==="hidden"){hiddenAt=Date.now();}
+    else if(Date.now()-hiddenAt>20000){ check(null,true); }
+  });
+  window.addEventListener("online",function(){ check(null,true); });
+  setInterval(function(){ if(document.visibilityState==="visible") check(null,false); },10*60*1000);
+  /* 内部リンクには現在の版を付けて、教科ページも古いキャッシュを掴まないようにする */
+  function tagLinks(){
+    try{ document.querySelectorAll('a[href]').forEach(function(a){
+      try{ var u=new URL(a.getAttribute("href"),location.href);
+        if(u.origin===location.origin&&/\.html$/.test(u.pathname)&&!u.searchParams.get("v")){u.searchParams.set("v",String(pendingLatest||APP_VERSION));a.setAttribute("href",u.pathname+"?"+u.searchParams.toString()+u.hash);} }catch(e){}
+    }); }catch(e){}
+  }
+  /* スタート／勉強クエスト一覧へ ボタン: 押した時に最新版チェック。最新ならそのまま進み、古ければ最新へ切り替えてから同じボタンを自動で押す */
+  function bindStartButtons(){
+    tagLinks();
+    ["openingStartButton","openingQuestTopButton","charQuestTopButton"].forEach(function(id){
+      var b=document.getElementById(id); if(!b||b.dataset.autoUpdateBound) return;
+      b.dataset.autoUpdateBound="1";
+      b.addEventListener("click",function(e){
+        if(b.dataset.autoUpdateSkip){ delete b.dataset.autoUpdateSkip; return; }
+        e.preventDefault(); e.stopImmediatePropagation();
+        var intent=(id==="openingStartButton")?"start":"list";
+        var label=b.textContent; b.disabled=true;
+        var done=false;
+        function proceed(){ if(done) return; done=true; b.disabled=false; b.textContent=label; b.dataset.autoUpdateSkip="1"; b.click(); }
+        var timer=setTimeout(proceed,1500); /* 遅い回線でもスタートを待たせすぎない */
+        fetchLatest().then(function(latest){
+          if(latest&&latest>APP_VERSION){
+            clearTimeout(timer);
+            if(reloadLatest(latest,intent)){ b.textContent="✨ 最新版にしています…"; return; }
+          }
+          clearTimeout(timer); proceed();
+        }).catch(function(){ clearTimeout(timer); proceed(); });
+      },true);
+    });
+    /* 最新版へ切り替えた直後なら、押していたボタンを自動で押して続きから進む */
+    try{
+      var raw=sessionStorage.getItem("questAutoIntent");
+      if(raw){ sessionStorage.removeItem("questAutoIntent");
+        var it=JSON.parse(raw);
+        if(it&&Date.now()-it.t<2*60*1000){
+          var target=document.getElementById(it.a==="start"?"openingStartButton":"openingQuestTopButton");
+          if(target){ target.dataset.autoUpdateSkip="1"; setTimeout(function(){target.click();},60); }
+        }
+      }
+    }catch(e){}
+  }
+  if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",bindStartButtons);
+  else bindStartButtons();
+})();
+</script>
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
 <style>
