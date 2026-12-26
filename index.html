@@ -148,7 +148,7 @@ body.manualLock{overflow:hidden} /* fixes-v187: 説明書表示中は背景固�
 #charRandomButton,#charGoButton{min-width:min(84vw,370px);padding:16px 32px;border:4px solid var(--border);border-radius:999px;font:inherit;font-size:24px;font-weight:900;cursor:pointer;box-shadow:0 7px 0 var(--border)}
 #charRandomButton{background:#fff;color:var(--text)}
 #charGoButton{background:var(--accent);color:#fff}
-#charGoButton:disabled{opacity:.45;cursor:default}
+#charGoButton:disabled,#charRandomButton:disabled{opacity:.45;cursor:default}
 #charRandomButton:active,#charGoButton:not(:disabled):active{transform:translateY(4px);box-shadow:0 3px 0 var(--border)}
 #charQuestTopButton{border:none;background:none;font:inherit;font-size:14px;font-weight:800;color:#5b4a1f;text-decoration:underline;cursor:pointer;padding:4px}
 @media (max-height:640px){#charSelectImage{width:min(52vw,200px,28dvh);height:min(52vw,200px,28dvh)}#charRandomButton,#charGoButton{font-size:20px;padding:12px 24px}}
@@ -223,7 +223,33 @@ body.manualLock{overflow:hidden} /* fixes-v187: 説明書表示中は背景固�
     localStorage.setItem("questDifficultyLevels",JSON.stringify(levels));
     localStorage.setItem("questMergedV1",new Date().toISOString());
   }
-  /* merge-v7: 統合結果をはっきり知らせるポップアップ通知 */
+  /* merge-v8: 統合できたか確認できる表示（各教科の累計＋ゴールド。難易度Lvは画面に出さない） */
+  function mergeSummaryText(){
+    var all=readJSON("questTopicStats",{})||{},lines=[];
+    Object.keys(HISTORY).forEach(function(subj){
+      var topics=all[subj]||{},c=0,t=0;
+      Object.keys(topics).forEach(function(k){c+=topics[k].correct||0;t+=topics[k].total||0;});
+      var h=readJSON(HISTORY[subj],{})||{},days=Object.keys(h).length;
+      lines.push(subj+"：累計 "+c+"／"+t+"問正解（記録 "+days+"日分）");
+    });
+    var g=parseInt(localStorage.getItem("questGoldEarned")||"0",10);if(!(g>=0))g=0;
+    lines.push("🪙 ゴールド："+g);
+    return lines.join("\n");
+  }
+  function refreshMergeSummary(){
+    var merged=false;try{merged=!!localStorage.getItem("questMergedV1");}catch(e){}
+    ["mergeSummary","mergeSummary2"].forEach(function(id){
+      var el=document.getElementById(id);if(!el)return;
+      el.textContent=merged?("✅ 統合ずみの記録\n"+mergeSummaryText()):"";
+      el.style.display=merged?"block":"none";
+    });
+    ["mergeCodeMsg","mergeCodeMsg2"].forEach(function(id){
+      var el=document.getElementById(id);if(el&&merged){el.style.color="#2f9e44";el.textContent="✅ 統合できてるよ（統合ずみ）";}
+    });
+    var gb=document.getElementById("goldBadge");
+    if(gb&&merged){var g=parseInt(localStorage.getItem("questGoldEarned")||"0",10);gb.textContent="🪙 ゴールド "+(g>=0?g:0);}
+  }
+  /* merge-v8: 統合結果をはっきり知らせるポップアップ通知 */
   function showMergeNotice(title,sub,okLabel,onOk){
     var old=document.getElementById("mergeNoticeOverlay");if(old)old.remove();
     var ov=document.createElement("div");
@@ -236,7 +262,7 @@ body.manualLock{overflow:hidden} /* fixes-v187: 説明書表示中は背景固�
     h.style.cssText="font-size:34px;font-weight:900;line-height:1.3;color:#2f9e44";
     var p=document.createElement("p");
     p.textContent=sub;
-    p.style.cssText="margin:14px 0 22px;font-size:17px;font-weight:800;line-height:1.7";
+    p.style.cssText="margin:14px 0 22px;font-size:16px;font-weight:800;line-height:1.7;white-space:pre-line;text-align:left";
     var ok=document.createElement("button");
     ok.type="button";ok.textContent=okLabel||"OK";
     ok.style.cssText="padding:14px 52px;border:4px solid #172033;border-radius:999px;background:#2f9e44;color:#fff;font:inherit;font-size:22px;font-weight:900;cursor:pointer;box-shadow:0 6px 0 #172033";
@@ -268,7 +294,7 @@ body.manualLock{overflow:hidden} /* fixes-v187: 説明書表示中は背景固�
         applyMerge(JSON.parse(text));
         btn.textContent="📦 全教科を一括で統合する（統合ずみ）";
         msg.textContent="✅ 統合できたよ！";
-        showMergeNotice("✅ 統合できたよ！","全教科の記録をこのブラウザに統合したよ。難易度も統合した記録に合わせたよ。","OK",function(){location.href=location.pathname+"?v=204";});
+        refreshMergeSummary();showMergeNotice("✅ 統合できたよ！","全教科の記録をこのブラウザに統合したよ。難易度も統合した記録に合わせたよ。\n\n"+mergeSummaryText(),"OK",function(){location.href=location.pathname+"?v=205";});
       }catch(e){
         btn.disabled=false;
         msg.style.color="#c92a2a";
@@ -282,7 +308,7 @@ body.manualLock{overflow:hidden} /* fixes-v187: 説明書表示中は背景固�
     if(badge&&badge.parentNode){badge.parentNode.insertBefore(btn,badge.nextSibling);badge.parentNode.insertBefore(msg,btn.nextSibling);}
     else{var main=document.querySelector("main");btn.style.display="block";btn.style.margin="12px auto";btn.style.fontSize="18px";if(main){main.insertBefore(msg,main.firstChild);main.insertBefore(btn,main.firstChild);}else{document.body.insertBefore(btn,document.body.firstChild);document.body.insertBefore(msg,btn.nextSibling);}}
     /* merge-v7: 統合ずみのブラウザで再度開いた場合も分かる通知を出す */
-    if(already)showMergeNotice("✅ 統合できてるよ","このブラウザは統合ずみだよ。そのままクエストをやって大丈夫。","OK",null);
+    if(already)showMergeNotice("✅ 統合できてるよ","このブラウザは統合ずみだよ。そのままクエストをやって大丈夫。\n\n"+mergeSummaryText(),"OK",null);
   }
   /* merge-v7: スタート画面のゆうた専用コード入力。正しいコードで一括統合＋「統合できたよ」通知 */
   function initMergeCode(){
@@ -305,7 +331,8 @@ body.manualLock{overflow:hidden} /* fixes-v187: 説明書表示中は背景固�
         if(!data||!data.stats)throw new Error("bad code");
         applyMerge(data);
         if(msg){msg.style.color="#2f9e44";msg.textContent="✅ 統合できたよ！";}
-        showMergeNotice("✅ 統合できたよ！","ゆうたさんの全教科の記録をこのブラウザにリンク（統合）したよ。難易度も統合した記録に合わせたよ。","OK",null);
+        refreshMergeSummary();
+        showMergeNotice("✅ 統合できたよ！","ゆうたさんの全教科の記録をこのブラウザにリンク（統合）したよ。難易度も統合した記録に合わせたよ。\n\n"+mergeSummaryText(),"OK",null);
       }catch(e){
         if(msg){msg.style.color="#c92a2a";msg.textContent="コードがちがうみたい。もう一度入れてね";}
       }
@@ -313,7 +340,7 @@ body.manualLock{overflow:hidden} /* fixes-v187: 説明書表示中は背景固�
     };
     });
   }
-  function initMerge(){initMergeCode();if(param)showMergeButton();}
+  function initMerge(){initMergeCode();refreshMergeSummary();if(param)showMergeButton();}
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",initMerge);
   else initMerge();
   window.addEventListener("pageshow",initMerge);
@@ -344,6 +371,7 @@ body.manualLock{overflow:hidden} /* fixes-v187: 説明書表示中は背景固�
       <button id="mergeCodeButton" type="button" style="padding:10px 22px;border:3px solid var(--border);border-radius:999px;background:#2f9e44;color:#fff;font:inherit;font-size:17px;font-weight:900;cursor:pointer;box-shadow:0 4px 0 var(--border)">リンクする</button>
     </div>
     <div id="mergeCodeMsg" style="margin-top:8px;font-weight:900;font-size:15px"></div>
+    <div id="mergeSummary" style="display:none;margin-top:8px;font-weight:800;font-size:14px;line-height:1.7;white-space:pre-line;text-align:left;background:rgba(255,255,255,.8);border-radius:14px;padding:10px 14px"></div>
   </div>
   <p class="openSub">今日もクエストに出発しよう！</p>
   <div id="openingVersion" class="openVersion"></div>
@@ -368,7 +396,7 @@ body.manualLock{overflow:hidden} /* fixes-v187: 説明書表示中は背景固�
       <p style="margin:0 0 10px">「毎日勉強クエスト」は、毎日少しずつ問題を解いて、村づくりゲームとつながって遊べる勉強アプリです。使う前に、この説明書を読んでね。</p>
       <h3 style="margin:16px 0 6px;font-size:18px">🎮 あそびかた</h3>
       <ul style="margin:0;padding-left:22px">
-        <li>スタート画面で「▶ スタート」を押すと、キャラクター選択画面になります。「🎲 ランダムで選ぶ」でキャラクターを決めて、「このキャラで村へ行く（外部サイト）」を押すと、確認画面のあと、村づくりゲームが外部サイトで新しいタブに開きます（この画面はそのまま残ります）。キャラクター選択は1日1回だけです。その日すでに選んでいたら、スタートを押すとその日のキャラクターが表示され、クエスト一覧へ行くか、村（外部サイト）へ行くかを選べます。日付が変わると、また1回選べます。</li>
+        <li>スタート画面で「▶ スタート」を押すと、キャラクター選択画面になります。「🎲 ランダムで選ぶ」でキャラクターを決めて、「このキャラで村へ行く（外部サイト）」を押すと、確認画面のあと、村づくりゲームが外部サイトで新しいタブに開きます（この画面はそのまま残ります）。キャラクター選択は1日1回だけです。「🎲 ランダムで選ぶ」を押した時点でその日のキャラクターが決まり、もう一度押して選び直すことはできません。その日すでに選んでいたら、スタートを押すとその日のキャラクターが表示され、クエスト一覧へ行くか、村（外部サイト）へ行くかを選べます。日付が変わると、また1回選べます。</li>
         <li>勉強をしたいときは、キャラクター選択画面の「クエスト一覧へ」を押すと、クエスト一覧（トップ画面）に行けます。村の学校から入ったときは、スタート画面とキャラクター選択を飛ばして、クエスト一覧に直接行きます。</li>
         <li>クエストは、数学・英単語・英文法・国語・社会・理科（各20問）・復習クエスト（毎週金曜日だけ）・数独があります。問題は日付が変わると新しくなります。</li>
         <li>数学・英単語・英文法・国語・社会・理科・復習クエストでは、1問正解するごとに1ゴールドもらえます（数独ではゴールドはもらえません）。ゴールドは村で買い物などに使えます。</li>
@@ -443,7 +471,7 @@ body.manualLock{overflow:hidden} /* fixes-v187: 説明書表示中は背景固�
 <noscript><style>#openingScreen{display:none}</style></noscript>
 <script>
 (function(){
-  var OPENING_VERSION=204; /* merge-v7: 統合ボタンを表示中のバッジ横へ（hero非表示で見えなかった不具合修正） */ /* question-record-v1: 問題・間違えた問題・難易度Lvの記録 */ /* バージョン表記: 修正のたびにこの数字を1増やす（GitHubのコミット数に合わせる） */
+  var OPENING_VERSION=205; /* merge-v7: 統合ボタンを表示中のバッジ横へ（hero非表示で見えなかった不具合修正） */ /* question-record-v1: 問題・間違えた問題・難易度Lvの記録 */ /* バージョン表記: 修正のたびにこの数字を1増やす（GitHubのコミット数に合わせる） */
   var versionEl=document.getElementById("openingVersion");
   if(versionEl)versionEl.textContent="ver."+OPENING_VERSION;
   /* 季節感: 12月・1月だけ雪がちらつく（Asia/Tokyoの月で自動切替） */
@@ -512,6 +540,7 @@ body.manualLock{overflow:hidden} /* fixes-v187: 説明書表示中は背景固�
         <button id="mergeCodeButton2" type="button" style="padding:10px 22px;border:3px solid var(--border);border-radius:999px;background:#2f9e44;color:#fff;font:inherit;font-size:17px;font-weight:900;cursor:pointer;box-shadow:0 4px 0 var(--border)">リンクする</button>
       </div>
       <div id="mergeCodeMsg2" style="margin-top:8px;font-weight:900;font-size:15px"></div>
+      <div id="mergeSummary2" style="display:none;margin-top:8px;font-weight:800;font-size:14px;line-height:1.7;white-space:pre-line;text-align:left;background:rgba(255,255,255,.8);border-radius:14px;padding:10px 14px"></div>
     </div>
     <div class="hero">
       <div id="heroBoss" aria-hidden="true"></div>
@@ -1323,7 +1352,13 @@ document.querySelectorAll(".apps .app").forEach(function(card){
   var chosen=null;
   function stageNum(){var xp=(typeof totalXP==="number")?totalXP:0;return xp>=150?3:xp>=50?2:1;}
   function goldEarned(){var g=parseInt(localStorage.getItem("questGoldEarned")||"0",10);return g>=0?g:0;}
+  /* char-once-daily-v2: ランダムは1日1回だけ。押した時点でその日のキャラを確定・保存し、再抽選できない */
   randomBtn.addEventListener("click",function(){
+    if(randomBtn.disabled)return;
+    try{
+      var already=JSON.parse(localStorage.getItem("questVillageChar")||"null");
+      if(already&&already.date===todayStr()&&NAMES[already.species]){chosen=already.species;randomBtn.disabled=true;randomBtn.textContent="🎲 今日のキャラは決まってるよ";nameEl.textContent="今日のキャラ："+NAMES[chosen]+"（第"+stageNum()+"段階）";goBtn.disabled=false;return;}
+    }catch(_){}
     chosen=KEYS[Math.floor(Math.random()*KEYS.length)];
     var stage=(typeof STAGES!=="undefined")?(STAGES.find(function(st){return st.num===stageNum();})||STAGES[STAGES.length-1]):{num:stageNum(),scale:1};
     try{
@@ -1331,7 +1366,10 @@ document.querySelectorAll(".apps .app").forEach(function(card){
       imgBox.innerHTML=petSVG(stage,true);
       petState.species=keep;
     }catch(_){imgBox.textContent="🥚";}
-    nameEl.textContent=NAMES[chosen]+"（第"+stageNum()+"段階）";
+    var pickedName=(petState&&petState.name)?petState.name:NAMES[chosen];
+    try{localStorage.setItem("questVillageChar",JSON.stringify({species:chosen,name:pickedName,date:todayStr()}));}catch(_){}
+    randomBtn.disabled=true;randomBtn.textContent="🎲 今日のキャラは決まってるよ";
+    nameEl.textContent="今日のキャラ："+NAMES[chosen]+"（第"+stageNum()+"段階）";
     goBtn.disabled=false;
   });
   /* char-once-daily-v1: 選択した日付(Asia/Tokyo)を保存し、その日は再選択できない */
