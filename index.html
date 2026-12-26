@@ -6,7 +6,7 @@
   <title>毎日勉強クエスト</title>
   <script>/* auto-update-v1: 開くたびに最新版か確認して、古ければ自動で最新版へ再読み込み（リンクを毎回変えなくてよい） */
   (function(){
-    var APP_VERSION=210; /* OPENING_VERSION と version.json を同じ数字に保つこと */
+    var APP_VERSION=211; /* OPENING_VERSION と version.json を同じ数字に保つこと */
     try{
       if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
         navigator.serviceWorker.register("sw.js").catch(function(){});
@@ -209,7 +209,7 @@ body.manualLock{overflow:hidden} /* fixes-v187: 説明書表示中は背景固�
 /* merge-v7: 成績統合リンク(?merge=...)。統合できたら「統合できたよ」ポップアップ通知を出す */
 (function(){
   var param=new URLSearchParams(location.search).get("merge");
-  /* merge-v7: ゆうた専用コード方式。統合データはコードで開ける形でアプリ内に埋め込み（リンクが切れる心配なし） */
+  /* merge-v7: コード方式。統合データはコードで開ける形でアプリ内に埋め込み（リンクが切れる心配なし） */
   var MERGE_EMBED="SO-Upu9n63Ek826Uo16sEDG3Q-y768cgYq9gCxgoo-tBKVZVaiW7zUEf6SCdIOWzNZFZCphVLjcGLu-TF_XxI4t-o29xB8oK10nu367oXUArqa5u0CFkYyX7jvTZnK5rUWKK-Cs6zEcqAL_F2mLSECC7ddWw_8i0NXs8mmJdyR4UHNtCeaAIDheNNUChIic0H4KM8VniNkvX9j35azfK3BR_TvDp8ijnA1QMPWZopBLChpEDs48dlHX8Bd8G3WtoWWr4GaVCVyIe2ZJNJhlG0ST_bPPErehYbgLi1C0IYFKm2K9qBqjEg_rLZVTWUICyWDNUL2CCdYC7AHrMtwf7lP1MnGgN7VjYV07XjeaJ47-fgaI6emcnOR4EOtdpWcchQBinQ_BfqDrMzviHR2xTUO-X0jta2cTe0ztNt_XpugfAmr6M2CrNEuW-b-ub6vJccyFZU-B3xZqRtU5pGCXP4jM4FtG5zo8YGoXhXzkA36_gsbgTu3tvqmHCpUWBgdLC90vW-XCAyxz6gxnPAQLZQCPS06XceQFn46_KpY54NrxJ-gZgTQ3mGel3iPVc4M1t5_FQy1Yj0_2QfiJDuTTzaFWaRD4ZaYv2qezvCm0pjbZl3ew8CqwU9Dn8Zam4riT_BW0txJ_mbwXfdZVnH96cXoAS_EhJXklQJ-A-YBdeXiq71hJ7m6hYtAtpeOATPd1I3QqXLbClPxXboDVfLA_xNgtQWW_DH66eTWUZ4F1S0OHNz-yFs9wvraRF5A9Y2bdtLEou301JQbujYHvKIGxWdoJf3wrm225ZnwXfLwZabuHZ3ZGq5YVhgAsLbtE3UB7dbWO2fG7epVFfLdrdmjv2LJUoyWkhWy7BcfDvBFox11rT35wKDTdSVPhd5wpHT3a2aoQ5S0HJ5a3qr2mlDXKAB5WOAv9091mc6Nt04qTn7L04z2j0zHQDxpv3Aoz_XbgtRFs2SOHSmdxbrTrnF5WacHUA8aS4gYcXdat68ODTOkknu10rn7zUPX8_tbYQiUZrpT5TfTY89RHCF3O_waWw7VQVKRSfmrWz-h-EOwI0Dmw_NwyyeBzkfD5vlz3SvHAPAi49Y_K0kSWC0SaAzok3ixacRbhUwPPOKBijO00hntkGLSMycUwMEWvniV3izXdLG5j6Oy0TAjoycJZcAwmVKAAdE1400MYe7_y7C3-0AYooNG84t2sqS8jYjlinmPQ";
   function b64decode(s){s=s.replace(/-/g,"+").replace(/_/g,"/");while(s.length%4)s+="=";var bin=atob(s),bytes=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);return bytes;}
   async function inflate(bytes){
@@ -334,7 +334,7 @@ body.manualLock{overflow:hidden} /* fixes-v187: 説明書表示中は背景固�
         applyMerge(JSON.parse(text));
         btn.textContent="📦 全教科を一括で統合する（統合ずみ）";
         msg.textContent="✅ 統合できたよ！";
-        refreshMergeSummary();showMergeNotice("✅ 統合できたよ！","全教科の記録をこのブラウザに統合したよ。難易度も統合した記録に合わせたよ。\n\n"+mergeSummaryText(),"OK",function(){location.href=location.pathname+"?v=210";});
+        refreshMergeSummary();showMergeNotice("✅ 統合できたよ！","全教科の記録をこのブラウザに統合したよ。難易度も統合した記録に合わせたよ。\n\n"+mergeSummaryText(),"OK",function(){location.href=location.pathname+"?v=211";});
       }catch(e){
         btn.disabled=false;
         msg.style.color="#c92a2a";
@@ -350,7 +350,7 @@ body.manualLock{overflow:hidden} /* fixes-v187: 説明書表示中は背景固�
     /* merge-v7: 統合ずみのブラウザで再度開いた場合も分かる通知を出す */
     if(already)showMergeNotice("✅ 統合できてるよ","このブラウザは統合ずみだよ。そのままクエストをやって大丈夫。\n\n"+mergeSummaryText(),"OK",null);
   }
-  /* merge-v7: スタート画面のゆうた専用コード入力。正しいコードで一括統合＋「統合できたよ」通知 */
+  /* merge-v7: スタート画面のコード入力。正しいコードで一括統合＋「統合できたよ」通知 */
   function initMergeCode(){
     /* merge-v7: スタート画面とクエスト一覧の両方にコード入力欄。どのリンクから開いても入力できる */
     [["mergeCodeInput","mergeCodeButton","mergeCodeMsg"],["mergeCodeInput2","mergeCodeButton2","mergeCodeMsg2"]].forEach(function(ids){
@@ -372,7 +372,7 @@ body.manualLock{overflow:hidden} /* fixes-v187: 説明書表示中は背景固�
         applyMerge(data);
         if(msg){msg.style.color="#2f9e44";msg.textContent="✅ 統合できたよ！";}
         refreshMergeSummary();
-        showMergeNotice("✅ 統合できたよ！","ゆうたさんの全教科の記録をこのブラウザにリンク（統合）したよ。難易度も統合した記録に合わせたよ。\n\n"+mergeSummaryText(),"OK",null);
+        showMergeNotice("✅ 統合できたよ！","全教科の記録をこのブラウザにリンク（統合）したよ。難易度も統合した記録に合わせたよ。\n\n"+mergeSummaryText(),"OK",null);
       }catch(e){
         if(msg){msg.style.color="#c92a2a";msg.textContent="コードがちがうみたい。もう一度入れてね";}
       }
@@ -405,9 +405,9 @@ body.manualLock{overflow:hidden} /* fixes-v187: 説明書表示中は背景固�
   <!-- manual-v1: 取扱説明書 --><button id="openingManualButton" type="button" data-marker="manual-v1" aria-label="取扱説明書を開く" style="display:inline-block;padding:10px 34px;border:3px solid var(--border);border-radius:999px;background:#fff;color:var(--text);font:inherit;font-size:18px;font-weight:900;letter-spacing:2px;cursor:pointer;box-shadow:0 5px 0 var(--border)">📖 取扱説明書</button>
   <!-- cache-clear-v1: 古い版のままのとき用。成績・ゴールドは消えない --><button id="openingCacheClearButton" type="button" data-marker="cache-clear-v1" aria-label="キャッシュクリアして最新版にする" style="display:inline-block;padding:10px 26px;border:3px solid var(--border);border-radius:999px;background:#fff3bf;color:var(--text);font:inherit;font-size:17px;font-weight:900;letter-spacing:1px;cursor:pointer;box-shadow:0 5px 0 var(--border)">🧹 キャッシュクリアして最新版にする</button>
   </div>
-  <!-- merge-v7: ゆうた専用コードで記録をリンク（統合） -->
+  <!-- merge-v7: コードで記録をリンク（統合） -->
   <div id="mergeCodeBox" style="margin-top:14px;background:rgba(255,255,255,.75);border:3px solid var(--border);border-radius:20px;padding:12px 16px;max-width:min(88vw,420px)">
-    <div style="font-weight:900;font-size:16px">🔗 ゆうた専用コードで記録をリンク</div>
+    <div style="font-weight:900;font-size:16px">🔗 コード入力</div>
     <div style="display:flex;gap:8px;justify-content:center;margin-top:8px;flex-wrap:wrap">
       <input id="mergeCodeInput" maxlength="8" placeholder="コード（4文字）" autocomplete="off" autocapitalize="characters" style="width:150px;padding:10px;border:3px solid var(--border);border-radius:999px;font:inherit;font-size:18px;font-weight:900;text-align:center;text-transform:uppercase">
       <button id="mergeCodeButton" type="button" style="padding:10px 22px;border:3px solid var(--border);border-radius:999px;background:#2f9e44;color:#fff;font:inherit;font-size:17px;font-weight:900;cursor:pointer;box-shadow:0 4px 0 var(--border)">リンクする</button>
@@ -513,7 +513,7 @@ body.manualLock{overflow:hidden} /* fixes-v187: 説明書表示中は背景固�
 <noscript><style>#openingScreen{display:none}</style></noscript>
 <script>
 (function(){
-  var OPENING_VERSION=210; /* auto-update-v1 */ /* cache-clear-v1: キャッシュクリアボタン */ /* merge-v7: 統合ボタンを表示中のバッジ横へ（hero非表示で見えなかった不具合修正） */ /* question-record-v1: 問題・間違えた問題・難易度Lvの記録 */ /* バージョン表記: 修正のたびにこの数字を1増やす（GitHubのコミット数に合わせる） */
+  var OPENING_VERSION=211; /* auto-update-v1 */ /* cache-clear-v1: キャッシュクリアボタン */ /* code-label-v211: コード入力表示（個人名なし） */ /* merge-v7: 統合ボタンを表示中のバッジ横へ（hero非表示で見えなかった不具合修正） */ /* question-record-v1: 問題・間違えた問題・難易度Lvの記録 */ /* バージョン表記: 修正のたびにこの数字を1増やす（GitHubのコミット数に合わせる） */
   var versionEl=document.getElementById("openingVersion");
   if(versionEl)versionEl.textContent="ver."+OPENING_VERSION;
   /* 季節感: 12月・1月だけ雪がちらつく（Asia/Tokyoの月で自動切替） */
@@ -619,7 +619,7 @@ body.manualLock{overflow:hidden} /* fixes-v187: 説明書表示中は背景固�
   <section class="card">
     <!-- merge-v7: どのリンクから開いてもコード入力できるようクエスト一覧上部にも設置 -->
     <div id="mergeCodeBox2" style="margin-bottom:12px;background:#e6fcf5;border:3px solid var(--border);border-radius:20px;padding:12px 16px;text-align:center">
-      <div style="font-weight:900;font-size:16px">🔗 ゆうた専用コードで記録をリンク</div>
+      <div style="font-weight:900;font-size:16px">🔗 コード入力</div>
       <div style="display:flex;gap:8px;justify-content:center;margin-top:8px;flex-wrap:wrap">
         <input id="mergeCodeInput2" maxlength="8" placeholder="コード（4文字）" autocomplete="off" autocapitalize="characters" style="width:150px;padding:10px;border:3px solid var(--border);border-radius:999px;font:inherit;font-size:18px;font-weight:900;text-align:center;text-transform:uppercase">
         <button id="mergeCodeButton2" type="button" style="padding:10px 22px;border:3px solid var(--border);border-radius:999px;background:#2f9e44;color:#fff;font:inherit;font-size:17px;font-weight:900;cursor:pointer;box-shadow:0 4px 0 var(--border)">リンクする</button>
@@ -1547,7 +1547,7 @@ document.querySelectorAll(".apps .app").forEach(function(card){
 </script>
 
 <script>
-/* difficulty-5-v1: 難易度5段階を内部計算（ゆうたさんの画面には段階を表示しない） */
+/* difficulty-5-v1: 難易度5段階を内部計算（画面には段階を表示しない） */
 (function(){
   var SUBJECTS=["数学","英単語","英文法","国語","社会","理科","復習"];
   var HISTORY={"数学":"mathDailyHistory","英単語":"englishDailyHistory","英文法":"grammarDailyHistory","国語":"japaneseDailyHistory","社会":"socialDailyHistory","理科":"scienceDailyHistory","復習":"reviewQuestHistory"};
