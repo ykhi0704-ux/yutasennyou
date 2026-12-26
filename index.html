@@ -6,7 +6,7 @@
   <title>毎日勉強クエスト</title>
   <script>/* auto-update-v1: 開くたびに最新版か確認して、古ければ自動で最新版へ再読み込み（リンクを毎回変えなくてよい） */
   (function(){
-    var APP_VERSION=217; /* OPENING_VERSION と version.json を同じ数字に保つこと */
+    var APP_VERSION=218; /* OPENING_VERSION と version.json を同じ数字に保つこと */
     try{
       if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
         navigator.serviceWorker.register("sw.js").catch(function(){});
@@ -513,7 +513,7 @@ body.manualLock{overflow:hidden} /* fixes-v187: 説明書表示中は背景固�
 <noscript><style>#openingScreen{display:none}</style></noscript>
 <script>
 (function(){
-  var OPENING_VERSION=217; /* soc-test-step-v217: 社会期末テスト対策を社会クエストへ段階導入 */ /* sci-test-step-v216: 理科期末テスト対策を理科クエストへ段階導入 */ /* jpn-test-step-v215: 国語期末テスト対策を国語クエストへ段階導入 */ /* eng-test-step-v214: 英語期末テスト対策を英単語・英文法へ段階導入 */ /* auto-update-v1 */ /* cache-clear-v1: キャッシュクリアボタン */ /* math-test-step-v213: 期末テスト対策を数学クエストへ段階導入 /* code-label-v212: コード入力表示（個人名なし） */ /* merge-v7: 統合ボタンを表示中のバッジ横へ（hero非表示で見えなかった不具合修正） */ /* question-record-v1: 問題・間違えた問題・難易度Lvの記録 */ /* バージョン表記: 修正のたびにこの数字を1増やす（GitHubのコミット数に合わせる） */
+  var OPENING_VERSION=218; /* question-voice-v218: 全教科に問題の読み上げボタン */ /* soc-test-step-v217: 社会期末テスト対策を社会クエストへ段階導入 */ /* sci-test-step-v216: 理科期末テスト対策を理科クエストへ段階導入 */ /* jpn-test-step-v215: 国語期末テスト対策を国語クエストへ段階導入 */ /* eng-test-step-v214: 英語期末テスト対策を英単語・英文法へ段階導入 */ /* auto-update-v1 */ /* cache-clear-v1: キャッシュクリアボタン */ /* math-test-step-v213: 期末テスト対策を数学クエストへ段階導入 /* code-label-v212: コード入力表示（個人名なし） */ /* merge-v7: 統合ボタンを表示中のバッジ横へ（hero非表示で見えなかった不具合修正） */ /* question-record-v1: 問題・間違えた問題・難易度Lvの記録 */ /* バージョン表記: 修正のたびにこの数字を1増やす（GitHubのコミット数に合わせる） */
   var versionEl=document.getElementById("openingVersion");
   if(versionEl)versionEl.textContent="ver."+OPENING_VERSION;
   /* 季節感: 12月・1月だけ雪がちらつく（Asia/Tokyoの月で自動切替） */

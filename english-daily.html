@@ -920,5 +920,179 @@ window.sendGradeRecord=function(subject,score,total,code){
   /* 段階は画面に出さない。保護者向け相談・PDF用に内部保存のみ。 */
 })();
 </script>
+<!-- question-voice-v218: 問題文の読み上げ（タップした時だけ・答え漏れ対策付き） -->
+<script>
+(function(){
+  "use strict";
+  var supported = ("speechSynthesis" in window) && ("SpeechSynthesisUtterance" in window);
+  var qEl = document.getElementById("questionText");
+  if (!qEl || document.getElementById("questionVoiceButton")) return;
+  var btn = document.createElement("button");
+  btn.id = "questionVoiceButton";
+  btn.type = "button";
+  btn.className = "secondary";
+  btn.textContent = "🔊 問題を聞く";
+  btn.setAttribute("aria-label", "問題文を読み上げる");
+  btn.style.cssText = "display:inline-block;width:auto;padding:8px 16px;font-size:15px;margin:4px 0 10px;border-radius:999px;box-shadow:0 3px 0 var(--border,#333)";
+  if (!supported) btn.style.display = "none";
+  var anchor = document.getElementById("questionSub") || document.getElementById("questionFigure") || qEl;
+  anchor.parentNode.insertBefore(btn, anchor.nextSibling);
+
+  var speaking = false;
+  function resetBtn(){ speaking = false; btn.textContent = "🔊 問題を聞く"; }
+  function stopQuestionVoice(){
+    if (!supported) return;
+    try { speechSynthesis.cancel(); } catch (_) {}
+    if (speaking) resetBtn();
+  }
+
+  function mathSpeak(t){
+    var circled = {"①":"1番","②":"2番","③":"3番","④":"4番","⑤":"5番","⑥":"6番","⑦":"7番","⑧":"8番","⑨":"9番","⑩":"10番"};
+    t = t.replace(/[①-⑩]/g, function(c){ return circled[c] || c; });
+    t = t.replace(/(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)/g, "$2分の$1");
+    t = t.replace(/(\d+)\s*:\s*(\d+)/g, "$1 たい $2");
+    t = t.replace(/²/g, "の2乗").replace(/³/g, "の3乗");
+    t = t.replace(/√/g, "ルート").replace(/π/g, "パイ");
+    t = t.replace(/∠/g, "角").replace(/△/g, "三角形").replace(/∥/g, "平行").replace(/⊥/g, "垂直");
+    t = t.replace(/∽/g, "相似").replace(/≡/g, "合同");
+    t = t.replace(/≦/g, "以下").replace(/≧/g, "以上").replace(/≤/g, "以下").replace(/≥/g, "以上");
+    t = t.replace(/</g, " 小なり ").replace(/>/g, " 大なり ");
+    t = t.replace(/×/g, " かける ").replace(/÷/g, " わる ");
+    t = t.replace(/°/g, "度").replace(/℃/g, "度");
+    t = t.replace(/%/g, "パーセント");
+    t = t.replace(/=/g, " イコール ");
+    t = t.replace(/[−–]/g, " マイナス ");
+    t = t.replace(/(\d)\s*-\s*(\d)/g, "$1 マイナス $2");
+    t = t.replace(/(^|[\s（(])-\s*(\d)/g, "$1マイナス$2");
+    t = t.replace(/_{2,}/g, "空欄");
+    return t;
+  }
+  function jaText(t){ return mathSpeak(String(t || "").replace(/\s+/g, " ").trim()); }
+  function enText(t){
+    return String(t || "").replace(/_{2,}/g, " blank ").replace(/\s+/g, " ").trim();
+  }
+  function badgeText(id){
+    var el = document.getElementById(id);
+    return el ? (el.textContent || "").trim() : "";
+  }
+
+  function buildParts(){
+    var text = (qEl.textContent || "").replace(/\s+/g, " ").trim();
+    if (!text) return [];
+    var file = (location.pathname || "").split("/").pop();
+    var topic = badgeText("categoryBadge") || badgeText("topicBadge");
+    var subject = badgeText("subjectBadge");
+    var fig = document.getElementById("questionFigure");
+    var hasFigure = !!(fig && (fig.textContent || "").trim().length > 0);
+    var figureNote = hasFigure ? "表や図を見て答えてね。" : "";
+
+    /* 答え漏れ対策: 漢字の読み問題は漢字そのものを読み上げない */
+    if (topic === "漢字の読み" || /「[^」]+」の読み方/.test(text) || /読み方をひらがなで/.test(text)) {
+      return [{ text: "次の漢字の読み方を答えなさい。画面の漢字を見て答えてね。", lang: "ja-JP" }];
+    }
+
+    /* 英単語: 英語→日本語は単語を英語で、日本語→英語は意味だけ（答えの発音は読まない） */
+    if (file === "english-daily.html") {
+      var type = badgeText("typeBadge");
+      if (type.indexOf("英語") === 0) {
+        return [
+          { text: enText(text), lang: "en-US" },
+          { text: "この英単語の意味は？", lang: "ja-JP" }
+        ];
+      }
+      return [{ text: jaText(text) + "。この意味の英単語を書こう。", lang: "ja-JP" }];
+    }
+
+    /* 復習の英単語: 「word」の意味は？／「意味」を英語で書こう */
+    var m = text.match(/^「([A-Za-z][A-Za-z' -]*)」の意味は？$/);
+    if (m) {
+      return [
+        { text: enText(m[1]), lang: "en-US" },
+        { text: "この英単語の意味は？", lang: "ja-JP" }
+      ];
+    }
+    if (/を英語で書こう$/.test(text)) {
+      return [{ text: jaText(text), lang: "ja-JP" }];
+    }
+
+    /* 英文法の定式ゲーム: 日本語文だけ（答えの英文は読まない） */
+    if (text.indexOf("問題：") === 0) {
+      return [{ text: jaText(text.slice(3)) + "。言葉を正しい順番に並べよう。", lang: "ja-JP" }];
+    }
+
+    /* 英語が中心の問題（空欄・長文）は英語で読む。空欄は blank と読む */
+    var asciiLetters = (text.match(/[A-Za-z]/g) || []).length;
+    var jpChars = (text.match(/[ぁ-んァ-ヶ一-龠]/g) || []).length;
+    if (asciiLetters >= 8 && asciiLetters > jpChars * 2) {
+      return [{ text: enText(text), lang: "en-US" }];
+    }
+
+    var parts = [{ text: jaText(text), lang: "ja-JP" }];
+    if (figureNote) parts.push({ text: figureNote, lang: "ja-JP" });
+    return parts;
+  }
+
+  /* question-voice-female-v218: モコの声そのものは埋め込めないため、端末の女性の声を優先して近づける */
+  function pickVoice(lang){
+    try {
+      var vs = speechSynthesis.getVoices() || [];
+      var prefix = lang.slice(0, 2).toLowerCase();
+      var cands = vs.filter(function(v){ return v.lang && v.lang.toLowerCase().indexOf(prefix) === 0; });
+      if (!cands.length) return null;
+      var female = prefix === "ja"
+        ? ["kyoko", "o-ren", "oren", "nanami", "ayumi", "haruka", "sayaka", "google 日本語", "google japanese"]
+        : ["samantha", "karen", "moira", "tessa", "fiona", "aria", "jenny", "zira", "emma", "joanna", "salli", "kimberly", "amy", "google us english", "female"];
+      var male = prefix === "ja"
+        ? ["otoya", "ichiro", "keita", "daichi", "male"]
+        : ["daniel", "alex", "fred", "david", "guy", "christopher", "male"];
+      function score(v){
+        var n = (v.name || "").toLowerCase();
+        for (var i = 0; i < female.length; i++) if (n.indexOf(female[i]) >= 0) return 100 - i;
+        for (var j = 0; j < male.length; j++) if (n.indexOf(male[j]) >= 0) return -50;
+        return 0;
+      }
+      cands.sort(function(a, b){ return score(b) - score(a); });
+      return cands[0];
+    } catch (_) { return null; }
+  }
+
+  btn.addEventListener("click", function(){
+    if (!supported) return;
+    if (speaking) { stopQuestionVoice(); return; }
+    var parts = buildParts().filter(function(p){ return p.text; });
+    if (!parts.length) return;
+    try {
+      speechSynthesis.cancel();
+      speaking = true;
+      btn.textContent = "⏹ 止める";
+      parts.forEach(function(part, i){
+        var u = new SpeechSynthesisUtterance(part.text);
+        u.lang = part.lang;
+        u.rate = part.lang === "en-US" ? 0.9 : 0.95;
+        u.pitch = part.lang === "en-US" ? 1.1 : 1.15;
+        var v = pickVoice(part.lang);
+        if (v) u.voice = v;
+        if (i === parts.length - 1) {
+          u.onend = resetBtn;
+          u.onerror = resetBtn;
+        }
+        speechSynthesis.speak(u);
+      });
+      if (speechSynthesis.resume) speechSynthesis.resume();
+    } catch (_) { resetBtn(); }
+  });
+
+  /* 答える・次の問題へ進む等で前の読み上げを止める（解説ボタンも含む） */
+  document.addEventListener("click", function(ev){
+    var t = ev.target && ev.target.closest ? ev.target.closest("button") : null;
+    if (t && t.id !== "questionVoiceButton" && speaking) stopQuestionVoice();
+  }, true);
+  document.addEventListener("keydown", function(ev){
+    if (ev.key === "Enter" && speaking) stopQuestionVoice();
+  }, true);
+  window.addEventListener("pagehide", stopQuestionVoice);
+  try { if (supported) speechSynthesis.getVoices(); } catch (_) {}
+})();
+</script>
 </body>
 </html>
