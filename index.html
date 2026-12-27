@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>毎日勉強クエスト</title>
-  <script>/* auto-update-v2 (ver.225): 開いた時・戻ってきた時・スタート/一覧ボタンを押した時に最新版か確認し、古ければ自動で最新版へ。キャッシュクリアや?v=付きリンクを毎回使わなくてよい。成績・ゴールド等のlocalStorageは消さない */
+  <script>/* auto-update-v2 (ver.226): 開いた時・戻ってきた時・スタート/一覧ボタンを押した時に最新版か確認し、古ければ自動で最新版へ。キャッシュクリアや?v=付きリンクを毎回使わなくてよい。成績・ゴールド等のlocalStorageは消さない */
 (function(){
-  var APP_VERSION=225; /* 全ページ共通。OPENING_VERSION と version.json と同じ数字に保つこと（修正のたびに全HTMLのこの数字も上げる） */
+  var APP_VERSION=226; /* 全ページ共通。OPENING_VERSION と version.json と同じ数字に保つこと（修正のたびに全HTMLのこの数字も上げる） */
   var checking=false, interacted=false, pendingLatest=0, hiddenAt=0, lastCheck=0;
   var isIndex=/(\/|^)(index\.html)?$/.test(location.pathname)||location.pathname.endsWith("/");
   try{ ["pointerdown","keydown"].forEach(function(ev){document.addEventListener(ev,function(){interacted=true;},{once:true,capture:true,passive:true});}); }catch(e){}
@@ -568,8 +568,8 @@ body.manualLock{overflow:hidden} /* fixes-v187: 説明書表示中は背景固�
       <ul style="margin:0;padding-left:22px">
         <li>スタート画面で「▶ スタート」を押すと、キャラクター選択画面になります。「🎲 ランダムで選ぶ」でキャラクターを決めて、「このキャラで村へ行く（外部サイト）」を押すと、確認画面のあと、村づくりゲームが外部サイトで新しいタブに開きます（この画面はそのまま残ります）。キャラクター選択は1日1回だけです。「🎲 ランダムで選ぶ」を押した時点でその日のキャラクターが決まり、もう一度押して選び直すことはできません。その日すでに選んでいたら、スタートを押すとその日のキャラクターが表示され、クエスト一覧へ行くか、村（外部サイト）へ行くかを選べます。日付が変わると、また1回選べます。</li>
         <li>勉強をしたいときは、キャラクター選択画面の「📚 勉強クエスト一覧へ」を押すと、クエスト一覧（トップ画面）に行けます。村の学校から入ったときは、スタート画面とキャラクター選択を飛ばして、クエスト一覧に直接行きます。</li>
-        <li>クエストは、数学・英単語・英文法・国語・社会・理科（各20問）・復習クエスト（毎週金曜日だけ）・数独があります。問題は日付が変わると新しくなります。</li>
-        <li>数学・英単語・英文法・国語・社会・理科・復習クエストでは、1問正解するごとに1ゴールドもらえます（数独ではゴールドはもらえません）。ゴールドは村で買い物などに使えます。</li>
+        <li>クエストは、数学・英単語・英文法・国語・社会・理科（各20問）・夜の追加テスト（6教科×10問＝全60問）・復習クエスト（毎週金曜日だけ）・数独があります。問題は日付が変わると新しくなります。</li>
+        <li>数学・英単語・英文法・国語・社会・理科・夜の追加テスト・復習クエストでは、1問正解するごとに1ゴールドもらえます（数独ではゴールドはもらえません）。ゴールドは村で買い物などに使えます。</li>
         <li>正解した問題が50問たまるごとに、レベルが1つ上がります。</li>
         <li>問題のむずかしさは、これまでの記録に合わせて自動で調整されます。だいたい7割くらい正解できる難しさを目指しています。</li>
       </ul>
@@ -641,7 +641,7 @@ body.manualLock{overflow:hidden} /* fixes-v187: 説明書表示中は背景固�
 <noscript><style>#openingScreen{display:none}</style></noscript>
 <script>
 (function(){
-  var OPENING_VERSION=225; /* auto-update-v2: 開いた時・復帰時・スタート/一覧ボタンで最新版チェック、キャッシュクリア不要に */ /* sudoku-pink-v223: 数独ボタンはスタート／クエスト一覧と同じ横長丸ボタン形でピンク */ /* opening-balance-v221: スタート画面を中央揃えに配置し直し */ /* code-hide-v220: 統合済み端末ではコード入力欄と統合済み表示を出さない */ /* auto-voice-v219: 正解で「正解！」・不正解で解説を自動読み上げ＋切り替え */ /* question-voice-v218: 全教科に問題の読み上げボタン */ /* soc-test-step-v217: 社会期末テスト対策を社会クエストへ段階導入 */ /* sci-test-step-v216: 理科期末テスト対策を理科クエストへ段階導入 */ /* jpn-test-step-v215: 国語期末テスト対策を国語クエストへ段階導入 */ /* eng-test-step-v214: 英語期末テスト対策を英単語・英文法へ段階導入 */ /* auto-update-v1 */ /* cache-clear-v1: キャッシュクリアボタン */ /* math-test-step-v213: 期末テスト対策を数学クエストへ段階導入 /* code-label-v212: コード入力表示（個人名なし） */ /* merge-v7: 統合ボタンを表示中のバッジ横へ（hero非表示で見えなかった不具合修正） */ /* question-record-v1: 問題・間違えた問題・難易度Lvの記録 */ /* バージョン表記: 修正のたびにこの数字を1増やす（GitHubのコミット数に合わせる） */
+  var OPENING_VERSION=226; /* night-test-v226: 夜の追加テスト（6教科×10問=全60問） */ /* auto-update-v2: 開いた時・復帰時・スタート/一覧ボタンで最新版チェック、キャッシュクリア不要に */ /* sudoku-pink-v223: 数独ボタンはスタート／クエスト一覧と同じ横長丸ボタン形でピンク */ /* opening-balance-v221: スタート画面を中央揃えに配置し直し */ /* code-hide-v220: 統合済み端末ではコード入力欄と統合済み表示を出さない */ /* auto-voice-v219: 正解で「正解！」・不正解で解説を自動読み上げ＋切り替え */ /* question-voice-v218: 全教科に問題の読み上げボタン */ /* soc-test-step-v217: 社会期末テスト対策を社会クエストへ段階導入 */ /* sci-test-step-v216: 理科期末テスト対策を理科クエストへ段階導入 */ /* jpn-test-step-v215: 国語期末テスト対策を国語クエストへ段階導入 */ /* eng-test-step-v214: 英語期末テスト対策を英単語・英文法へ段階導入 */ /* auto-update-v1 */ /* cache-clear-v1: キャッシュクリアボタン */ /* math-test-step-v213: 期末テスト対策を数学クエストへ段階導入 /* code-label-v212: コード入力表示（個人名なし） */ /* merge-v7: 統合ボタンを表示中のバッジ横へ（hero非表示で見えなかった不具合修正） */ /* question-record-v1: 問題・間違えた問題・難易度Lvの記録 */ /* バージョン表記: 修正のたびにこの数字を1増やす（GitHubのコミット数に合わせる） */
   var versionEl=document.getElementById("openingVersion");
   if(versionEl)versionEl.textContent="ver."+OPENING_VERSION;
   /* 季節感: 12月・1月だけ雪がちらつく（Asia/Tokyoの月で自動切替） */
@@ -857,6 +857,16 @@ body.manualLock{overflow:hidden} /* fixes-v187: 説明書表示中は背景固�
         <div id="sudokuStatus" class="status"></div>
         <p style="margin:16px 0 0"><span class="go">▶ スタート</span></p>
       </a><a class="app" href="review-quest.html"><span class="boss" style="background:#96f2d7">復</span><span><b>復習クエスト</b><small>週1回・英語/数学/国語20問</small><small class="today" id="reviewStatus"></small><span class="go green2">▶ スタート</span></span></a><a class="app" href="analysis.html"><span class="boss" style="background:#ce93d8">分</span><span><b class="appTitle">苦手・得意分析</b></span></a>
+      <a class="app" href="night-test.html" data-marker="night-test-v226">
+        <span class="boss" style="background:#d0bfff">🌙</span>
+        <div class="stars" aria-hidden="true">★★★</div>
+        <div class="appTitle">夜の追加テスト</div>
+        <p class="appDesc">6教科まとめてテスト形式。各教科10問、全60問だよ。</p>
+        <span class="badge pink">全60問</span>
+        <span class="badge">6教科×10問</span>
+        <div id="nightTestStatus" class="status"></div>
+        <p style="margin:16px 0 0"><span class="go">▶ スタート</span></p>
+      </a>
     </div>
 
     <section class="grades" aria-label="成績">
@@ -1880,6 +1890,11 @@ window.QuestGradeQueue=(function(){
 window.sendGradeRecord=function(subject,score,total,code,topicsOverride,dateOverride){
   if(window.QuestGradeQueue)QuestGradeQueue.enqueue(subject,score,total,code,topicsOverride,dateOverride,false);
 };
+</script>
+<script>/* night-test-v226: 夜の追加テストの前回結果表示 */
+(function(){try{var last=JSON.parse(localStorage.getItem("nightTestLastResult")||"null");
+var el=document.getElementById("nightTestStatus");if(!el)return;
+el.textContent=last?("前回 "+last.score+"/"+last.total+"問"):"今日の弱いところ中心";}catch(e){}})();
 </script>
 </body>
 </html>

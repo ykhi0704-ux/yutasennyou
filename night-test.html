@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>夜の追加テスト（6教科×10問）</title>
+<script>/* auto-update-v2 (ver.226): 開いた時・戻ってきた時・スタート/一覧ボタンを押した時に最新版か確認し、古ければ自動で最新版へ。キャッシュクリアや?v=付きリンクを毎回使わなくてよい。成績・ゴールド等のlocalStorageは消さない */
+(function(){
+  var APP_VERSION=226; /* 全ページ共通。OPENING_VERSION と version.json と同じ数字に保つこと（修正のたびに全HTMLのこの数字も上げる） */
+  var checking=false, interacted=false, pendingLatest=0, hiddenAt=0, lastCheck=0;
+  var isIndex=/(\/|^)(index\.html)?$/.test(location.pathname)||location.pathname.endsWith("/");
+  try{ ["pointerdown","keydown"].forEach(function(ev){document.addEventListener(ev,function(){interacted=true;},{once:true,capture:true,passive:true});}); }catch(e){}
+  function clearCaches(){
+    var jobs=[];
+    try{ if(window.caches&&caches.keys) jobs.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k);}));}).catch(function(){})); }catch(e){}
+    return Promise.all(jobs);
+  }
+  function reloadLatest(latest,intent){
+    /* 無限リロード防止: 同じ版への試行は10分に1回まで（旧v1のsession中ずっと禁止だと古い版で止まり続けた） */
+    try{
+      var k="questAutoUpdateTry"+latest, last=parseInt(localStorage.getItem(k)||"0",10);
+      if(Date.now()-last<10*60*1000) return false;
+      localStorage.setItem(k,String(Date.now()));
+    }catch(e){}
+    if(intent){ try{sessionStorage.setItem("questAutoIntent",JSON.stringify({a:intent,t:Date.now()}));}catch(e){} }
+    clearCaches().then(function(){
+      var p=new URLSearchParams(location.search);
+      p.set("v",String(latest)); p.set("u",String(Date.now()));
+      location.replace(location.pathname+"?"+p.toString()+location.hash);
+    });
+    return true;
+  }
+  function fetchLatest(){
+    return fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.json():null;}).then(function(d){
+      return d?parseInt(d.version,10)||0:0;
+    }).catch(function(){return 0;});
+  }
+  function deferNotice(latest){
+    /* 教科ページで回答中なら邪魔しない。内部リンクに最新版パラメータを付けて、次に進んだ時に最新になる */
+    pendingLatest=latest;
+    try{
+      document.querySelectorAll('a[href]').forEach(function(a){
+        try{ var u=new URL(a.getAttribute("href"),location.href);
+          if(u.origin===location.origin&&/\.html$/.test(u.pathname)){u.searchParams.set("v",String(latest));a.setAttribute("href",u.pathname+"?"+u.searchParams.toString()+u.hash);} }catch(e){}
+      });
+      if(!document.getElementById("questAutoUpdateToast")){
+        var t=document.createElement("div"); t.id="questAutoUpdateToast";
+        t.textContent="✨ 新しい版があるよ。終わったら自動で最新になるね";
+        t.style.cssText="position:fixed;left:50%;top:8px;transform:translateX(-50%);z-index:99999;background:#172033;color:#fff;font-weight:800;font-size:13px;padding:8px 14px;border-radius:999px;box-shadow:0 4px 12px rgba(0,0,0,.25);pointer-events:none;white-space:nowrap";
+        (document.body||document.documentElement).appendChild(t);
+        setTimeout(function(){t.remove();},5000);
+      }
+    }catch(e){}
+  }
+  function check(intent,force){
+    if(checking) return Promise.resolve(false);
+    if(!force&&Date.now()-lastCheck<15000) return Promise.resolve(false);
+    checking=true; lastCheck=Date.now();
+    return fetchLatest().then(function(latest){
+      checking=false;
+      if(!latest||latest<=APP_VERSION) return false;
+      if(!isIndex&&interacted&&!intent){ deferNotice(latest); return false; }
+      return reloadLatest(latest,intent);
+    });
+  }
+  window.__questAutoUpdate={version:APP_VERSION,check:check,fetchLatest:fetchLatest,reloadLatest:reloadLatest};
+  /* Service Worker: sw.js自体をHTTPキャッシュから取らない＋開くたび更新確認 */
+  try{
+    if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol)){
+      navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(function(reg){ try{reg.update();}catch(e){} }).catch(function(){});
+    }
+  }catch(e){}
+  check(null,true);
+  /* ホーム画面アイコンやタブへ戻ってきた時（ページが再読み込みされず復帰する場面）にも確認する */
+  window.addEventListener("pageshow",function(){ check(null,false); });
+  document.addEventListener("visibilitychange",function(){
+    if(document.visibilityState==="hidden"){hiddenAt=Date.now();}
+    else if(Date.now()-hiddenAt>20000){ check(null,true); }
+  });
+  window.addEventListener("online",function(){ check(null,true); });
+  setInterval(function(){ if(document.visibilityState==="visible") check(null,false); },10*60*1000);
+  /* 内部リンクには現在の版を付けて、教科ページも古いキャッシュを掴まないようにする */
+  function tagLinks(){
+    try{ document.querySelectorAll('a[href]').forEach(function(a){
+      try{ var u=new URL(a.getAttribute("href"),location.href);
+        if(u.origin===location.origin&&/\.html$/.test(u.pathname)&&!u.searchParams.get("v")){u.searchParams.set("v",String(pendingLatest||APP_VERSION));a.setAttribute("href",u.pathname+"?"+u.searchParams.toString()+u.hash);} }catch(e){}
+    }); }catch(e){}
+  }
+  /* スタート／勉強クエスト一覧へ ボタン: 押した時に最新版チェック。最新ならそのまま進み、古ければ最新へ切り替えてから同じボタンを自動で押す */
+  function bindStartButtons(){
+    tagLinks();
+    ["openingStartButton","openingQuestTopButton","charQuestTopButton"].forEach(function(id){
+      var b=document.getElementById(id); if(!b||b.dataset.autoUpdateBound) return;
+      b.dataset.autoUpdateBound="1";
+      b.addEventListener("click",function(e){
+        if(b.dataset.autoUpdateSkip){ delete b.dataset.autoUpdateSkip; return; }
+        e.preventDefault(); e.stopImmediatePropagation();
+        var intent=(id==="openingStartButton")?"start":"list";
+        var label=b.textContent; b.disabled=true;
+        var done=false;
+        function proceed(){ if(done) return; done=true; b.disabled=false; b.textContent=label; b.dataset.autoUpdateSkip="1"; b.click(); }
+        var timer=setTimeout(proceed,1500); /* 遅い回線でもスタートを待たせすぎない */
+        fetchLatest().then(function(latest){
+          if(latest&&latest>APP_VERSION){
+            clearTimeout(timer);
+            if(reloadLatest(latest,intent)){ b.textContent="✨ 最新版にしています…"; return; }
+          }
+          clearTimeout(timer); proceed();
+        }).catch(function(){ clearTimeout(timer); proceed(); });
+      },true);
+    });
+    /* 最新版へ切り替えた直後なら、押していたボタンを自動で押して続きから進む */
+    try{
+      var raw=sessionStorage.getItem("questAutoIntent");
+      if(raw){ sessionStorage.removeItem("questAutoIntent");
+        var it=JSON.parse(raw);
+        if(it&&Date.now()-it.t<2*60*1000){
+          var target=document.getElementById(it.a==="start"?"openingStartButton":"openingQuestTopButton");
+          if(target){ target.dataset.autoUpdateSkip="1"; setTimeout(function(){target.click();},60); }
+        }
+      }
+    }catch(e){}
+  }
+  if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",bindStartButtons);
+  else bindStartButtons();
+})();
+</script>
+<!-- night-test-v226: 2026-12-27夜の追加試験。各教科10問をまとめてテスト形式で受けられる（数学・英単語・英文法・国語・社会・理科、全60問）。今日弱かった分野中心、基礎の1手から少しずつ上げる形。 -->
+<style>
+:root{--bg:#1d2b53;--card:#fffaf0;--text:#172033;--muted:#6b6480;--accent:#7048e8;--border:#172033}
+*{box-sizing:border-box}
+body{margin:0;padding:6px;font-family:"Hiragino Maru Gothic ProN","Yu Gothic UI","Noto Sans JP",system-ui,sans-serif;background:radial-gradient(circle at 18px 18px,rgba(255,255,255,.35) 0 3px,transparent 4px) 0 0/46px 46px,var(--bg);color:var(--text)}
+main{width:min(560px,100%);margin:4px auto}
+.card{background:var(--card);border:4px solid var(--border);border-radius:22px;padding:12px;box-shadow:0 7px 0 var(--border)}
+h1{font-size:25px;margin:2px 0;font-weight:900} h2{font-size:21px;margin:2px 0;font-weight:900}
+p{margin:5px 0;line-height:1.55;font-size:14px} .muted{color:var(--muted)} .small{font-size:12px}
+.badge{display:inline-block;padding:3px 9px;border:3px solid var(--border);border-radius:999px;background:#fff;font-weight:900;font-size:12px}
+.badge.subj{background:#e5dbff} .badge.yellow{background:#fff3bf}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center} .spacer{flex:1}
+button{border:3px solid var(--border);border-radius:14px;padding:10px 16px;font:inherit;font-size:16px;font-weight:900;cursor:pointer;background:var(--accent);color:#fff;box-shadow:0 4px 0 var(--border);margin:4px 0}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--border)}
+button.secondary{background:#fff;color:var(--text)} button:disabled{opacity:.65;cursor:default}
+.progressWrap{height:12px;background:#fff;border:3px solid var(--border);border-radius:999px;overflow:hidden;margin:7px 0}
+.progress{height:100%;width:0;background:repeating-linear-gradient(45deg,#7048e8 0 12px,#9775fa 12px 24px);transition:width .25s}
+.question{font-size:21px;font-weight:900;line-height:1.45;margin:9px 0;overflow-wrap:anywhere}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:7px 0}
+.choice{background:#fff;color:var(--text);min-height:50px;margin:0;padding:8px;font-size:16px;overflow-wrap:anywhere}
+.choice.correct{background:#b2f2bb} .choice.wrong{background:#ffc9c9} .choice.dim{opacity:.45}
+.feedback{border:3px solid var(--border);border-radius:14px;padding:8px;margin:7px 0;line-height:1.5;display:none;font-weight:700;font-size:14px}
+.feedback.ok{display:block;background:#d9fbe9} .feedback.ng{display:block;background:#ffe1e0}
+.score{font-size:42px;font-weight:900;margin:4px 0}
+.breakdown{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:8px 0}
+.breakdown span{background:#fff;border:3px solid var(--border);border-radius:12px;padding:7px 9px;font-weight:900;font-size:15px;text-align:center}
+.hidden{display:none!important} a{color:#5f3dc4;font-weight:900}
+.subjects{display:flex;gap:5px;flex-wrap:wrap;margin:8px 0}
+ul{margin:6px 0;padding-left:20px;line-height:1.6;font-size:14px}
+</style>
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
+</head><body><main>
+<section id="startScreen" class="card">
+<div class="row"><span style="font-size:34px" aria-hidden="true">🌙</span><div>
+<span class="badge yellow">追加テスト・全60問</span>
+<h1>夜の追加テスト</h1><p id="todayLabel" class="muted" style="margin:2px 0"></p></div></div>
+<p><b>6教科をまとめて、テストみたいに受けられるよ。</b></p>
+<div class="subjects"><span class="badge subj">数学 10問</span><span class="badge subj">英単語 10問</span><span class="badge subj">英文法 10問</span><span class="badge subj">国語 10問</span><span class="badge subj">社会 10問</span><span class="badge subj">理科 10問</span></div>
+<p class="muted">今日弱かったところ中心。やさしい問題から少しずつ難しくなるよ。1問正解で1ゴールド。</p>
+<button id="startButton" type="button">テストを始める（全60問）</button>
+<p id="lastResult" class="muted small"></p>
+<p class="small"><a href="index.html">← トップ画面へ戻る</a></p>
+</section>
+<section id="quizScreen" class="card hidden" aria-live="polite">
+<div class="row"><span id="subjectBadge" class="badge subj"></span><span id="topicBadge" class="badge"></span><span class="spacer"></span><strong id="counter"></strong></div>
+<div class="progressWrap"><div id="progress" class="progress"></div></div>
+<p id="sectionNote" class="muted small" style="margin:2px 0;font-weight:800"></p>
+<div id="questionText" class="question"></div>
+<div class="row"><button id="questionVoiceButton" type="button" class="secondary" style="padding:6px 12px;font-size:13px">🔊 問題を聞く</button><button id="autoVoiceToggle" type="button" class="secondary" style="padding:6px 12px;font-size:13px"></button></div>
+<div id="choices" class="choices"></div>
+<div id="feedback" class="feedback"></div>
+<button id="nextButton" type="button" class="hidden">次の問題へ</button>
+</section>
+<section id="resultScreen" class="card hidden">
+<span class="badge yellow">テスト完了</span><h2>夜の追加テスト 結果</h2>
+<div id="scoreText" class="score"></div><p id="resultMessage"></p>
+<div id="breakdown" class="breakdown"></div>
+<div id="reviewBox" class="hidden"><strong>もう一度見直そう</strong><ul id="reviewList"></ul></div>
+<button id="retryButton" type="button">もう一度受ける</button>
+<p class="small"><a href="index.html">← トップ画面へ戻る</a></p>
+</section></main>
+<script>
+/* question-record-v1: 今日出た問題・正解・本人の答え・正誤・難易度Lvを記録する（モコが後から間違えた問題を確認できるように） */
+window.QuestQuestionRecord=(function(){
+  var session=[];
+  function cut(v){v=(v===undefined||v===null)?"":String(v);return v.length>300?v.slice(0,300):v;}
+  function today(){try{return new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Tokyo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());}catch(e){return "";}}
+  function levelOf(subject){try{if(window.QuestDifficulty&&window.QuestDifficulty.info){var d=window.QuestDifficulty.info(subject);if(d&&d.level)return d.level;}}catch(e){}return null;}
+  function add(subject,topic,prompt,answer,userAnswer,correct,extra){
+    try{
+      var rec={subject:cut(subject),topic:cut(topic),prompt:cut(prompt),answer:cut(answer),userAnswer:cut(userAnswer),correct:!!correct,level:levelOf(subject)};
+      if(extra){for(var k in extra){if(extra[k]!==undefined&&extra[k]!==null&&extra[k]!=="")rec[k]=cut(extra[k]);}}
+      session.push(rec);
+      /* 端末内にも直近分を保存（最大1000問分） */
+      var all=[];try{all=JSON.parse(localStorage.getItem("questQuestionRecords")||"[]")||[];}catch(e){}
+      var saved={date:today()};for(var k2 in rec)saved[k2]=rec[k2];
+      all.push(saved);if(all.length>1000)all=all.slice(all.length-1000);
+      localStorage.setItem("questQuestionRecords",JSON.stringify(all));
+    }catch(e){}
+  }
+  function attach(topics,subject,total){
+    try{
+      var list=session.filter(function(r){return r.subject===subject;});
+      if(total&&list.length>total)list=list.slice(list.length-total);
+      topics._questions=list;
+      topics._missed=list.filter(function(r){return !r.correct;});
+    }catch(e){}
+  }
+  return{add:add,attach:attach,session:session};
+})();
+</script>
+<script>
+"use strict";
+/* night-test-v226 */
+const DATA={"数学": [["図形の性質", "2直線が交わってできる向かい合った角（対頂角）は、もとの角が35°のとき何度？", "35°", ["25°", "35°", "55°", "145°"], "対頂角は等しいので35°。"], ["図形の性質", "三角形の2つの内角が50°と60°のとき、残りの内角は何度？", "70°", ["60°", "70°", "80°", "110°"], "180−50−60＝70°。"], ["図形の性質", "平行な2直線に1直線が交わるとき、同位角が110°なら、もう一方の同位角は何度？", "110°", ["70°", "90°", "110°", "180°"], "平行線の同位角は等しい。"], ["一次関数", "y＝2x＋3 で、x＝4 のとき y はいくつ？", "11", ["8", "9", "11", "14"], "2×4＋3＝11。まずかけ算、次にたし算。"], ["一次関数", "xが1増えるとyが3増える一次関数の傾きはいくつ？", "3", ["1", "3", "−3", "1/3"], "傾き＝yの増加量÷xの増加量＝3÷1＝3。"], ["一次関数", "y＝−x＋5 の切片（グラフがy軸と交わる点のy座標）はいくつ？", "5", ["−1", "1", "5", "−5"], "y＝ax＋b の b が切片。b＝5。"], ["一次関数", "y＝3x＋b のグラフが点（2，7）を通るとき、b はいくつ？", "1", ["1", "2", "4", "13"], "7＝3×2＋b なので b＝1。"], ["図形の性質", "頂角が40°の二等辺三角形の底角1つは何度？", "70°", ["40°", "60°", "70°", "140°"], "（180−40）÷2＝70°。"], ["図形の性質", "三角形の外角は、隣り合わない2つの内角が45°と65°のとき何度？", "110°", ["20°", "90°", "110°", "180°"], "外角＝45＋65＝110°。"], ["一次関数", "y＝x＋1 と y＝−x＋5 のグラフの交点のx座標はいくつ？", "2", ["1", "2", "3", "4"], "x＋1＝−x＋5 → 2x＝4 → x＝2。"]], "英単語": [["副詞", "quickly の意味は？", "速く", ["ゆっくり", "速く", "静かに", "上手に"], "quickly＝速く。quick（速い）＋ly。"], ["副詞・つづり", "「いつも」を英語で書くと？", "always", ["allways", "always", "alweys", "alway"], "always。all＋ways ではないので l は1つ。"], ["副詞", "usually の意味は？", "たいてい", ["決して〜ない", "たいてい", "すぐに", "とても"], "usually＝たいてい、ふつうは。"], ["動詞・つづり", "「勉強する」を英語で書くと？", "study", ["studdy", "stady", "study", "studiy"], "study。s-t-u-d-y の順。"], ["副詞", "carefully の意味は？", "注意深く", ["注意深く", "簡単に", "本当に", "一緒に"], "carefully＝注意深く、ていねいに。"], ["動詞・つづり", "「書く」を英語で書くと？", "write", ["right", "rite", "wright", "write"], "write。w から始まる。right は「右・正しい」。"], ["副詞", "often の意味は？", "しばしば", ["しばしば", "決して〜ない", "もう", "まだ"], "often＝しばしば、よく。"], ["動詞・つづり", "「持ってくる」を英語で書くと？", "bring", ["brng", "bring", "bringg", "bling"], "bring。b-r-i-n-g。"], ["副詞", "almost の意味は？", "ほとんど", ["ほとんど", "決して〜ない", "いつも", "たまに"], "almost＝ほとんど、もう少しで。"], ["動詞・つづり", "「決める」を英語で書くと？", "decide", ["deside", "decide", "decid", "dicide"], "decide。de-ci-de と区切って覚えよう。"]], "英文法": [["助動詞", "I ___ swim very fast.（私はとても速く泳げます）", "can", ["can", "am", "does", "did"], "「〜できる」は can＋動詞の原形。"], ["助動詞", "You ___ be quiet in the library.（図書館では静かにしなければなりません）", "must", ["must", "are", "does", "did"], "「〜しなければならない」は must＋原形。"], ["助動詞", "___ I open the window?（窓を開けてもいいですか）", "May", ["May", "Am", "Does", "Did"], "許可を求める May I 〜?"], ["不定詞", "I want ___ a doctor.（私は医者になりたいです）", "to be", ["be", "to be", "being", "am"], "want to＋原形。「〜したい」。"], ["不定詞", "She went to the library ___ books.（本を読むために図書館へ行った）", "to read", ["read", "reads", "to read", "reading"], "目的を表す to＋原形。"], ["不定詞", "I have nothing ___ .（言うことは何もありません）", "to say", ["say", "says", "to say", "said"], "nothing の後ろで「言うべきこと」は to say。"], ["助動詞", "You ___ study hard.（一生懸命勉強すべきです）", "should", ["should", "is", "does", "did"], "「〜すべき」は should＋原形。"], ["不定詞", "It is important ___ every day.（毎日練習することは大切です）", "to practice", ["practice", "practices", "to practice", "practiced"], "It is 〜 to＋原形 の形。"], ["不定詞", "He was too tired ___ .（彼は疲れすぎて走れなかった）", "to run", ["run", "runs", "to run", "ran"], "too 〜 to＋原形＝「〜すぎて…できない」。"], ["助動詞", "「〜してはいけない」という意味になるのは？ You ___ run here.", "must not", ["must not", "don't have to", "can", "may"], "must not＝禁止。don't have to は「しなくてよい」。"]], "国語": [["読み取り", "「雨が上がったので、彼は傘を閉じた。」傘を閉じた理由は？", "雨が上がったから", ["雨が降り始めたから", "雨が上がったから", "傘が壊れたから", "風が強かったから"], "「〜ので」の前が理由。"], ["読み取り", "「彼は急いでいたが、信号で止まった。」止まったのはなぜ？", "信号があったから", ["急いでいたから", "信号があったから", "疲れたから", "雨が降ったから"], "「信号で止まった」が理由を表す。"], ["読み取り", "「猫が庭で寝ている。」主語はどれ？", "猫が", ["庭で", "寝ている", "猫が", "いる"], "「何が」寝ているか＝猫が。"], ["活用", "「走らない」の「走ら」は何形？", "未然形", ["未然形", "連用形", "終止形", "連体形"], "「ない」につながる形は未然形。"], ["活用", "「本を読みます」の「読み」は何形？", "連用形", ["未然形", "連用形", "終止形", "命令形"], "「ます」につながる形は連用形。"], ["活用", "「空が高い。」の「高い」は何形？", "終止形", ["未然形", "連用形", "終止形", "連体形"], "文を言い切る形は終止形。"], ["読み取り", "「弟は宿題を終えてから遊んだ。」先にしたことは？", "宿題", ["遊ぶこと", "宿題", "食事", "昼寝"], "「〜てから」の前が先。"], ["活用", "「美しい花が咲いた。」の「美しい」は何形？", "連体形", ["未然形", "終止形", "連体形", "仮定形"], "名詞「花」につながる形は連体形。"], ["活用", "「起きる」の活用の種類は？", "上一段活用", ["五段活用", "上一段活用", "下一段活用", "カ行変格活用"], "起きない・起きます…イ段で上一段。"], ["読み取り", "「彼女は結果を見て、ほっと息をついた。」気持ちは？", "安心した", ["怒った", "安心した", "驚いた", "悲しんだ"], "「ほっと」は安心した様子。"]], "社会": [["歴史", "縄文時代に作られた、縄目の文様がある土器は？", "縄文土器", ["弥生土器", "縄文土器", "須恵器", "埴輪"], "縄目の文様＝縄文土器。"], ["歴史", "645年に始まった政治改革は？", "大化の改新", ["大化の改新", "律令の制定", "遣唐使の派遣", "墾田永年私財法"], "645年＝大化の改新。"], ["歴史", "794年に平安京へ都を移した天皇は？", "桓武天皇", ["聖武天皇", "桓武天皇", "天智天皇", "後醍醐天皇"], "794年、桓武天皇が平安京へ。"], ["歴史", "鎌倉幕府を開いた人物は？", "源頼朝", ["平清盛", "源頼朝", "足利尊氏", "徳川家康"], "鎌倉幕府＝源頼朝。"], ["歴史", "金閣を建てた室町幕府の将軍は？", "足利義満", ["足利尊氏", "足利義満", "足利義政", "織田信長"], "金閣＝足利義満、銀閣＝足利義政。"], ["歴史", "桶狭間の戦いで今川義元を破った人物は？", "織田信長", ["武田信玄", "上杉謙信", "織田信長", "豊臣秀吉"], "桶狭間＝織田信長。"], ["歴史", "江戸幕府を開いた人物は？", "徳川家康", ["豊臣秀吉", "徳川家康", "徳川吉宗", "坂本龍馬"], "江戸幕府＝徳川家康。"], ["歴史", "1871年に藩を廃止して県を置いた政策は？", "廃藩置県", ["版籍奉還", "廃藩置県", "地租改正", "徴兵令"], "1871年＝廃藩置県。"], ["歴史", "1894年に日本と清の間で始まった戦争は？", "日清戦争", ["日露戦争", "日清戦争", "第一次世界大戦", "太平洋戦争"], "1894年＝日清戦争。"], ["歴史", "太平洋戦争が終わった年は？", "1945年", ["1914年", "1931年", "1941年", "1945年"], "1945年に終戦。"]], "理科": [["物理", "力の大きさの単位は？", "N（ニュートン）", ["Pa（パスカル）", "N（ニュートン）", "W（ワット）", "J（ジュール）"], "力は N（ニュートン）。"], ["物理", "同じ力でも、力を受ける面積が小さいと圧力はどうなる？", "大きくなる", ["小さくなる", "大きくなる", "変わらない", "0になる"], "圧力＝力÷面積。面積が小さいほど大きい。"], ["物理", "電流計は回路にどうつなぐ？", "直列", ["並列", "直列", "どちらでもよい", "つながない"], "電流計は直列、電圧計は並列。"], ["物理", "抵抗3Ωに2Aの電流が流れるとき、電圧は？（V＝I×R）", "6V", ["1.5V", "5V", "6V", "9V"], "V＝2×3＝6V。"], ["化学", "水の化学式は？", "H₂O", ["CO₂", "H₂O", "O₂", "NaCl"], "水＝H₂O。水素2つと酸素1つ。"], ["化学", "酸性の水溶液で、青色リトマス紙は何色になる？", "赤色", ["青色のまま", "赤色", "黄色", "緑色"], "酸性で青→赤。"], ["化学", "火のついた線香を入れると激しく燃える気体は？", "酸素", ["二酸化炭素", "水素", "酸素", "窒素"], "酸素はものを燃やす働きがある。"], ["化学", "化学変化の前後で、全体の質量はどうなる？", "変わらない", ["増える", "減る", "変わらない", "0になる"], "質量保存の法則。"], ["物理", "100mを20秒で走ったときの速さは？", "5m/秒", ["2m/秒", "5m/秒", "20m/秒", "2000m/秒"], "速さ＝100÷20＝5m/秒。"], ["物理", "質量54g、体積20cm³の物質の密度は？", "2.7g/cm³", ["0.37g/cm³", "2.7g/cm³", "27g/cm³", "74g/cm³"], "密度＝54÷20＝2.7g/cm³。"]]};
+const SUBJECTS=Object.keys(DATA);
+const questions=[];
+SUBJECTS.forEach(s=>DATA[s].forEach((q,i)=>questions.push({subject:s,indexInSubject:i,topic:q[0],prompt:q[1],answer:q[2],choices:q[3].slice(),exp:q[4]})));
+const $=id=>document.getElementById(id);
+const dateKey=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Tokyo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+let current=0,score=0,answered=false,missed=[],subjectScores={},answers=[];
+function readJSON(k,f){try{const v=JSON.parse(localStorage.getItem(k)||"null");return v==null?f:v;}catch(e){return f;}}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+$("todayLabel").textContent=dateKey+" の追加テストです。";
+function showLast(){const last=readJSON("nightTestLastResult",null);
+  $("lastResult").textContent=last?("前回（"+last.date+"）："+last.score+" / "+last.total+" 問"):"";}
+showLast();
+/* 読み上げ（問題文だけ。選択肢は読まないので答えは漏れない） */
+let autoVoiceOn=true; try{autoVoiceOn=localStorage.getItem("questAutoVoice")!=="off";}catch(e){}
+function renderToggle(){$("autoVoiceToggle").textContent=autoVoiceOn?"🔊 自動読み上げ: オン":"🔇 自動読み上げ: オフ";}
+renderToggle();
+$("autoVoiceToggle").addEventListener("click",()=>{autoVoiceOn=!autoVoiceOn;
+  try{localStorage.setItem("questAutoVoice",autoVoiceOn?"on":"off");}catch(e){}
+  if(!autoVoiceOn)try{speechSynthesis.cancel();}catch(e){} renderToggle();});
+function speak(text){if(!("speechSynthesis" in window))return;
+  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang="ja-JP";u.rate=0.95;
+  const vs=(speechSynthesis.getVoices()||[]).filter(v=>v.lang&&v.lang.toLowerCase().startsWith("ja"));
+  const fem=["female","woman","kyoko","haruka","ayumi","nanami","google 日本語"];
+  vs.sort((a,b)=>{const sc=v=>{const n=(v.name||"").toLowerCase();for(let i=0;i<fem.length;i++)if(n.includes(fem[i]))return 100-i;return 0;};return sc(b)-sc(a);});
+  if(vs[0])u.voice=vs[0];speechSynthesis.speak(u);}catch(e){}}
+$("questionVoiceButton").addEventListener("click",()=>speak(questions[current].prompt));
+window.addEventListener("pagehide",()=>{try{speechSynthesis.cancel();}catch(e){}});
+function recordAnswer(q,choice,correct){
+  try{
+    const all=readJSON("questTopicStats",{})||{};all[q.subject]=all[q.subject]||{};
+    const e=all[q.subject][q.topic]||{correct:0,total:0};
+    e.total++;if(correct)e.correct++;e.lastDate=dateKey;all[q.subject][q.topic]=e;
+    localStorage.setItem("questTopicStats",JSON.stringify(all));
+    if(correct){let g=parseInt(localStorage.getItem("questGoldEarned")||"0",10);if(!(g>=0))g=0;
+      localStorage.setItem("questGoldEarned",String(g+1));}
+  }catch(e){}
+  try{QuestQuestionRecord.add(q.subject,q.topic,q.prompt,q.answer,choice,correct,{test:"夜追加テスト"});}catch(e){}
+}
+function renderQuestion(){
+  try{speechSynthesis.cancel();}catch(e){}
+  const q=questions[current];answered=false;
+  $("subjectBadge").textContent=q.subject+" "+(q.indexInSubject+1)+" / 10問";
+  $("topicBadge").textContent=q.topic;
+  $("counter").textContent=(current+1)+" / "+questions.length+" 問";
+  $("progress").style.width=(current/questions.length*100)+"%";
+  $("sectionNote").textContent=q.indexInSubject===0?("▶ "+q.subject+"スタート（10問）"):"";
+  $("questionText").textContent=q.prompt;
+  $("feedback").className="feedback";$("feedback").textContent="";
+  $("nextButton").classList.add("hidden");
+  $("nextButton").textContent=current===questions.length-1?"結果を見る":(q.indexInSubject===9?"次の教科へ":"次の問題へ");
+  const box=$("choices");box.innerHTML="";
+  shuffle(q.choices.slice()).forEach(choice=>{
+    const b=document.createElement("button");b.type="button";b.className="choice";b.textContent=choice;
+    b.addEventListener("click",()=>answerChoice(choice,b));box.appendChild(b);
+  });
+}
+function answerChoice(choice,button){
+  if(answered)return;answered=true;const q=questions[current];
+  const correct=choice===q.answer;
+  if(correct)score++;
+  subjectScores[q.subject]=(subjectScores[q.subject]||0)+(correct?1:0);
+  answers.push({subject:q.subject,topic:q.topic,prompt:q.prompt,answer:q.answer,userAnswer:choice,correct:correct});
+  recordAnswer(q,choice,correct);
+  if(!correct)missed.push(q);
+  [...$("choices").children].forEach(b=>{b.disabled=true;
+    if(b.textContent===q.answer)b.classList.add("correct");
+    else if(b===button)b.classList.add("wrong");else b.classList.add("dim");});
+  const fb=$("feedback");fb.className="feedback "+(correct?"ok":"ng");
+  fb.textContent=(correct?"正解！":"惜しい！")+" 答え："+q.answer+"　"+q.exp;
+  $("progress").style.width=((current+1)/questions.length*100)+"%";
+  $("nextButton").classList.remove("hidden");
+  if(autoVoiceOn)speak(correct?"正解！":("答えは"+q.answer+"。"+q.exp));
+}
+/* 成績送信: 既存と同じ未送信キュー方式。教科名は「夜追加・数学」等にして毎日の完了判定と混ざらないようにする */
+function enqueueGrades(){
+  const FORM_URL="https://docs.google.com/forms/d/e/1FAIpQLSfTYoh7W357KsskmbUSxOf-1pRmKhF54_GzGSPPWKsgrMxJWA/formResponse";
+  try{
+    const q=readJSON("questGradeSendQueueV1",[])||[];
+    SUBJECTS.forEach(s=>{
+      const list=answers.filter(a=>a.subject===s);
+      const topics={_nightTest:true,_questions:list,_missed:list.filter(a=>!a.correct)};
+      list.forEach(a=>{topics[a.topic]=topics[a.topic]||{correct:0,total:0};
+        topics[a.topic].total++;if(a.correct)topics[a.topic].correct++;});
+      q.push({id:dateKey+"|夜追加・"+s+"|"+(subjectScores[s]||0)+"|10|"+(Date.now()+"-"+Math.random().toString(36).slice(2,8)),
+        date:dateKey,learner:localStorage.getItem("mathDailyLearnerCode")||"未設定",
+        subject:"夜追加・"+s,score:subjectScores[s]||0,total:10,
+        completedAt:new Date().toISOString(),topics:JSON.stringify(topics),attempts:0});
+    });
+    localStorage.setItem("questGradeSendQueueV1",JSON.stringify(q));
+    const consent=localStorage.getItem("questGradeConsent");
+    const canSend=consent==="yes"||(consent!=="no"&&!!localStorage.getItem("questMergedV1"));
+    if(!canSend)return;
+    /* キューを順に送る（失敗分は残り、次回開いた時に既存ページの再送で送られる） */
+    (function flush(){
+      const cur=readJSON("questGradeSendQueueV1",[])||[];
+      if(!cur.length)return;const rec=cur[0];
+      const body=new URLSearchParams();
+      body.set("entry.706512054",rec.date);body.set("entry.1686771775",rec.learner);
+      body.set("entry.265839149",rec.subject);body.set("entry.518466502",String(rec.score));
+      body.set("entry.1456602884",String(rec.total));body.set("entry.2022452744",rec.completedAt);
+      body.set("entry.1235772036",rec.topics||"{}");
+      fetch(FORM_URL,{method:"POST",mode:"no-cors",body:body,keepalive:true}).then(()=>{
+        const sent=readJSON("questGradeSentV1",{})||{};
+        sent[rec.id]=new Date().toISOString();
+        sent["legacy:"+rec.date+"|"+rec.subject+"|"+rec.score+"|"+rec.total]=sent[rec.id];
+        localStorage.setItem("questGradeSentV1",JSON.stringify(sent));
+        localStorage.setItem("questGradeSendQueueV1",JSON.stringify((readJSON("questGradeSendQueueV1",[])||[]).filter(x=>x.id!==rec.id)));
+        flush();
+      }).catch(()=>{});
+    })();
+  }catch(e){}
+}
+function finish(){
+  try{speechSynthesis.cancel();}catch(e){}
+  $("quizScreen").classList.add("hidden");$("resultScreen").classList.remove("hidden");
+  $("scoreText").textContent=score+" / "+questions.length+" 問";
+  const r=score/questions.length;
+  $("resultMessage").textContent=r>=0.8?"すごい！よくできました。":r>=0.6?"よくできました。間違えた問題だけ見直そう。":r>=0.4?"おつかれさま。下の解説を見直すと次はもっと取れるよ。":"おつかれさま。基礎から少しずつで大丈夫。";
+  const bd=$("breakdown");bd.innerHTML="";
+  SUBJECTS.forEach(s=>{const sp=document.createElement("span");
+    sp.textContent=s+" "+(subjectScores[s]||0)+" / 10";bd.appendChild(sp);});
+  const list=$("reviewList");list.innerHTML="";
+  missed.forEach(q=>{const li=document.createElement("li");
+    li.textContent="【"+q.subject+"】"+q.prompt+" → "+q.answer+"　"+q.exp;list.appendChild(li);});
+  $("reviewBox").classList.toggle("hidden",missed.length===0);
+  try{
+    localStorage.setItem("nightTestLastResult",JSON.stringify({date:dateKey,score:score,total:questions.length,subjects:subjectScores}));
+    const h=readJSON("nightTestHistory",{})||{};
+    h[dateKey]={score:score,total:questions.length,subjects:subjectScores};
+    localStorage.setItem("nightTestHistory",JSON.stringify(h));
+  }catch(e){}
+  enqueueGrades();
+}
+function start(){current=0;score=0;missed=[];subjectScores={};answers=[];
+  $("startScreen").classList.add("hidden");$("resultScreen").classList.add("hidden");
+  $("quizScreen").classList.remove("hidden");renderQuestion();}
+$("startButton").addEventListener("click",start);
+$("retryButton").addEventListener("click",start);
+$("nextButton").addEventListener("click",()=>{if(current<questions.length-1){current++;renderQuestion();}else finish();});
+</script>
+</body></html>
