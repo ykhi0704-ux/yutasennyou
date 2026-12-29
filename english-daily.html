@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>毎日英単語クエスト</title>
-<script>/* auto-update-v2 (ver.230): 開いた時・戻ってきた時・スタート/一覧ボタンを押した時に最新版か確認し、古ければ自動で最新版へ。キャッシュクリアや?v=付きリンクを毎回使わなくてよい。成績・ゴールド等のlocalStorageは消さない */
+<script>/* auto-update-v2 (ver.231): 開いた時・戻ってきた時・スタート/一覧ボタンを押した時に最新版か確認し、古ければ自動で最新版へ。キャッシュクリアや?v=付きリンクを毎回使わなくてよい。成績・ゴールド等のlocalStorageは消さない */
 (function(){
-  var APP_VERSION=230; /* 全ページ共通。OPENING_VERSION と version.json と同じ数字に保つこと（修正のたびに全HTMLのこの数字も上げる） */
+  var APP_VERSION=231; /* 全ページ共通。OPENING_VERSION と version.json と同じ数字に保つこと（修正のたびに全HTMLのこの数字も上げる） */
   var checking=false, interacted=false, pendingLatest=0, hiddenAt=0, lastCheck=0;
   var isIndex=/(\/|^)(index\.html)?$/.test(location.pathname)||location.pathname.endsWith("/");
   try{ ["pointerdown","keydown"].forEach(function(ev){document.addEventListener(ev,function(){interacted=true;},{once:true,capture:true,passive:true});}); }catch(e){}
@@ -684,6 +684,17 @@ function todayInJapan() {
 
 const dateKey = todayInJapan();
 const questions = makeQuestions(dateKey);
+/* explain-v231: 毎日1問、言語化・説明問題（入力）。通常の記述1問と差し替えるので問数は変わらない。probe問題は差し替えない。 */
+(function(){
+  const dayNo=Math.floor(Date.parse(dateKey+"T00:00:00Z")/86400000);
+  const a=ADV_BASIC[((dayNo%ADV_BASIC.length)+ADV_BASIC.length)%ADV_BASIC.length];
+  const kw={"どのくらい":["程度","強め","どのくらい","どれくらい"],"いつ":["時","いつ","時間"],"どこで":["場所","どこ"],"どのように":["様子","どのように","やり方","方法"]}[a[4]]||[a[4]];
+  const idx=questions.map((q,i)=>i).filter(i=>!questions[i].englishToJapanese&&!questions[i].probe).pop();
+  if(idx===undefined) return;
+  questions[idx]={word:a[0],meaning:a[1],category:"副詞・説明",englishToJapanese:false,speakWord:false,explain:true,
+    typeLabel:"言語化・説明",prompt:a[2],sub:"「"+a[0]+"」は文の中でどういう働きをしている？自分の言葉で書いてね（例：〜の様子を表す）",
+    answer:a[4]+"を表す副詞（意味："+a[1]+"）",choices:[],explainKeywords:kw.concat([a[1].split("・")[0]])};
+})();
 
 /* six-choices-v230: 6択を6択へ。増やす2つは同じ教科の他の問題の選択肢から、答え・既存選択肢と重ならないものを選ぶ。True/Falseと並べ替え(formula)はそのまま。 */
 function expandChoices6(qs){
@@ -996,7 +1007,7 @@ function answer(choice, button) {
 
   const feedback = $("feedback");
   feedback.className = `feedback ${correct ? "ok" : "ng"}`;
-  feedback.innerHTML = `${correct ? "正解です。" : "惜しいです。"} ${q.word} ＝ ${q.meaning}<span class="explainLine">${explainLine(q)}</span>`;
+  feedback.innerHTML = q.explain ? `${correct ? "いい説明だね。" : "惜しいね。"}「${q.word}」は${q.answer}だよ。例：${q.prompt}` : `${correct ? "正解です。" : "惜しいです。"} ${q.word} ＝ ${q.meaning}<span class="explainLine">${explainLine(q)}</span>`;
   showExplainVoice(explanationSpeechParts(q));
   $("progress").style.width = `${((current + 1) / questions.length) * 100}%`;
   $("nextButton").classList.remove("hidden");
@@ -1015,15 +1026,15 @@ function answerTyped() {
   const feedback = $("feedback");
   if (!value) {
     feedback.className = "feedback ng";
-    feedback.textContent = "英単語を入力してください。";
+    feedback.textContent = q.explain ? "自分の言葉で書いてね。" : "英単語を入力してください。";
     return;
   }
   answered = true;
-  const correct = value === q.word.toLowerCase();
+  const correct = q.explain ? q.explainKeywords.some(k=>$("answerInput").value.includes(k)) : value === q.word.toLowerCase();
   if (correct) score++; recordTopicStats("英単語", q.category, correct); try{QuestQuestionRecord.add("英単語",q.category,q.prompt,q.word,$("answerInput").value,correct,{probe:q.probe});}catch(e){}
   if (!correct) missed.push(q);
   feedback.className = `feedback ${correct ? "ok" : "ng"}`;
-  feedback.innerHTML = `${correct ? "正解です。" : "惜しいです。"} ${q.word} ＝ ${q.meaning}<span class="explainLine">${explainLine(q)}</span>`;
+  feedback.innerHTML = q.explain ? `${correct ? "いい説明だね。" : "惜しいね。"}「${q.word}」は${q.answer}だよ。例：${q.prompt}` : `${correct ? "正解です。" : "惜しいです。"} ${q.word} ＝ ${q.meaning}<span class="explainLine">${explainLine(q)}</span>`;
   showExplainVoice(explanationSpeechParts(q));
   $("answerInput").disabled = true;
   $("checkButton").classList.add("hidden");
