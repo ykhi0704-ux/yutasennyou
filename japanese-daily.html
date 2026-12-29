@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>毎日国語クエスト</title>
-<script>/* auto-update-v2 (ver.233): 開いた時・戻ってきた時・スタート/一覧ボタンを押した時に最新版か確認し、古ければ自動で最新版へ。キャッシュクリアや?v=付きリンクを毎回使わなくてよい。成績・ゴールド等のlocalStorageは消さない */
+<script>/* auto-update-v2 (ver.234): 開いた時・戻ってきた時・スタート/一覧ボタンを押した時に最新版か確認し、古ければ自動で最新版へ。キャッシュクリアや?v=付きリンクを毎回使わなくてよい。成績・ゴールド等のlocalStorageは消さない */
 (function(){
-  var APP_VERSION=233; /* 全ページ共通。OPENING_VERSION と version.json と同じ数字に保つこと（修正のたびに全HTMLのこの数字も上げる） */
+  var APP_VERSION=234; /* 全ページ共通。OPENING_VERSION と version.json と同じ数字に保つこと（修正のたびに全HTMLのこの数字も上げる） */
   var checking=false, interacted=false, pendingLatest=0, hiddenAt=0, lastCheck=0;
   var isIndex=/(\/|^)(index\.html)?$/.test(location.pathname)||location.pathname.endsWith("/");
   try{ ["pointerdown","keydown"].forEach(function(ev){document.addEventListener(ev,function(){interacted=true;},{once:true,capture:true,passive:true});}); }catch(e){}
@@ -349,7 +349,53 @@ window.QuestAdaptive = (function(){
           isWeak:isWeak, isStrong:isStrong, pick:pick, adjustCounts:adjustCounts};
 })();
 </script>
-<style>/* six-choices-v230: 6択でもスマホ1画面に収まるよう少し詰める */.choices,.choiceGrid{display:grid!important;grid-template-columns:1fr 1fr!important;gap:5px!important}.choice,.choices button,.choiceGrid button{min-height:38px!important;padding:6px 4px!important;font-size:14px!important;margin:0!important}</style></head>
+<style>/* six-choices-v230: 6択でもスマホ1画面に収まるよう少し詰める */.choices,.choiceGrid{display:grid!important;grid-template-columns:1fr 1fr!important;gap:5px!important}.choice,.choices button,.choiceGrid button{min-height:38px!important;padding:6px 4px!important;font-size:14px!important;margin:0!important}</style>
+<style id="cyber-an1-v234">
+/* cyber-an1-v234: 案1 黒背景×青・シアンネオン×HUD風（飯田さん選択・本人承認で公開反映） */
+html{background:#000!important}
+body{background:radial-gradient(900px 500px at 15% -10%,rgba(37,99,235,.5),transparent 60%),radial-gradient(800px 500px at 110% 10%,rgba(34,211,238,.42),transparent 55%),linear-gradient(160deg,#000,#020617 55%,#000a1a)!important;color:#eaf6ff!important;min-height:100vh}
+main{color:#eaf6ff}
+.card,.app,.mission,.pet,.summaryBox,.grades,.speech,.items,.review,.breakdown,.historyBox,details,section.card{
+ background:linear-gradient(145deg,rgba(255,255,255,.13),rgba(255,255,255,.045))!important;
+ border:1px solid rgba(103,232,249,.45)!important;border-radius:22px!important;
+ box-shadow:0 12px 34px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.22),0 0 24px rgba(37,99,235,.25)!important;
+ color:#eaf6ff!important;backdrop-filter:blur(14px) saturate(140%)}
+h1,h2,h3,.appTitle,.missionTitle{color:#eaf6ff!important;text-shadow:0 0 16px rgba(96,165,250,.85),0 0 36px rgba(34,211,238,.5)}
+.muted,.appDesc,.summaryLabel,.small,p,li,label{color:#b8d4f0!important}
+a{color:#67e8f9!important}
+.badge,.status,.summaryValue{color:#cffafe!important;background:rgba(8,47,73,.65)!important;border:1px solid rgba(103,232,249,.6)!important;box-shadow:0 0 12px rgba(34,211,238,.25)}
+button,.go,.app .go{background:linear-gradient(90deg,#2563eb,#06b6d4)!important;color:#fff!important;border:1px solid rgba(103,232,249,.65)!important;border-radius:999px!important;box-shadow:0 0 18px rgba(34,211,238,.45);font-weight:900}
+button.secondary{background:rgba(255,255,255,.08)!important;color:#cffafe!important}
+button:disabled{opacity:.45;box-shadow:none}
+input,select,textarea{background:rgba(0,10,26,.85)!important;color:#eaf6ff!important;border:1px solid rgba(103,232,249,.65)!important;border-radius:14px!important}
+input::placeholder{color:#7fa8c9!important}
+.progressWrap,.levelBar,.meter{background:rgba(255,255,255,.12)!important;border:1px solid rgba(103,232,249,.35)}
+.progress,.levelFill,.meterFill{background:linear-gradient(90deg,#3b82f6,#06b6d4)!important;box-shadow:0 0 14px rgba(34,211,238,.9)}
+.stars{color:#67e8f9!important;text-shadow:0 0 12px rgba(34,211,238,.8)}
+/* 問題画面: 枠は画面の約7割。勉強に必要ないボス表示は消す */
+#quizScreen:not(.hidden){min-height:70vh;display:flex;flex-direction:column}
+#quizScreen .bossRow{display:none!important}
+#quizScreen .question{font-size:clamp(20px,4.6vw,27px);font-weight:900;line-height:1.6;color:#eaf6ff}
+#quizScreen .questionSub{color:#a5c8e8!important}
+#questMapBox,.mapHint{background:rgba(8,47,73,.45)!important;border:1px dashed rgba(103,232,249,.6)!important;border-radius:18px;color:#cffafe!important}
+.choices button,.choice{background:linear-gradient(145deg,rgba(255,255,255,.11),rgba(255,255,255,.04))!important;color:#eaf6ff!important;border:1px solid rgba(103,232,249,.55)!important;border-radius:16px!important;text-align:left}
+.choices button.correct,.choice.correct{background:rgba(22,101,52,.55)!important;border-color:#4ade80!important;color:#dcfce7!important}
+.choices button.wrong,.choice.wrong{background:rgba(127,29,29,.55)!important;border-color:#f87171!important;color:#fee2e2!important}
+.feedback{background:rgba(8,47,73,.55)!important;border:1px solid rgba(103,232,249,.55)!important;color:#eaf6ff!important;border-radius:16px}
+.feedback.ok{border-color:#4ade80!important}.feedback.ng{border-color:#f87171!important}
+#counter{color:#67e8f9;text-shadow:0 0 10px rgba(34,211,238,.7);font-size:14px;text-align:right}
+/* 戻る／わからない／次へ: 決まった場所（問題枠の下部）に固定 */
+.qnav234{position:sticky;bottom:10px;margin-top:auto;padding-top:14px;display:grid;grid-template-columns:1fr 1.2fr 1fr;gap:10px;z-index:5}
+.qnav234 .qnavInner{grid-column:1/-1;display:grid;grid-template-columns:1fr 1.2fr 1fr;gap:10px;padding:10px;border-radius:20px;background:rgba(0,10,26,.9);border:1px solid rgba(103,232,249,.6);backdrop-filter:blur(16px);box-shadow:0 0 24px rgba(34,211,238,.35)}
+.qnav234 button{padding:13px 6px;font-size:16px}
+.qnav234 .unknown234{color:#fde68a!important;border-color:rgba(253,230,138,.75)!important;background:rgba(120,53,15,.4)!important}
+.unknownNote234{display:none;margin-top:12px;padding:12px;border-radius:14px;background:rgba(120,53,15,.4);border:1px solid rgba(253,230,138,.65);color:#fde68a;font-weight:800;line-height:1.6}
+#workedExampleBox{background:rgba(8,47,73,.55)!important;border:1px solid rgba(103,232,249,.6)!important;color:#eaf6ff!important}
+.openTop,.opening,.openButtons{background:transparent!important}
+.petFloat{background:rgba(0,10,26,.85)!important;border:1px solid rgba(103,232,249,.6)!important;color:#cffafe!important}
+@media(max-width:560px){.qnav234 button{font-size:15px;padding:12px 4px}}
+</style>
+</head>
 <body>
 <main>
   <section id="startScreen" class="card">
@@ -1697,6 +1743,155 @@ window.sendGradeRecord=function(subject,score,total,code,topicsOverride,dateOver
     var nb=document.getElementById("nextButton");
     if(nb)nb.addEventListener("click",function(){setTimeout(setupRecall,0);});
   }catch(e){}
+})();
+</script>
+
+<script>
+/* unknown-replacement-v234: 「わからない」ボタン。押した問題は記録して外し、代わりの問題を1問増やす。
+   例: 20問中3問わからない → 出題23問、回答は20問で終わる（総問数・点数の分母は20のまま）。
+   わからない問題は成績送信の _unknown / _questions に入り、こちら側で分かる。 */
+(function(){
+  var PAGE=(location.pathname.split("/").pop()||"");
+  var SUBJECT_MAP={"math-daily.html":"数学","english-daily.html":"英単語","grammar-daily.html":"英文法","japanese-daily.html":"国語","social-daily.html":"社会","science-daily.html":"理科"};
+  var quiz=document.getElementById("quizScreen");
+  if(!quiz||typeof questions==="undefined")return;
+  var target=questions.length;
+  var unknownCount=0, unknowns=[];
+  var note=document.createElement("div");note.className="unknownNote234";note.id="unknownNote234";
+  var nav=document.createElement("nav");nav.className="qnav234";nav.setAttribute("aria-label","問題画面の操作");
+  nav.innerHTML='<div class="qnavInner"><button type="button" id="qBack234">← 戻る</button><button type="button" id="qUnknown234" class="unknown234">🤔 わからない</button><button type="button" id="qNext234">次へ →</button></div>';
+  quiz.appendChild(note);quiz.appendChild(nav);
+  function answeredNow(){try{return answered?current+1:current;}catch(e){return current;}}
+  function updateCounter(){
+    var c=document.getElementById("counter");if(!c)return;
+    c.textContent="回答 "+answeredNow()+" / "+target+"問（出題 "+(target+unknownCount)+"問・わからない "+unknownCount+"問）";
+    var u=document.getElementById("qUnknown234");
+    if(u){var done=false;try{done=!!answered;}catch(e){}u.disabled=done;u.style.opacity=done?.45:1;}
+    var nb=document.getElementById("nextButton"),qn=document.getElementById("qNext234");
+    if(qn&&nb){var can=!nb.classList.contains("hidden");qn.disabled=!can;qn.style.opacity=can?1:.45;}
+  }
+  // 既存の描画・回答のたびにカウンターとボタン状態を合わせる
+  var mo=new MutationObserver(function(){updateCounter();});
+  mo.observe(quiz,{subtree:true,childList:true,attributes:true,attributeFilter:["class"]});
+  setInterval(updateCounter,600);
+  document.getElementById("qBack234").addEventListener("click",function(){location.href="index.html";});
+  document.getElementById("qNext234").addEventListener("click",function(){
+    var nb=document.getElementById("nextButton");
+    if(nb&&!nb.classList.contains("hidden"))nb.click();
+  });
+  var startBtn=document.getElementById("startButton");
+  if(startBtn)startBtn.addEventListener("click",function(){
+    unknownCount=0;unknowns=[];note.style.display="none";
+    try{target=questions.length;}catch(e){}
+    setTimeout(function(){try{target=questions.length;}catch(e){}updateCounter();},50);
+  });
+  function clone(o){try{return JSON.parse(JSON.stringify(o));}catch(e){return null;}}
+  function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+  function sameType(a,b){
+    if(!a||!b)return false;
+    if(!!a.formula!==!!b.formula)return false;
+    if(a.englishToJapanese!==undefined||b.englishToJapanese!==undefined)return a.englishToJapanese===b.englishToJapanese;
+    var ac=!!(a.choice||(a.choices&&a.choices.length)),bc=!!(b.choice||(b.choices&&b.choices.length));
+    return ac===bc;
+  }
+  function pickReplacement(q){
+    var prompts={};questions.forEach(function(x){if(x&&x.prompt)prompts[x.prompt]=1;});
+    unknowns.forEach(function(x){if(x.prompt)prompts[x.prompt]=1;});
+    // 1) 日替わり生成できる教科は、別の日のセットから新しい問題を取る
+    try{
+      if(typeof makeQuestions==="function"&&typeof dateKey==="string"&&/^\d{4}-\d{2}-\d{2}/.test(dateKey)){
+        for(var off=7;off<7+14;off++){
+          var d=new Date(dateKey.slice(0,10)+"T12:00:00Z");d.setUTCDate(d.getUTCDate()+off+unknownCount*3);
+          var fresh=makeQuestions(d.toISOString().slice(0,10));
+          if(!Array.isArray(fresh))continue;
+          var cands=fresh.filter(function(x){return x&&!x.probe&&!x.explain&&!x._spaced&&x.prompt&&!prompts[x.prompt]&&sameType(x,q);});
+          var sameTopic=cands.filter(function(x){return (x.topic||x.category||x.subject)===(q.topic||q.category||q.subject);});
+          var pick=(sameTopic[0]||cands[0]);
+          if(pick){
+            var c=clone(pick);delete c.probe;delete c._spaced;
+            try{if(typeof expandChoices6==="function")expandChoices6(questions.concat([c]));}catch(e){}
+            return c;
+          }
+        }
+      }
+    }catch(e){}
+    // 2) 生成できないページ（復習・夜テスト等）は同じ教科・分野の別問題を複製して増やす
+    var pool=questions.filter(function(x){return x&&x!==q&&!x.probe&&sameType(x,q);});
+    var same=pool.filter(function(x){return (x.subject||x.statSubject||"")===(q.subject||q.statSubject||"")&&(x.topic||x.category||"")===(q.topic||q.category||"");});
+    var src=same[0]||pool.filter(function(x){return (x.subject||x.statSubject||"")===(q.subject||q.statSubject||"");})[0]||pool[0]||q;
+    var c2=clone(src);if(!c2)return null;
+    delete c2.probe;delete c2._spaced;
+    if(c2.choices&&c2.choices.length>1){
+      var correctText=typeof c2.answer==="number"?c2.choices[c2.answer-1]:c2.answer;
+      shuffle(c2.choices);
+      if(typeof c2.answer==="number")c2.answer=c2.choices.indexOf(correctText)+1;
+    }
+    if(q.indexInSubject!==undefined)c2.indexInSubject=q.indexInSubject;
+    return c2;
+  }
+  function subjectOf(q){return q.statSubject||q.subject||SUBJECT_MAP[PAGE]||"";}
+  function recordUnknown(q){
+    var subject=subjectOf(q),topic=q.topic||q.category||"";
+    var answer=q.answerText||q.answer||q.word||q.sentence||"";
+    var rec={subject:subject,topic:topic,prompt:String(q.prompt||q.jp||""),answer:String(answer),userAnswer:"わからない",correct:false,unknown:true};
+    if(q.probe)rec.probe=q.probe;
+    unknowns.push(rec);
+    try{
+      var all=JSON.parse(localStorage.getItem("questUnknownQuestions")||"[]")||[];
+      all.push(Object.assign({date:new Date().toISOString(),page:PAGE},rec));
+      localStorage.setItem("questUnknownQuestions",JSON.stringify(all.slice(-500)));
+    }catch(e){}
+    try{
+      if(PAGE==="review-quest.html"&&typeof recordAnswer==="function"){recordAnswer(q,false,"わからない");}
+      else if(PAGE==="night-test.html"){
+        if(typeof answers!=="undefined")answers.push({subject:q.subject,topic:q.topic,prompt:q.prompt,answer:q.answer,userAnswer:"わからない",correct:false,unknown:true});
+        if(typeof recordAnswer==="function")recordAnswer(q,"わからない",false);
+      }else{
+        if(typeof recordTopicStats==="function")recordTopicStats(subject,topic,false);
+        else if(typeof recordStats==="function")recordStats(topic,false);
+        if(window.QuestQuestionRecord)QuestQuestionRecord.add(subject,topic,rec.prompt,answer,"わからない",false,{probe:q.probe,unknown:"1"});
+      }
+    }catch(e){}
+  }
+  document.getElementById("qUnknown234").addEventListener("click",function(){
+    try{if(answered)return;}catch(e){}
+    var q=questions[current];if(!q)return;
+    var replacement=pickReplacement(q);
+    if(!replacement)return;
+    recordUnknown(q);
+    questions.splice(current,1);
+    questions.push(replacement);
+    unknownCount++;
+    note.style.display="block";
+    note.textContent="🤔 わからない問題として記録したよ。代わりに問題を1問増やしたので、出題は"+(target+unknownCount)+"問、回答は"+target+"問で終わるよ。";
+    if(typeof renderQuestion==="function")renderQuestion();
+    updateCounter();
+    window.scrollTo({top:0,behavior:"smooth"});
+  });
+  // 成績送信に _unknown を載せる（総問数=回答数はそのまま）
+  try{
+    if(typeof window.sendGradeRecord==="function"&&!window.sendGradeRecord._unknownWrapped){
+      var orig=window.sendGradeRecord;
+      window.sendGradeRecord=function(subject,score,total,code,topicsOverride,dateOverride){
+        if(unknownCount>0){
+          try{
+            var topics=topicsOverride?JSON.parse(JSON.stringify(topicsOverride)):((JSON.parse(localStorage.getItem("questTopicStats")||"{}")||{})[subject]||{});
+            if(PAGE==="review-quest.html"&&typeof sessionQuestions!=="undefined"){
+              topics._questions=sessionQuestions;
+            }else if(window.QuestQuestionRecord&&QuestQuestionRecord.session){
+              topics._questions=QuestQuestionRecord.session.filter(function(r){return r.subject===subject;}).slice(-(total+unknownCount));
+            }
+            topics._missed=(topics._questions||[]).filter(function(r){return !r.correct;});
+            topics._unknown=unknowns;topics._unknownCount=unknownCount;topics._presentedTotal=total+unknownCount;
+            return orig(subject,score,total,code,topics,dateOverride);
+          }catch(e){}
+        }
+        return orig(subject,score,total,code,topicsOverride,dateOverride);
+      };
+      window.sendGradeRecord._unknownWrapped=true;
+    }
+  }catch(e){}
+  updateCounter();
 })();
 </script>
 </body>

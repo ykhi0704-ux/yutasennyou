@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>毎日勉強クエスト</title>
-  <script>/* auto-update-v2 (ver.233): 開いた時・戻ってきた時・スタート/一覧ボタンを押した時に最新版か確認し、古ければ自動で最新版へ。キャッシュクリアや?v=付きリンクを毎回使わなくてよい。成績・ゴールド等のlocalStorageは消さない */
+  <script>/* auto-update-v2 (ver.234): 開いた時・戻ってきた時・スタート/一覧ボタンを押した時に最新版か確認し、古ければ自動で最新版へ。キャッシュクリアや?v=付きリンクを毎回使わなくてよい。成績・ゴールド等のlocalStorageは消さない */
 (function(){
-  var APP_VERSION=233; /* 全ページ共通。OPENING_VERSION と version.json と同じ数字に保つこと（修正のたびに全HTMLのこの数字も上げる） */
+  var APP_VERSION=234; /* 全ページ共通。OPENING_VERSION と version.json と同じ数字に保つこと（修正のたびに全HTMLのこの数字も上げる） */
   var checking=false, interacted=false, pendingLatest=0, hiddenAt=0, lastCheck=0;
   var isIndex=/(\/|^)(index\.html)?$/.test(location.pathname)||location.pathname.endsWith("/");
   try{ ["pointerdown","keydown"].forEach(function(ev){document.addEventListener(ev,function(){interacted=true;},{once:true,capture:true,passive:true});}); }catch(e){}
@@ -322,6 +322,52 @@ body.manualLock{overflow:hidden} /* fixes-v187: 説明書表示中は背景固�
 </style>
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
+
+<style id="cyber-an1-v234">
+/* cyber-an1-v234: 案1 黒背景×青・シアンネオン×HUD風（飯田さん選択・本人承認で公開反映） */
+html{background:#000!important}
+body{background:radial-gradient(900px 500px at 15% -10%,rgba(37,99,235,.5),transparent 60%),radial-gradient(800px 500px at 110% 10%,rgba(34,211,238,.42),transparent 55%),linear-gradient(160deg,#000,#020617 55%,#000a1a)!important;color:#eaf6ff!important;min-height:100vh}
+main{color:#eaf6ff}
+.card,.app,.mission,.pet,.summaryBox,.grades,.speech,.items,.review,.breakdown,.historyBox,details,section.card{
+ background:linear-gradient(145deg,rgba(255,255,255,.13),rgba(255,255,255,.045))!important;
+ border:1px solid rgba(103,232,249,.45)!important;border-radius:22px!important;
+ box-shadow:0 12px 34px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.22),0 0 24px rgba(37,99,235,.25)!important;
+ color:#eaf6ff!important;backdrop-filter:blur(14px) saturate(140%)}
+h1,h2,h3,.appTitle,.missionTitle{color:#eaf6ff!important;text-shadow:0 0 16px rgba(96,165,250,.85),0 0 36px rgba(34,211,238,.5)}
+.muted,.appDesc,.summaryLabel,.small,p,li,label{color:#b8d4f0!important}
+a{color:#67e8f9!important}
+.badge,.status,.summaryValue{color:#cffafe!important;background:rgba(8,47,73,.65)!important;border:1px solid rgba(103,232,249,.6)!important;box-shadow:0 0 12px rgba(34,211,238,.25)}
+button,.go,.app .go{background:linear-gradient(90deg,#2563eb,#06b6d4)!important;color:#fff!important;border:1px solid rgba(103,232,249,.65)!important;border-radius:999px!important;box-shadow:0 0 18px rgba(34,211,238,.45);font-weight:900}
+button.secondary{background:rgba(255,255,255,.08)!important;color:#cffafe!important}
+button:disabled{opacity:.45;box-shadow:none}
+input,select,textarea{background:rgba(0,10,26,.85)!important;color:#eaf6ff!important;border:1px solid rgba(103,232,249,.65)!important;border-radius:14px!important}
+input::placeholder{color:#7fa8c9!important}
+.progressWrap,.levelBar,.meter{background:rgba(255,255,255,.12)!important;border:1px solid rgba(103,232,249,.35)}
+.progress,.levelFill,.meterFill{background:linear-gradient(90deg,#3b82f6,#06b6d4)!important;box-shadow:0 0 14px rgba(34,211,238,.9)}
+.stars{color:#67e8f9!important;text-shadow:0 0 12px rgba(34,211,238,.8)}
+/* 問題画面: 枠は画面の約7割。勉強に必要ないボス表示は消す */
+#quizScreen:not(.hidden){min-height:70vh;display:flex;flex-direction:column}
+#quizScreen .bossRow{display:none!important}
+#quizScreen .question{font-size:clamp(20px,4.6vw,27px);font-weight:900;line-height:1.6;color:#eaf6ff}
+#quizScreen .questionSub{color:#a5c8e8!important}
+#questMapBox,.mapHint{background:rgba(8,47,73,.45)!important;border:1px dashed rgba(103,232,249,.6)!important;border-radius:18px;color:#cffafe!important}
+.choices button,.choice{background:linear-gradient(145deg,rgba(255,255,255,.11),rgba(255,255,255,.04))!important;color:#eaf6ff!important;border:1px solid rgba(103,232,249,.55)!important;border-radius:16px!important;text-align:left}
+.choices button.correct,.choice.correct{background:rgba(22,101,52,.55)!important;border-color:#4ade80!important;color:#dcfce7!important}
+.choices button.wrong,.choice.wrong{background:rgba(127,29,29,.55)!important;border-color:#f87171!important;color:#fee2e2!important}
+.feedback{background:rgba(8,47,73,.55)!important;border:1px solid rgba(103,232,249,.55)!important;color:#eaf6ff!important;border-radius:16px}
+.feedback.ok{border-color:#4ade80!important}.feedback.ng{border-color:#f87171!important}
+#counter{color:#67e8f9;text-shadow:0 0 10px rgba(34,211,238,.7);font-size:14px;text-align:right}
+/* 戻る／わからない／次へ: 決まった場所（問題枠の下部）に固定 */
+.qnav234{position:sticky;bottom:10px;margin-top:auto;padding-top:14px;display:grid;grid-template-columns:1fr 1.2fr 1fr;gap:10px;z-index:5}
+.qnav234 .qnavInner{grid-column:1/-1;display:grid;grid-template-columns:1fr 1.2fr 1fr;gap:10px;padding:10px;border-radius:20px;background:rgba(0,10,26,.9);border:1px solid rgba(103,232,249,.6);backdrop-filter:blur(16px);box-shadow:0 0 24px rgba(34,211,238,.35)}
+.qnav234 button{padding:13px 6px;font-size:16px}
+.qnav234 .unknown234{color:#fde68a!important;border-color:rgba(253,230,138,.75)!important;background:rgba(120,53,15,.4)!important}
+.unknownNote234{display:none;margin-top:12px;padding:12px;border-radius:14px;background:rgba(120,53,15,.4);border:1px solid rgba(253,230,138,.65);color:#fde68a;font-weight:800;line-height:1.6}
+#workedExampleBox{background:rgba(8,47,73,.55)!important;border:1px solid rgba(103,232,249,.6)!important;color:#eaf6ff!important}
+.openTop,.opening,.openButtons{background:transparent!important}
+.petFloat{background:rgba(0,10,26,.85)!important;border:1px solid rgba(103,232,249,.6)!important;color:#cffafe!important}
+@media(max-width:560px){.qnav234 button{font-size:15px;padding:12px 4px}}
+</style>
 </head>
 <body>
 <script>
@@ -641,7 +687,7 @@ body.manualLock{overflow:hidden} /* fixes-v187: 説明書表示中は背景固�
 <noscript><style>#openingScreen{display:none}</style></noscript>
 <script>
 (function(){
-  var OPENING_VERSION=233; /* night-test-v226: 夜の追加テスト（6教科×10問=全60問） */ /* auto-update-v2: 開いた時・復帰時・スタート/一覧ボタンで最新版チェック、キャッシュクリア不要に */ /* sudoku-pink-v223: 数独ボタンはスタート／クエスト一覧と同じ横長丸ボタン形でピンク */ /* opening-balance-v221: スタート画面を中央揃えに配置し直し */ /* code-hide-v220: 統合済み端末ではコード入力欄と統合済み表示を出さない */ /* auto-voice-v219: 正解で「正解！」・不正解で解説を自動読み上げ＋切り替え */ /* question-voice-v218: 全教科に問題の読み上げボタン */ /* soc-test-step-v217: 社会期末テスト対策を社会クエストへ段階導入 */ /* sci-test-step-v216: 理科期末テスト対策を理科クエストへ段階導入 */ /* jpn-test-step-v215: 国語期末テスト対策を国語クエストへ段階導入 */ /* eng-test-step-v214: 英語期末テスト対策を英単語・英文法へ段階導入 */ /* auto-update-v1 */ /* cache-clear-v1: キャッシュクリアボタン */ /* math-test-step-v213: 期末テスト対策を数学クエストへ段階導入 /* code-label-v212: コード入力表示（個人名なし） */ /* merge-v7: 統合ボタンを表示中のバッジ横へ（hero非表示で見えなかった不具合修正） */ /* question-record-v1: 問題・間違えた問題・難易度Lvの記録 */ /* バージョン表記: 修正のたびにこの数字を1増やす（GitHubのコミット数に合わせる） */
+  var OPENING_VERSION=234; /* night-test-v226: 夜の追加テスト（6教科×10問=全60問） */ /* auto-update-v2: 開いた時・復帰時・スタート/一覧ボタンで最新版チェック、キャッシュクリア不要に */ /* sudoku-pink-v223: 数独ボタンはスタート／クエスト一覧と同じ横長丸ボタン形でピンク */ /* opening-balance-v221: スタート画面を中央揃えに配置し直し */ /* code-hide-v220: 統合済み端末ではコード入力欄と統合済み表示を出さない */ /* auto-voice-v219: 正解で「正解！」・不正解で解説を自動読み上げ＋切り替え */ /* question-voice-v218: 全教科に問題の読み上げボタン */ /* soc-test-step-v217: 社会期末テスト対策を社会クエストへ段階導入 */ /* sci-test-step-v216: 理科期末テスト対策を理科クエストへ段階導入 */ /* jpn-test-step-v215: 国語期末テスト対策を国語クエストへ段階導入 */ /* eng-test-step-v214: 英語期末テスト対策を英単語・英文法へ段階導入 */ /* auto-update-v1 */ /* cache-clear-v1: キャッシュクリアボタン */ /* math-test-step-v213: 期末テスト対策を数学クエストへ段階導入 /* code-label-v212: コード入力表示（個人名なし） */ /* merge-v7: 統合ボタンを表示中のバッジ横へ（hero非表示で見えなかった不具合修正） */ /* question-record-v1: 問題・間違えた問題・難易度Lvの記録 */ /* バージョン表記: 修正のたびにこの数字を1増やす（GitHubのコミット数に合わせる） */
   var versionEl=document.getElementById("openingVersion");
   if(versionEl)versionEl.textContent="ver."+OPENING_VERSION;
   /* 季節感: 12月・1月だけ雪がちらつく（Asia/Tokyoの月で自動切替） */
