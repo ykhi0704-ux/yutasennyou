@@ -2,9 +2,9 @@
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>毎日社会クエスト</title>
-<script>/* auto-update-v2 (ver.232): 開いた時・戻ってきた時・スタート/一覧ボタンを押した時に最新版か確認し、古ければ自動で最新版へ。キャッシュクリアや?v=付きリンクを毎回使わなくてよい。成績・ゴールド等のlocalStorageは消さない */
+<script>/* auto-update-v2 (ver.233): 開いた時・戻ってきた時・スタート/一覧ボタンを押した時に最新版か確認し、古ければ自動で最新版へ。キャッシュクリアや?v=付きリンクを毎回使わなくてよい。成績・ゴールド等のlocalStorageは消さない */
 (function(){
-  var APP_VERSION=232; /* 全ページ共通。OPENING_VERSION と version.json と同じ数字に保つこと（修正のたびに全HTMLのこの数字も上げる） */
+  var APP_VERSION=233; /* 全ページ共通。OPENING_VERSION と version.json と同じ数字に保つこと（修正のたびに全HTMLのこの数字も上げる） */
   var checking=false, interacted=false, pendingLatest=0, hiddenAt=0, lastCheck=0;
   var isIndex=/(\/|^)(index\.html)?$/.test(location.pathname)||location.pathname.endsWith("/");
   try{ ["pointerdown","keydown"].forEach(function(ev){document.addEventListener(ev,function(){interacted=true;},{once:true,capture:true,passive:true});}); }catch(e){}
@@ -1223,5 +1223,137 @@ window.QuestGradeQueue=(function(){
 window.sendGradeRecord=function(subject,score,total,code,topicsOverride,dateOverride){
   if(window.QuestGradeQueue)QuestGradeQueue.enqueue(subject,score,total,code,topicsOverride,dateOverride,false);
 };
+</script>
+
+<script>
+/* learning-methods-v233: ①思い出す練習（選択肢を見る前に答えを思い浮かべる）②間隔復習（間違えた問題を1日後・3日後・7日後に再出題）③解き方つき例題を先に見てから問題へ */
+(function(){
+  var SUBJECT="社会", PAGE="social-daily.html";
+  var EX_TITLE="例題：地図で場所を言うときの2つの線は？", EX_BODY="解き方：横の線が緯度（南北）、縦の線が経度（東西）。2つが交わる点で場所が決まる。";
+  var KEY="questSpacedReviewV1";
+  function today(){return new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Tokyo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());}
+  function addDays(ds,n){var d=new Date(ds+"T12:00:00Z");d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);}
+  function load(){try{var a=JSON.parse(localStorage.getItem(KEY)||"[]");return Array.isArray(a)?a:[];}catch(e){return[];}}
+  function save(a){try{localStorage.setItem(KEY,JSON.stringify(a.slice(-200)));}catch(e){}}
+  function isChoiceQ(q){if(!q||q.choice===false||q.englishToJapanese===false)return false;return !!(q.choice||q.englishToJapanese||q.formula||(q.choices&&q.choices.length));}
+  function cleanQ(q){try{var c=JSON.parse(JSON.stringify(q));delete c.probe;delete c._spaced;return c;}catch(e){return null;}}
+  var dueCount=0;
+  /* ② 間隔復習: 期日が来た間違い問題を今日のセットへ最大3問差し替える（問数・内緒問題・説明問題は変えない） */
+  try{
+    var items=load(), t=today();
+    var due=items.filter(function(it){return it.page===PAGE&&it.due<=t&&it.q&&it.q.prompt;})
+                 .sort(function(a,b){return a.due<b.due?-1:1;});
+    var usedSlots={};
+    due.slice(0,3).forEach(function(it){
+      var wantChoice=isChoiceQ(it.q), slot=-1;
+      for(var i=questions.length-1;i>=0;i--){
+        if(usedSlots[i])continue;
+        var q=questions[i];
+        if(!q||q.probe||q.explain||q._spaced)continue;
+        if(questions.some(function(x){return x&&x.prompt===it.q.prompt;})) {slot=-2;break;}
+        if(isChoiceQ(q)===wantChoice){slot=i;break;}
+      }
+      if(slot>=0){
+        var nq=cleanQ(it.q); if(!nq)return;
+        nq._spaced={id:it.id,stage:it.stage};
+        questions[slot]=nq; usedSlots[slot]=1; dueCount++;
+      }
+    });
+  }catch(e){}
+  /* ③ 解き方つき例題＋今日の学び方をスタート画面に表示 */
+  try{
+    var startBtn=document.getElementById("startButton");
+    if(startBtn&&!document.getElementById("workedExampleBox")){
+      var box=document.createElement("div");
+      box.id="workedExampleBox";
+      box.style.cssText="text-align:left;background:#fff8e1;border:2px solid #f2c94c;border-radius:12px;padding:8px 10px;margin:8px 0;font-size:14px;line-height:1.55";
+      box.innerHTML="<b>📘 解き方つき例題</b>（先に見てから、似た問題に挑戦しよう）<br>"+EX_TITLE+"<br>"+EX_BODY+
+        "<br><span style='opacity:.85'>🧠 選択問題は、選択肢を見る前にまず答えを思い浮かべてね。"+
+        (dueCount?"<br>🔁 今日は間隔復習が"+dueCount+"問入っているよ（間違えた問題の1日後・3日後・7日後の復習）。":"<br>🔁 間違えた問題は、1日後・3日後・7日後にまた出るよ。")+"</span>";
+      startBtn.parentNode.insertBefore(box,startBtn);
+    }
+  }catch(e){}
+  /* ② 記録: 答えた結果で間隔復習の予定を更新する */
+  try{
+    if(window.QuestQuestionRecord&&QuestQuestionRecord.add&&!QuestQuestionRecord._spacedWrapped){
+      var origAdd=QuestQuestionRecord.add;
+      QuestQuestionRecord.add=function(subject,topic,prompt,answer,userAnswer,correct,extra){
+        var r=origAdd.apply(this,arguments);
+        try{
+          var q=(typeof questions!=="undefined"&&typeof current!=="undefined")?questions[current]:null;
+          if(!q||q.probe)return r;
+          var items=load(), t=today();
+          if(q._spaced){
+            var it=null;
+            items.forEach(function(x){if(x.id===q._spaced.id)it=x;});
+            if(it){
+              if(!correct){it.stage=1;it.due=addDays(t,1);}
+              else if(it.stage===1){it.stage=3;it.due=addDays(t,2);}
+              else if(it.stage===3){it.stage=7;it.due=addDays(t,4);}
+              else{items=items.filter(function(x){return x.id!==it.id;});}
+              save(items);
+            }
+          }else if(!correct&&!q.explain){
+            var id=PAGE+"|"+String(q.prompt||prompt);
+            var found=null;
+            items.forEach(function(x){if(x.id===id)found=x;});
+            var cq=cleanQ(q);
+            if(cq){
+              if(found){found.q=cq;found.stage=1;found.due=addDays(t,1);}
+              else items.push({id:id,subject:subject||SUBJECT,page:PAGE,stage:1,due:addDays(t,1),q:cq});
+              save(items);
+            }
+          }
+        }catch(e){}
+        return r;
+      };
+      QuestQuestionRecord._spacedWrapped=true;
+    }
+  }catch(e){}
+  /* ① 思い出す練習: 選択問題では選択肢を隠し、思い浮かべてから開く。記述はそのまま思い出して書く。 */
+  var lastKey="";
+  function setupRecall(){
+    try{
+      var quiz=document.getElementById("quizScreen");
+      if(!quiz||quiz.classList.contains("hidden"))return;
+      var counter=document.getElementById("counter");
+      var q=(typeof questions!=="undefined"&&typeof current!=="undefined")?questions[current]:null;
+      var key=(counter?counter.textContent:"")+"|"+(q?q.prompt:"");
+      if(key===lastKey)return;
+      var choices=document.getElementById("choices")||document.getElementById("choiceBox");
+      if(!choices)return;
+      lastKey=key;
+      var old=document.getElementById("recallBar"); if(old)old.remove();
+      choices.style.visibility="";
+      var choiceVisible=!choices.classList.contains("hidden")&&choices.children.length>0;
+      var bar=document.createElement("div");
+      bar.id="recallBar";
+      bar.style.cssText="margin:6px 0;padding:7px 9px;border-radius:10px;background:#eef4ff;border:1.5px solid #7aa7ff;font-size:14px;line-height:1.45;text-align:center";
+      var spacedLabel=(q&&q._spaced)?"🔁 間隔復習（"+q._spaced.stage+"日後の復習）　":"";
+      if(choiceVisible){
+        choices.style.visibility="hidden";
+        bar.innerHTML=spacedLabel+"🧠 まず答えを思い浮かべてみよう<br>";
+        var btn=document.createElement("button");
+        btn.type="button"; btn.textContent="思い浮かべた！選択肢を見る";
+        btn.style.cssText="margin-top:4px;padding:7px 14px;font-size:15px;font-weight:700;border-radius:999px";
+        btn.addEventListener("click",function(){choices.style.visibility="";bar.remove();});
+        bar.appendChild(btn);
+      }else{
+        bar.textContent=spacedLabel+"🧠 まず思い出してから書こう";
+      }
+      choices.parentNode.insertBefore(bar,choices);
+    }catch(e){}
+  }
+  try{
+    var target=document.getElementById("questionText");
+    if(target&&window.MutationObserver){
+      new MutationObserver(function(){setupRecall();}).observe(target,{childList:true,characterData:true,subtree:true});
+    }
+    var sb=document.getElementById("startButton");
+    if(sb)sb.addEventListener("click",function(){lastKey="";setTimeout(setupRecall,0);});
+    var nb=document.getElementById("nextButton");
+    if(nb)nb.addEventListener("click",function(){setTimeout(setupRecall,0);});
+  }catch(e){}
+})();
 </script>
 </body></html>
