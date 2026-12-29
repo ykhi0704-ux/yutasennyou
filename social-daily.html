@@ -2,9 +2,9 @@
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>毎日社会クエスト</title>
-<script>/* auto-update-v2 (ver.229): 開いた時・戻ってきた時・スタート/一覧ボタンを押した時に最新版か確認し、古ければ自動で最新版へ。キャッシュクリアや?v=付きリンクを毎回使わなくてよい。成績・ゴールド等のlocalStorageは消さない */
+<script>/* auto-update-v2 (ver.230): 開いた時・戻ってきた時・スタート/一覧ボタンを押した時に最新版か確認し、古ければ自動で最新版へ。キャッシュクリアや?v=付きリンクを毎回使わなくてよい。成績・ゴールド等のlocalStorageは消さない */
 (function(){
-  var APP_VERSION=229; /* 全ページ共通。OPENING_VERSION と version.json と同じ数字に保つこと（修正のたびに全HTMLのこの数字も上げる） */
+  var APP_VERSION=230; /* 全ページ共通。OPENING_VERSION と version.json と同じ数字に保つこと（修正のたびに全HTMLのこの数字も上げる） */
   var checking=false, interacted=false, pendingLatest=0, hiddenAt=0, lastCheck=0;
   var isIndex=/(\/|^)(index\.html)?$/.test(location.pathname)||location.pathname.endsWith("/");
   try{ ["pointerdown","keydown"].forEach(function(ev){document.addEventListener(ev,function(){interacted=true;},{once:true,capture:true,passive:true});}); }catch(e){}
@@ -159,13 +159,13 @@ input{width:100%;font:inherit;font-size:22px;font-weight:900;padding:12px;border
 .mapHintText .mapTitle{font-size:12px;color:var(--muted)}
 @media (max-width:480px){.mapHint svg{height:88px}.mapHintText{font-size:12px}.question{font-size:22px}}
 #nextButton{position:sticky;bottom:10px;width:100%;font-size:20px;padding:14px;margin-top:12px;background:#20b486}
-</style></head><body><main>
+</style><style>/* six-choices-v230: 6択でもスマホ1画面に収まるよう少し詰める */.choices,.choiceGrid{display:grid!important;grid-template-columns:1fr 1fr!important;gap:5px!important}.choice,.choices button,.choiceGrid button{min-height:38px!important;padding:6px 4px!important;font-size:14px!important;margin:0!important}</style></head><body><main>
 <section id="startScreen" class="card">
 <div class="row"><span class="bossEmoji" aria-hidden="true">🗾</span><div>
 <span class="badge">中1・中2 社会クエスト</span>
 <h1>毎日社会クエスト</h1><p id="todayLabel" class="muted" style="margin:2px 0"></p></div></div>
 <div class="mission"><b>今日のミッション　20問クリアしよう</b>
-<p class="muted" style="margin:4px 0">歴史・地理・公民を合わせて毎日20問（地理のテスト対策を厚く、歴史・公民も入るよ）。 前半10問は4択、後半10問は記述。地理・歴史では小さな地図（日本は日本地図、世界は世界地図）とF1ヒントが出るよ。難易度は記録に合わせて自動調整（約7割正解が目標）だよ。</p></div>
+<p class="muted" style="margin:4px 0">歴史・地理・公民を合わせて毎日20問（地理のテスト対策を厚く、歴史・公民も入るよ）。 前半10問は6択、後半10問は記述。地理・歴史では小さな地図（日本は日本地図、世界は世界地図）とF1ヒントが出るよ。難易度は記録に合わせて自動調整（約7割正解が目標）だよ。</p></div>
 <button id="startButton" type="button">今日の問題を始める</button>
 <p id="lastResult" class="muted small"></p>
 <p class="small"><a href="index.html">← トップ画面へ戻る</a></p>
@@ -423,7 +423,7 @@ function socMakeTestQuestions(rng,dateKey,shuffle){
 function makeQuestions(dateKey){
   const rng=mulberry32(hashSeed("social-daily-v1:"+dateKey));
   const shuffle=a=>{const x=a.slice();for(let i=x.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[x[i],x[j]]=[x[j],x[i]];}return x;};
-  /* 基礎8問（歴史4・公民3・地理1）＋地理テスト対策12問（4択6＋記述6）、3日周期で段階が回る。合計20問・前半10問4択・後半10問記述 */
+  /* 基礎8問（歴史4・公民3・地理1）＋地理テスト対策12問（6択6＋記述6）、3日周期で段階が回る。合計20問・前半10問6択・後半10問記述 */
   const bc=pick(CHOICE,4,rng,{"歴史":2,"公民":1,"地理":1}).map(([topic,lv,prompt,answer,choices,exp])=>({topic,lv,prompt,answer,choices:shuffle(choices),exp,choice:true,html:""}));
   const bt=pick(TYPED,4,rng,{"歴史":2,"公民":2}).map(([topic,lv,prompt,answer,variants,display,exp])=>({topic,lv,prompt,answer,variants,exp,choice:false,html:""}));
   const test=socMakeTestQuestions(rng,dateKey,shuffle);
@@ -589,9 +589,50 @@ function socRenderMap(q,revealed){
 
 const dateKey=todayInJapan();
 const questions=makeQuestions(dateKey);
+
+/* six-choices-v230: 6択を6択へ。増やす2つは同じ教科の他の問題の選択肢から、答え・既存選択肢と重ならないものを選ぶ。True/Falseと並べ替え(formula)はそのまま。 */
+function expandChoices6(qs){
+  const pool=[];
+  qs.forEach(q=>{ const tp=q.topic||q.category||q.subject||"";
+    (q.choices||[]).forEach(c=>{ if(typeof c==="string"&&c&&!pool.some(p=>p.c===c&&p.tp===tp)) pool.push({c:c,tp:tp}); });
+    if(typeof q.answer==="string"&&q.answer&&!pool.some(p=>p.c===q.answer&&p.tp===tp)) pool.push({c:q.answer,tp:tp}); });
+  const cls=s=>/^[A-Za-z][A-Za-z '\-]*$/.test(s)?"en":(/^[0-9+\-−×÷=().,%\/: ]+$/.test(s)?"num":"ja");
+  const hash=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;};
+  qs.forEach(q=>{
+    if(!q.choices||q.formula||q.choices.length<3||q.choices.length>=6) return;
+    if(q.choices.every(c=>/^(True|False)$/i.test(String(c)))) return;
+    const correctText=typeof q.answer==="number"?q.choices[q.answer-1]:q.answer;
+    const counts={}; q.choices.forEach(c=>{const k=cls(String(c));counts[k]=(counts[k]||0)+1;});
+    const want=Object.keys(counts).sort((a,b)=>counts[b]-counts[a])[0];
+    const seed=hash(String(q.prompt||"")+String(correctText||""));
+    const tp=q.topic||q.category||q.subject||"";
+    const base=pool.map(p=>p.c).filter((c,i,a)=>a.indexOf(c)===i);
+    const sameTp=pool.filter(p=>p.tp===tp).map(p=>p.c);
+    let cand=sameTp.filter(c=>!q.choices.includes(c)&&c!==correctText&&!(q.variants||[]).includes(c)&&cls(c)===want);
+    if(cand.length<2) cand=base.filter(c=>!q.choices.includes(c)&&c!==correctText&&!(q.variants||[]).includes(c)&&cls(c)===want);
+    if(cand.length<2) cand=base.filter(c=>!q.choices.includes(c)&&c!==correctText&&!(q.variants||[]).includes(c));
+    cand.sort((a,b)=>{
+      const la=Math.abs(a.length-String(correctText||"").length), lb=Math.abs(b.length-String(correctText||"").length);
+      if(la!==lb) return la-lb;
+      return (hash(a+seed)%1000)-(hash(b+seed)%1000);
+    });
+    // 長さが近い候補の上位から決定的に2つ選ぶ（毎回同じ並び）
+    const top=cand.slice(0,Math.min(8,cand.length));
+    top.sort((a,b)=>(hash(a+"#"+seed)%1000)-(hash(b+"#"+seed)%1000));
+    const add=top.slice(0,6-q.choices.length);
+    if(!add.length) return;
+    q.choices=q.choices.concat(add);
+    // 決定的シャッフル
+    let s=seed||1; const rnd=()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296;};
+    for(let i=q.choices.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[q.choices[i],q.choices[j]]=[q.choices[j],q.choices[i]];}
+    if(typeof q.answer==="number") q.answer=q.choices.indexOf(correctText)+1;
+  });
+  return qs;
+}
+expandChoices6(questions);
 let current=0,score=0,answered=false,missed=[];
 $("todayLabel").textContent=dateKey+" の問題です。基礎と地理のテスト対策を合わせて"+questions.length+"問出ます。";
-(function(){var m=document.querySelector(".mission b");if(m)m.textContent="今日のミッション　"+questions.length+"問クリアしよう";var pp=document.querySelector(".mission .muted");if(pp)pp.textContent=pp.textContent.replace("毎日20問","毎日"+questions.length+"問").replace("前半10問は4択、後半10問は記述","前半は4択、後半は記述");})();
+(function(){var m=document.querySelector(".mission b");if(m)m.textContent="今日のミッション　"+questions.length+"問クリアしよう";var pp=document.querySelector(".mission .muted");if(pp)pp.textContent=pp.textContent.replace("毎日20問","毎日"+questions.length+"問").replace("前半10問は6択、後半10問は記述","前半は6択、後半は記述");})();
 function showLastResult(){const s=readJSON(LAST_KEY,null);if(s)$("lastResult").textContent="前回の記録："+s.date+" に "+s.score+"/"+s.total+" 問正解";}
 showLastResult();
 let voiceText="";
@@ -613,13 +654,13 @@ function renderQuestion(){
   try{speechSynthesis.cancel();}catch(e){}
   const q=questions[current];answered=false;
   $("categoryBadge").textContent=q.topic;
-  $("typeBadge").textContent=q.choice?"4択":"記述";
+  $("typeBadge").textContent=q.choice?"6択":"記述";
   $("counter").textContent=(current+1)+" / "+questions.length+" 問";
   $("progress").style.width=(current/questions.length*100)+"%";
   $("questionText").textContent=q.prompt;
   $("questionFigure").innerHTML=q.html||"";
   socRenderMap(q,false);
-  $("questionSub").textContent=q.choice?"正しいものを選ぼう（4択）":"答えを書こう（記述）";
+  $("questionSub").textContent=q.choice?"正しいものを選ぼう（6択）":"答えを書こう（記述）";
   $("choices").classList.toggle("hidden",!q.choice);
   $("typingArea").classList.toggle("hidden",q.choice);
   $("answerInput").value="";$("answerInput").disabled=false;

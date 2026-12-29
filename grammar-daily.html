@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>毎日英文法クエスト</title>
-<script>/* auto-update-v2 (ver.229): 開いた時・戻ってきた時・スタート/一覧ボタンを押した時に最新版か確認し、古ければ自動で最新版へ。キャッシュクリアや?v=付きリンクを毎回使わなくてよい。成績・ゴールド等のlocalStorageは消さない */
+<script>/* auto-update-v2 (ver.230): 開いた時・戻ってきた時・スタート/一覧ボタンを押した時に最新版か確認し、古ければ自動で最新版へ。キャッシュクリアや?v=付きリンクを毎回使わなくてよい。成績・ゴールド等のlocalStorageは消さない */
 (function(){
-  var APP_VERSION=229; /* 全ページ共通。OPENING_VERSION と version.json と同じ数字に保つこと（修正のたびに全HTMLのこの数字も上げる） */
+  var APP_VERSION=230; /* 全ページ共通。OPENING_VERSION と version.json と同じ数字に保つこと（修正のたびに全HTMLのこの数字も上げる） */
   var checking=false, interacted=false, pendingLatest=0, hiddenAt=0, lastCheck=0;
   var isIndex=/(\/|^)(index\.html)?$/.test(location.pathname)||location.pathname.endsWith("/");
   try{ ["pointerdown","keydown"].forEach(function(ev){document.addEventListener(ev,function(){interacted=true;},{once:true,capture:true,passive:true});}); }catch(e){}
@@ -352,7 +352,7 @@ window.QuestAdaptive = (function(){
           isWeak:isWeak, isStrong:isStrong, pick:pick, adjustCounts:adjustCounts};
 })();
 </script>
-</head>
+<style>/* six-choices-v230: 6択でもスマホ1画面に収まるよう少し詰める */.choices,.choiceGrid{display:grid!important;grid-template-columns:1fr 1fr!important;gap:5px!important}.choice,.choices button,.choiceGrid button{min-height:38px!important;padding:6px 4px!important;font-size:14px!important;margin:0!important}</style></head>
 <body>
 <main>
   <section id="startScreen" class="card">
@@ -646,14 +646,14 @@ function pickStage(pool, n, stage, shuffle){
   const stage = testStageOf(dateKey);
   const choiceQs = pickStage(CHOICE_STEP, 6, stage, shuffle).map(([topic,prompt,answer,choices,jp,exp]) => ({
     topic, choice:true, prompt, answer, choices:shuffle(choices), jp, exp,
-    sub:"空欄に入るものを選ぼう（4択）　意味：" + jp, hideSpeak:true, badge:"空欄",
+    sub:"空欄に入るものを選ぼう（6択）　意味：" + jp, hideSpeak:true, badge:"空欄",
     sentence: prompt.replace("___", answer)
   }));
   const stepFormulaQs = pickStage(FORMULA_STEP, 4, stage, shuffle).map(toFormula);
   const readingQs = pickStage(READING_STEP, 2, stage, shuffle).map(([passage,question,answer,choices,exp]) => ({
     topic:"長文読解", choice:true, prompt:passage + "\n\n" + question, answer,
     choices:shuffle(choices), jp:"本文の内容に合うものを選ぼう", exp,
-    sub: choices.length === 2 ? "本文に合っていれば True、合っていなければ False" : "本文の内容に合うものを選ぼう（4択）",
+    sub: choices.length === 2 ? "本文に合っていれば True、合っていなければ False" : "本文の内容に合うものを選ぼう（6択）",
     hideSpeak:true, badge:"長文", sentence:"答え：" + answer
   }));
   const baseQs = [...formulaQs, ...choiceQs, ...stepFormulaQs, ...readingQs];
@@ -661,14 +661,14 @@ function pickStage(pool, n, stage, shuffle){
     const usedPrompt = new Set(baseQs.map((q) => q.prompt));
     const extraChoice = shuffle(CHOICE_STEP.filter((q) => q[6] === 2 && !usedPrompt.has(q[1]))).slice(0, 3)
       .map(([topic,prompt,answer,choices,jp,exp]) => ({ topic, choice:true, prompt, answer, choices:shuffle(choices), jp, exp,
-        sub:"空欄に入るものを選ぼう（4択）　意味：" + jp, hideSpeak:true, badge:"空欄", probe:"term2-2026",
+        sub:"空欄に入るものを選ぼう（6択）　意味：" + jp, hideSpeak:true, badge:"空欄", probe:"term2-2026",
         sentence: prompt.replace("___", answer) }));
     const extraFormula = shuffle(FORMULA_STEP.filter((q) => q[4] === 2 && !usedPrompt.has(q[2]))).slice(0, 1)
       .map((q) => { const f = toFormula(q); f.probe = "term2-2026"; return f; });
     const extraReading = shuffle(READING_STEP.filter((q) => q[5] === 2 && !baseQs.some((b) => b.prompt.indexOf(q[0]) >= 0))).slice(0, 1)
       .map(([passage,question,answer,choices,exp]) => ({ topic:"長文読解", choice:true, prompt:passage + "\n\n" + question, answer,
         choices:shuffle(choices), jp:"本文の内容に合うものを選ぼう", exp, probe:"term2-2026",
-        sub: choices.length === 2 ? "本文に合っていれば True、合っていなければ False" : "本文の内容に合うものを選ぼう（4択）",
+        sub: choices.length === 2 ? "本文に合っていれば True、合っていなければ False" : "本文の内容に合うものを選ぼう（6択）",
         hideSpeak:true, badge:"長文", sentence:"答え：" + answer }));
     return shuffle([...baseQs, ...extraChoice, ...extraFormula, ...extraReading]);
   }
@@ -686,6 +686,47 @@ function todayInJapan() {
 
 const dateKey = todayInJapan();
 const questions = makeQuestions(dateKey);
+
+/* six-choices-v230: 6択を6択へ。増やす2つは同じ教科の他の問題の選択肢から、答え・既存選択肢と重ならないものを選ぶ。True/Falseと並べ替え(formula)はそのまま。 */
+function expandChoices6(qs){
+  const pool=[];
+  qs.forEach(q=>{ const tp=q.topic||q.category||q.subject||"";
+    (q.choices||[]).forEach(c=>{ if(typeof c==="string"&&c&&!pool.some(p=>p.c===c&&p.tp===tp)) pool.push({c:c,tp:tp}); });
+    if(typeof q.answer==="string"&&q.answer&&!pool.some(p=>p.c===q.answer&&p.tp===tp)) pool.push({c:q.answer,tp:tp}); });
+  const cls=s=>/^[A-Za-z][A-Za-z '\-]*$/.test(s)?"en":(/^[0-9+\-−×÷=().,%\/: ]+$/.test(s)?"num":"ja");
+  const hash=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;};
+  qs.forEach(q=>{
+    if(!q.choices||q.formula||q.choices.length<3||q.choices.length>=6) return;
+    if(q.choices.every(c=>/^(True|False)$/i.test(String(c)))) return;
+    const correctText=typeof q.answer==="number"?q.choices[q.answer-1]:q.answer;
+    const counts={}; q.choices.forEach(c=>{const k=cls(String(c));counts[k]=(counts[k]||0)+1;});
+    const want=Object.keys(counts).sort((a,b)=>counts[b]-counts[a])[0];
+    const seed=hash(String(q.prompt||"")+String(correctText||""));
+    const tp=q.topic||q.category||q.subject||"";
+    const base=pool.map(p=>p.c).filter((c,i,a)=>a.indexOf(c)===i);
+    const sameTp=pool.filter(p=>p.tp===tp).map(p=>p.c);
+    let cand=sameTp.filter(c=>!q.choices.includes(c)&&c!==correctText&&!(q.variants||[]).includes(c)&&cls(c)===want);
+    if(cand.length<2) cand=base.filter(c=>!q.choices.includes(c)&&c!==correctText&&!(q.variants||[]).includes(c)&&cls(c)===want);
+    if(cand.length<2) cand=base.filter(c=>!q.choices.includes(c)&&c!==correctText&&!(q.variants||[]).includes(c));
+    cand.sort((a,b)=>{
+      const la=Math.abs(a.length-String(correctText||"").length), lb=Math.abs(b.length-String(correctText||"").length);
+      if(la!==lb) return la-lb;
+      return (hash(a+seed)%1000)-(hash(b+seed)%1000);
+    });
+    // 長さが近い候補の上位から決定的に2つ選ぶ（毎回同じ並び）
+    const top=cand.slice(0,Math.min(8,cand.length));
+    top.sort((a,b)=>(hash(a+"#"+seed)%1000)-(hash(b+"#"+seed)%1000));
+    const add=top.slice(0,6-q.choices.length);
+    if(!add.length) return;
+    q.choices=q.choices.concat(add);
+    // 決定的シャッフル
+    let s=seed||1; const rnd=()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296;};
+    for(let i=q.choices.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[q.choices[i],q.choices[j]]=[q.choices[j],q.choices[i]];}
+    if(typeof q.answer==="number") q.answer=q.choices.indexOf(correctText)+1;
+  });
+  return qs;
+}
+expandChoices6(questions);
 (function(){const t=document.querySelector(".missionTitle");
  if(t)t.textContent="今日のミッション　"+questions.length+"問クリアしよう";})();
 let current = 0;
@@ -884,7 +925,7 @@ function renderQuestion() {
   const q = questions[current];
   answered = false;
   $("categoryBadge").textContent = q.topic;
-  $("typeBadge").textContent = q.badge || (q.formula ? "並べ替え" : (q.choice ? "4択" : "記述"));
+  $("typeBadge").textContent = q.badge || (q.formula ? "並べ替え" : (q.choice ? "6択" : "記述"));
   $("counter").textContent = `${current + 1} / ${questions.length} 問`;
   $("progress").style.width = `${(current / questions.length) * 100}%`;
   const boss = BOSS_BY_CATEGORY[q.topic] || ["ブンポウモン", "#ff7fab", "文法"];
@@ -897,7 +938,7 @@ function renderQuestion() {
   formulaStep = 0; formulaFirstTry = 0; formulaStepWrong = false;
   $("questionSub").textContent = q.sub || (q.formula
     ? "下の" + q.choices.length + "つの言葉を、正しい順番に押してね。まず1番目の言葉はどれ？"
-    : (q.choice ? "空欄に入るものを選ぼう（4択）" : "空欄に入る英語を書こう（記述）") + "　意味：" + q.jp);
+    : (q.choice ? "空欄に入るものを選ぼう（6択）" : "空欄に入る英語を書こう（記述）") + "　意味：" + q.jp);
   $("choices").classList.toggle("hidden", !q.choice);
   $("typingArea").classList.toggle("hidden", q.choice);
   $("answerInput").value = "";
@@ -1115,7 +1156,7 @@ $("retryButton").addEventListener("click", () => {
     box.textContent="🧔 おじさん："+lines[i++%lines.length];
     box.style.transform="translateY(0)";
     document.body.classList.remove("ojisan-shake"); void document.body.offsetWidth; document.body.classList.add("ojisan-shake");
-    // 4択ボタンの並びをシャッフルして邪魔する（答え判定はそのまま）
+    // 6択ボタンの並びをシャッフルして邪魔する（答え判定はそのまま）
     document.querySelectorAll(".choices,.choiceGrid").forEach(c=>{
       const kids=[...c.children]; if(kids.length>1){kids.sort(()=>Math.random()-.5).forEach(k=>c.appendChild(k));}
     });

@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>毎日勉強クエスト</title>
-  <script>/* auto-update-v2 (ver.229): 開いた時・戻ってきた時・スタート/一覧ボタンを押した時に最新版か確認し、古ければ自動で最新版へ。キャッシュクリアや?v=付きリンクを毎回使わなくてよい。成績・ゴールド等のlocalStorageは消さない */
+  <script>/* auto-update-v2 (ver.230): 開いた時・戻ってきた時・スタート/一覧ボタンを押した時に最新版か確認し、古ければ自動で最新版へ。キャッシュクリアや?v=付きリンクを毎回使わなくてよい。成績・ゴールド等のlocalStorageは消さない */
 (function(){
-  var APP_VERSION=229; /* 全ページ共通。OPENING_VERSION と version.json と同じ数字に保つこと（修正のたびに全HTMLのこの数字も上げる） */
+  var APP_VERSION=230; /* 全ページ共通。OPENING_VERSION と version.json と同じ数字に保つこと（修正のたびに全HTMLのこの数字も上げる） */
   var checking=false, interacted=false, pendingLatest=0, hiddenAt=0, lastCheck=0;
   var isIndex=/(\/|^)(index\.html)?$/.test(location.pathname)||location.pathname.endsWith("/");
   try{ ["pointerdown","keydown"].forEach(function(ev){document.addEventListener(ev,function(){interacted=true;},{once:true,capture:true,passive:true});}); }catch(e){}
@@ -641,7 +641,7 @@ body.manualLock{overflow:hidden} /* fixes-v187: 説明書表示中は背景固�
 <noscript><style>#openingScreen{display:none}</style></noscript>
 <script>
 (function(){
-  var OPENING_VERSION=229; /* night-test-v226: 夜の追加テスト（6教科×10問=全60問） */ /* auto-update-v2: 開いた時・復帰時・スタート/一覧ボタンで最新版チェック、キャッシュクリア不要に */ /* sudoku-pink-v223: 数独ボタンはスタート／クエスト一覧と同じ横長丸ボタン形でピンク */ /* opening-balance-v221: スタート画面を中央揃えに配置し直し */ /* code-hide-v220: 統合済み端末ではコード入力欄と統合済み表示を出さない */ /* auto-voice-v219: 正解で「正解！」・不正解で解説を自動読み上げ＋切り替え */ /* question-voice-v218: 全教科に問題の読み上げボタン */ /* soc-test-step-v217: 社会期末テスト対策を社会クエストへ段階導入 */ /* sci-test-step-v216: 理科期末テスト対策を理科クエストへ段階導入 */ /* jpn-test-step-v215: 国語期末テスト対策を国語クエストへ段階導入 */ /* eng-test-step-v214: 英語期末テスト対策を英単語・英文法へ段階導入 */ /* auto-update-v1 */ /* cache-clear-v1: キャッシュクリアボタン */ /* math-test-step-v213: 期末テスト対策を数学クエストへ段階導入 /* code-label-v212: コード入力表示（個人名なし） */ /* merge-v7: 統合ボタンを表示中のバッジ横へ（hero非表示で見えなかった不具合修正） */ /* question-record-v1: 問題・間違えた問題・難易度Lvの記録 */ /* バージョン表記: 修正のたびにこの数字を1増やす（GitHubのコミット数に合わせる） */
+  var OPENING_VERSION=230; /* night-test-v226: 夜の追加テスト（6教科×10問=全60問） */ /* auto-update-v2: 開いた時・復帰時・スタート/一覧ボタンで最新版チェック、キャッシュクリア不要に */ /* sudoku-pink-v223: 数独ボタンはスタート／クエスト一覧と同じ横長丸ボタン形でピンク */ /* opening-balance-v221: スタート画面を中央揃えに配置し直し */ /* code-hide-v220: 統合済み端末ではコード入力欄と統合済み表示を出さない */ /* auto-voice-v219: 正解で「正解！」・不正解で解説を自動読み上げ＋切り替え */ /* question-voice-v218: 全教科に問題の読み上げボタン */ /* soc-test-step-v217: 社会期末テスト対策を社会クエストへ段階導入 */ /* sci-test-step-v216: 理科期末テスト対策を理科クエストへ段階導入 */ /* jpn-test-step-v215: 国語期末テスト対策を国語クエストへ段階導入 */ /* eng-test-step-v214: 英語期末テスト対策を英単語・英文法へ段階導入 */ /* auto-update-v1 */ /* cache-clear-v1: キャッシュクリアボタン */ /* math-test-step-v213: 期末テスト対策を数学クエストへ段階導入 /* code-label-v212: コード入力表示（個人名なし） */ /* merge-v7: 統合ボタンを表示中のバッジ横へ（hero非表示で見えなかった不具合修正） */ /* question-record-v1: 問題・間違えた問題・難易度Lvの記録 */ /* バージョン表記: 修正のたびにこの数字を1増やす（GitHubのコミット数に合わせる） */
   var versionEl=document.getElementById("openingVersion");
   if(versionEl)versionEl.textContent="ver."+OPENING_VERSION;
   /* 季節感: 12月・1月だけ雪がちらつく（Asia/Tokyoの月で自動切替） */
@@ -801,9 +801,9 @@ body.manualLock{overflow:hidden} /* fixes-v187: 説明書表示中は背景固�
         <div id="englishBoss" aria-hidden="true"></div>
         <div class="stars" aria-hidden="true">★★★</div>
         <div class="appTitle">毎日英単語クエスト</div>
-        <p class="appDesc">中学英単語が毎日20問。前半は4択、後半は記述だよ。</p>
+        <p class="appDesc">中学英単語が毎日20問。前半は6択、後半は記述だよ。</p>
         <span class="badge blue">20問</span>
-        <span class="badge">4択＋記述</span>
+        <span class="badge">6択＋記述</span>
         <div id="englishStatus" class="status"></div>
         <p style="margin:16px 0 0"><span class="go blue">▶ スタート</span></p>
       </a>
@@ -812,9 +812,9 @@ body.manualLock{overflow:hidden} /* fixes-v187: 説明書表示中は背景固�
         <div id="grammarBoss" aria-hidden="true"></div>
         <div class="stars" aria-hidden="true">★★★</div>
         <div class="appTitle">毎日英文法クエスト</div>
-        <p class="appDesc">中学英文法クエスト。4択・記述・定式ゲーム（A+B+C）だよ。</p>
+        <p class="appDesc">中学英文法クエスト。6択・記述・定式ゲーム（A+B+C）だよ。</p>
         <span class="badge green2">20問</span>
-        <span class="badge">4択＋記述</span>
+        <span class="badge">6択＋記述</span>
         <div id="grammarStatus" class="status"></div>
         <p style="margin:16px 0 0"><span class="go green2">▶ スタート</span></p>
       </a>
@@ -823,9 +823,9 @@ body.manualLock{overflow:hidden} /* fixes-v187: 説明書表示中は背景固�
         <div id="japaneseBoss" aria-hidden="true"></div>
         <div class="stars" aria-hidden="true">★★★</div>
         <div class="appTitle">毎日国語クエスト</div>
-        <p class="appDesc">中2レベルの国語が毎日20問。前半10問は4択、後半10問は記述だよ。</p>
+        <p class="appDesc">中2レベルの国語が毎日20問。前半10問は6択、後半10問は記述だよ。</p>
         <span class="badge pink">20問</span>
-        <span class="badge">4択＋記述</span>
+        <span class="badge">6択＋記述</span>
         <div id="japaneseStatus" class="status"></div>
         <p style="margin:16px 0 0"><span class="go">▶ スタート</span></p>
       </a>
@@ -833,18 +833,18 @@ body.manualLock{overflow:hidden} /* fixes-v187: 説明書表示中は背景固�
         <span class="boss" style="background:#ffd8a8">🗾</span>
         <div class="stars" aria-hidden="true">★★★</div>
         <div class="appTitle">毎日社会クエスト</div>
-        <p class="appDesc">歴史・地理・公民を合わせて毎日20問。前半10問は4択、後半10問は記述だよ。</p>
+        <p class="appDesc">歴史・地理・公民を合わせて毎日20問。前半10問は6択、後半10問は記述だよ。</p>
         <span class="badge pink">20問</span>
-        <span class="badge">4択＋記述</span>
+        <span class="badge">6択＋記述</span>
         <p style="margin:16px 0 0"><span class="go">▶ スタート</span></p>
       </a>
       <a class="app" href="science-daily.html?v=196">
         <span class="boss" style="background:#b2f2bb">🔬</span>
         <div class="stars" aria-hidden="true">★★★</div>
         <div class="appTitle">毎日理科クエスト</div>
-        <p class="appDesc">中1・中2の生物・化学・物理・地学が毎日20問。前半10問は4択、後半10問は記述だよ。</p>
+        <p class="appDesc">中1・中2の生物・化学・物理・地学が毎日20問。前半10問は6択、後半10問は記述だよ。</p>
         <span class="badge pink">20問</span>
-        <span class="badge">4択＋記述</span>
+        <span class="badge">6択＋記述</span>
         <p style="margin:16px 0 0"><span class="go">▶ スタート</span></p>
       </a>
       <a class="app" href="sudoku-daily.html">
@@ -1525,8 +1525,8 @@ document.querySelectorAll(".apps .app").forEach(function(card){
  if(!/(math|english|grammar|japanese|social|science)-daily\.html/.test(href))return;
  card.querySelectorAll(".appDesc,.badge").forEach(function(el){
   el.textContent=el.textContent.replace(/毎日(10|15|20|25|30)問/g,"毎日"+n+"問").replace(/^(10|15|20|25|30)問$/,n+"問")
-   .replace("前半5問は4択、後半5問は記述","前半は4択、後半は記述")
-   .replace("前半10問は4択、後半10問は記述","前半は4択、後半は記述");});});
+   .replace("前半5問は6択、後半5問は記述","前半は6択、後半は記述")
+   .replace("前半10問は6択、後半10問は記述","前半は6択、後半は記述");});});
 })();
 </script>
 <script>

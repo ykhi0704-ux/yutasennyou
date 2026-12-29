@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>復習クエスト</title>
-<script>/* auto-update-v2 (ver.229): 開いた時・戻ってきた時・スタート/一覧ボタンを押した時に最新版か確認し、古ければ自動で最新版へ。キャッシュクリアや?v=付きリンクを毎回使わなくてよい。成績・ゴールド等のlocalStorageは消さない */
+<script>/* auto-update-v2 (ver.230): 開いた時・戻ってきた時・スタート/一覧ボタンを押した時に最新版か確認し、古ければ自動で最新版へ。キャッシュクリアや?v=付きリンクを毎回使わなくてよい。成績・ゴールド等のlocalStorageは消さない */
 (function(){
-  var APP_VERSION=229; /* 全ページ共通。OPENING_VERSION と version.json と同じ数字に保つこと（修正のたびに全HTMLのこの数字も上げる） */
+  var APP_VERSION=230; /* 全ページ共通。OPENING_VERSION と version.json と同じ数字に保つこと（修正のたびに全HTMLのこの数字も上げる） */
   var checking=false, interacted=false, pendingLatest=0, hiddenAt=0, lastCheck=0;
   var isIndex=/(\/|^)(index\.html)?$/.test(location.pathname)||location.pathname.endsWith("/");
   try{ ["pointerdown","keydown"].forEach(function(ev){document.addEventListener(ev,function(){interacted=true;},{once:true,capture:true,passive:true});}); }catch(e){}
@@ -328,7 +328,7 @@ window.QuestAdaptive = (function(){
           isWeak:isWeak, isStrong:isStrong, pick:pick, adjustCounts:adjustCounts};
 })();
 </script>
-</head>
+<style>/* six-choices-v230: 6択でもスマホ1画面に収まるよう少し詰める */.choices,.choiceGrid{display:grid!important;grid-template-columns:1fr 1fr!important;gap:5px!important}.choice,.choices button,.choiceGrid button{min-height:38px!important;padding:6px 4px!important;font-size:14px!important;margin:0!important}</style></head>
 <body>
 <main>
 <section id="startScreen" class="card">
@@ -490,7 +490,7 @@ function makeQuestions(dateKey) {
     ...pool("形容詞", EASY_ADJ).slice(0, 4),
     ...pool("副詞", EASY_ADV).slice(0, 2)
   ];
-  // 前半（4択）と後半（記述）の両方に動詞が入るよう、全体をシャッフルして20問にする
+  // 前半（6択）と後半（記述）の両方に動詞が入るよう、全体をシャッフルして20問にする
   const picked = shuffle(pickedRaw).slice(0, 20);
   return picked.map((entry, index) => {
     const [word, meaning, category] = entry;
@@ -1181,7 +1181,7 @@ function poolOf(make, seeds){
 function buildQuestions(seedText){
   attemptSeed = seedText;
   rng = mulberry32(hashSeed("review-quest:" + seedText));
-  // daily-20q: 英語7問 = 英単語4問（4択2＋記述2）＋英文法3問（4択2＋記述1）
+  // daily-20q: 英語7問 = 英単語4問（6択2＋記述2）＋英文法3問（6択2＋記述1）
   const vocabPool = poolOf(englishMake, 10);
   const vocabCount = {};
   const vocabChoice = pickReview(vocabPool.filter(q=>q.choices && q.choices.length), 2, "英単語", q=>q.category, vocabCount)
@@ -1201,7 +1201,7 @@ function buildQuestions(seedText){
   const mathQs = shuffle(pickReview(mathPool, 7, "数学", q=>q.topic)
     .map(q=>({subject:"数学", statSubject:"数学", topic:q.topic, prompt:q.prompt, answer:q.answer, choices:null, numeric:true, explanation:q.explanation, speechParts:[{text:q.explanation,lang:"ja-JP"}]})));
 
-  // 国語6問（4択3＋記述3）
+  // 国語6問（6択3＋記述3）
   const japanesePool = poolOf(japaneseMake, 10);
   const japaneseCount = {};
   const japaneseQs = shuffle([
@@ -1571,6 +1571,47 @@ function startAttempt(){
   const prevAttempts = loadAttempts();
   if (prevAttempts.length) (prevAttempts[prevAttempts.length-1].questions || []).forEach(q => prevPrompts.add(q.prompt));
   questions = buildQuestions(weekKey + "-attempt" + count);
+
+/* six-choices-v230: 6択を6択へ。増やす2つは同じ教科の他の問題の選択肢から、答え・既存選択肢と重ならないものを選ぶ。True/Falseと並べ替え(formula)はそのまま。 */
+function expandChoices6(qs){
+  const pool=[];
+  qs.forEach(q=>{ const tp=q.topic||q.category||q.subject||"";
+    (q.choices||[]).forEach(c=>{ if(typeof c==="string"&&c&&!pool.some(p=>p.c===c&&p.tp===tp)) pool.push({c:c,tp:tp}); });
+    if(typeof q.answer==="string"&&q.answer&&!pool.some(p=>p.c===q.answer&&p.tp===tp)) pool.push({c:q.answer,tp:tp}); });
+  const cls=s=>/^[A-Za-z][A-Za-z '\-]*$/.test(s)?"en":(/^[0-9+\-−×÷=().,%\/: ]+$/.test(s)?"num":"ja");
+  const hash=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;};
+  qs.forEach(q=>{
+    if(!q.choices||q.formula||q.choices.length<3||q.choices.length>=6) return;
+    if(q.choices.every(c=>/^(True|False)$/i.test(String(c)))) return;
+    const correctText=typeof q.answer==="number"?q.choices[q.answer-1]:q.answer;
+    const counts={}; q.choices.forEach(c=>{const k=cls(String(c));counts[k]=(counts[k]||0)+1;});
+    const want=Object.keys(counts).sort((a,b)=>counts[b]-counts[a])[0];
+    const seed=hash(String(q.prompt||"")+String(correctText||""));
+    const tp=q.topic||q.category||q.subject||"";
+    const base=pool.map(p=>p.c).filter((c,i,a)=>a.indexOf(c)===i);
+    const sameTp=pool.filter(p=>p.tp===tp).map(p=>p.c);
+    let cand=sameTp.filter(c=>!q.choices.includes(c)&&c!==correctText&&!(q.variants||[]).includes(c)&&cls(c)===want);
+    if(cand.length<2) cand=base.filter(c=>!q.choices.includes(c)&&c!==correctText&&!(q.variants||[]).includes(c)&&cls(c)===want);
+    if(cand.length<2) cand=base.filter(c=>!q.choices.includes(c)&&c!==correctText&&!(q.variants||[]).includes(c));
+    cand.sort((a,b)=>{
+      const la=Math.abs(a.length-String(correctText||"").length), lb=Math.abs(b.length-String(correctText||"").length);
+      if(la!==lb) return la-lb;
+      return (hash(a+seed)%1000)-(hash(b+seed)%1000);
+    });
+    // 長さが近い候補の上位から決定的に2つ選ぶ（毎回同じ並び）
+    const top=cand.slice(0,Math.min(8,cand.length));
+    top.sort((a,b)=>(hash(a+"#"+seed)%1000)-(hash(b+"#"+seed)%1000));
+    const add=top.slice(0,6-q.choices.length);
+    if(!add.length) return;
+    q.choices=q.choices.concat(add);
+    // 決定的シャッフル
+    let s=seed||1; const rnd=()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296;};
+    for(let i=q.choices.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[q.choices[i],q.choices[j]]=[q.choices[j],q.choices[i]];}
+    if(typeof q.answer==="number") q.answer=q.choices.indexOf(correctText)+1;
+  });
+  return qs;
+}
+expandChoices6(questions);
   current = 0; score = 0; missedTopics = []; sessionQuestions = [];
   for (const k in sessionTopics) delete sessionTopics[k];
   subjectScore["英語"] = 0; subjectScore["数学"] = 0; subjectScore["国語"] = 0;
@@ -1610,7 +1651,7 @@ $("topButton").addEventListener("click", () => { location.href = "index.html"; }
     box.textContent="🧔 おじさん："+lines[i++%lines.length];
     box.style.transform="translateY(0)";
     document.body.classList.remove("ojisan-shake"); void document.body.offsetWidth; document.body.classList.add("ojisan-shake");
-    // 4択ボタンの並びをシャッフルして邪魔する（答え判定はそのまま）
+    // 6択ボタンの並びをシャッフルして邪魔する（答え判定はそのまま）
     document.querySelectorAll(".choices,.choiceGrid").forEach(c=>{
       const kids=[...c.children]; if(kids.length>1){kids.sort(()=>Math.random()-.5).forEach(k=>c.appendChild(k));}
     });
