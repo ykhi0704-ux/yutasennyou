@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>毎日英単語クエスト</title>
-<script>/* auto-update-v2 (ver.235): 開いた時・戻ってきた時・スタート/一覧ボタンを押した時に最新版か確認し、古ければ自動で最新版へ。キャッシュクリアや?v=付きリンクを毎回使わなくてよい。成績・ゴールド等のlocalStorageは消さない */
+<script>/* auto-update-v2 (ver.236): 開いた時・戻ってきた時・スタート/一覧ボタンを押した時に最新版か確認し、古ければ自動で最新版へ。キャッシュクリアや?v=付きリンクを毎回使わなくてよい。成績・ゴールド等のlocalStorageは消さない */
 (function(){
-  var APP_VERSION=235; /* 全ページ共通。OPENING_VERSION と version.json と同じ数字に保つこと（修正のたびに全HTMLのこの数字も上げる） */
+  var APP_VERSION=236; /* 全ページ共通。OPENING_VERSION と version.json と同じ数字に保つこと（修正のたびに全HTMLのこの数字も上げる） */
   var checking=false, interacted=false, pendingLatest=0, hiddenAt=0, lastCheck=0;
   var isIndex=/(\/|^)(index\.html)?$/.test(location.pathname)||location.pathname.endsWith("/");
   try{ ["pointerdown","keydown"].forEach(function(ev){document.addEventListener(ev,function(){interacted=true;},{once:true,capture:true,passive:true});}); }catch(e){}
@@ -1845,15 +1845,13 @@ window.sendGradeRecord=function(subject,score,total,code,topicsOverride,dateOver
   function answeredNow(){try{return answered?current+1:current;}catch(e){return current;}}
   function updateCounter(){
     var c=document.getElementById("counter");if(!c)return;
-    c.textContent=unknownEnabled?("回答 "+answeredNow()+" / "+target+"問（出題 "+(target+unknownCount)+"問・わからない "+unknownCount+"問）"):("回答 "+answeredNow()+" / "+target+"問");
+    var _ct=unknownEnabled?("回答 "+answeredNow()+" / "+target+"問（出題 "+(target+unknownCount)+"問・わからない "+unknownCount+"問）"):("回答 "+answeredNow()+" / "+target+"問");if(c.textContent!==_ct)c.textContent=_ct;
     var u=document.getElementById("qUnknown234");
     if(u){if(!unknownEnabled){u.style.display="none";var inner=nav.querySelector(".qnavInner");if(inner)inner.style.gridTemplateColumns="1fr 1fr";}var done=false;try{done=!!answered;}catch(e){}u.disabled=done;u.style.opacity=done?.45:1;}
     var nb=document.getElementById("nextButton"),qn=document.getElementById("qNext234");
     if(qn&&nb){var can=!nb.classList.contains("hidden");qn.disabled=!can;qn.style.opacity=can?1:.45;}
   }
-  // 既存の描画・回答のたびにカウンターとボタン状態を合わせる
-  var mo=new MutationObserver(function(){updateCounter();});
-  mo.observe(quiz,{subtree:true,childList:true,attributes:true,attributeFilter:["class"]});
+  /* fix-v236: MutationObserverでquiz全体を見ると、updateCounter自身のcounter書き換えで再発火し無限ループ→全ボタンが押せなくなるため廃止。600ms間隔の確認だけにする */
   setInterval(updateCounter,600);
   document.getElementById("qBack234").addEventListener("click",function(){location.href="index.html";});
   document.getElementById("qNext234").addEventListener("click",function(){
