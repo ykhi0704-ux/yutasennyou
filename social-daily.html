@@ -2,9 +2,9 @@
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>毎日社会クエスト</title>
-<script>/* auto-update-v2 (ver.234): 開いた時・戻ってきた時・スタート/一覧ボタンを押した時に最新版か確認し、古ければ自動で最新版へ。キャッシュクリアや?v=付きリンクを毎回使わなくてよい。成績・ゴールド等のlocalStorageは消さない */
+<script>/* auto-update-v2 (ver.235): 開いた時・戻ってきた時・スタート/一覧ボタンを押した時に最新版か確認し、古ければ自動で最新版へ。キャッシュクリアや?v=付きリンクを毎回使わなくてよい。成績・ゴールド等のlocalStorageは消さない */
 (function(){
-  var APP_VERSION=234; /* 全ページ共通。OPENING_VERSION と version.json と同じ数字に保つこと（修正のたびに全HTMLのこの数字も上げる） */
+  var APP_VERSION=235; /* 全ページ共通。OPENING_VERSION と version.json と同じ数字に保つこと（修正のたびに全HTMLのこの数字も上げる） */
   var checking=false, interacted=false, pendingLatest=0, hiddenAt=0, lastCheck=0;
   var isIndex=/(\/|^)(index\.html)?$/.test(location.pathname)||location.pathname.endsWith("/");
   try{ ["pointerdown","keydown"].forEach(function(ev){document.addEventListener(ev,function(){interacted=true;},{once:true,capture:true,passive:true});}); }catch(e){}
@@ -187,6 +187,7 @@ input::placeholder{color:#7fa8c9!important}
 #quizScreen .bossRow{display:none!important}
 #quizScreen .question{font-size:clamp(20px,4.6vw,27px);font-weight:900;line-height:1.6;color:#eaf6ff}
 #quizScreen .questionSub{color:#a5c8e8!important}
+#questMapBox{min-height:120px}
 #questMapBox,.mapHint{background:rgba(8,47,73,.45)!important;border:1px dashed rgba(103,232,249,.6)!important;border-radius:18px;color:#cffafe!important}
 .choices button,.choice{background:linear-gradient(145deg,rgba(255,255,255,.11),rgba(255,255,255,.04))!important;color:#eaf6ff!important;border:1px solid rgba(103,232,249,.55)!important;border-radius:16px!important;text-align:left}
 .choices button.correct,.choice.correct{background:rgba(22,101,52,.55)!important;border-color:#4ade80!important;color:#dcfce7!important}
@@ -1413,6 +1414,8 @@ window.sendGradeRecord=function(subject,score,total,code,topicsOverride,dateOver
   var quiz=document.getElementById("quizScreen");
   if(!quiz||typeof questions==="undefined")return;
   var target=questions.length;
+  var todayJST="";try{todayJST=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Tokyo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());}catch(e){}
+  var unknownEnabled=todayJST>="2026-12-30"; /* 問題数の変更（わからない分を増やす）は2026-12-30から。2026-12-29は変えない */
   var unknownCount=0, unknowns=[];
   var note=document.createElement("div");note.className="unknownNote234";note.id="unknownNote234";
   var nav=document.createElement("nav");nav.className="qnav234";nav.setAttribute("aria-label","問題画面の操作");
@@ -1421,9 +1424,9 @@ window.sendGradeRecord=function(subject,score,total,code,topicsOverride,dateOver
   function answeredNow(){try{return answered?current+1:current;}catch(e){return current;}}
   function updateCounter(){
     var c=document.getElementById("counter");if(!c)return;
-    c.textContent="回答 "+answeredNow()+" / "+target+"問（出題 "+(target+unknownCount)+"問・わからない "+unknownCount+"問）";
+    c.textContent=unknownEnabled?("回答 "+answeredNow()+" / "+target+"問（出題 "+(target+unknownCount)+"問・わからない "+unknownCount+"問）"):("回答 "+answeredNow()+" / "+target+"問");
     var u=document.getElementById("qUnknown234");
-    if(u){var done=false;try{done=!!answered;}catch(e){}u.disabled=done;u.style.opacity=done?.45:1;}
+    if(u){if(!unknownEnabled){u.style.display="none";var inner=nav.querySelector(".qnavInner");if(inner)inner.style.gridTemplateColumns="1fr 1fr";}var done=false;try{done=!!answered;}catch(e){}u.disabled=done;u.style.opacity=done?.45:1;}
     var nb=document.getElementById("nextButton"),qn=document.getElementById("qNext234");
     if(qn&&nb){var can=!nb.classList.contains("hidden");qn.disabled=!can;qn.style.opacity=can?1:.45;}
   }
@@ -1511,6 +1514,7 @@ window.sendGradeRecord=function(subject,score,total,code,topicsOverride,dateOver
     }catch(e){}
   }
   document.getElementById("qUnknown234").addEventListener("click",function(){
+    if(!unknownEnabled)return;
     try{if(answered)return;}catch(e){}
     var q=questions[current];if(!q)return;
     var replacement=pickReplacement(q);
