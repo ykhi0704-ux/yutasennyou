@@ -2,9 +2,9 @@
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>毎日社会クエスト</title>
-<script>/* auto-update-v2 (ver.227): 開いた時・戻ってきた時・スタート/一覧ボタンを押した時に最新版か確認し、古ければ自動で最新版へ。キャッシュクリアや?v=付きリンクを毎回使わなくてよい。成績・ゴールド等のlocalStorageは消さない */
+<script>/* auto-update-v2 (ver.228): 開いた時・戻ってきた時・スタート/一覧ボタンを押した時に最新版か確認し、古ければ自動で最新版へ。キャッシュクリアや?v=付きリンクを毎回使わなくてよい。成績・ゴールド等のlocalStorageは消さない */
 (function(){
-  var APP_VERSION=227; /* 全ページ共通。OPENING_VERSION と version.json と同じ数字に保つこと（修正のたびに全HTMLのこの数字も上げる） */
+  var APP_VERSION=228; /* 全ページ共通。OPENING_VERSION と version.json と同じ数字に保つこと（修正のたびに全HTMLのこの数字も上げる） */
   var checking=false, interacted=false, pendingLatest=0, hiddenAt=0, lastCheck=0;
   var isIndex=/(\/|^)(index\.html)?$/.test(location.pathname)||location.pathname.endsWith("/");
   try{ ["pointerdown","keydown"].forEach(function(ev){document.addEventListener(ev,function(){interacted=true;},{once:true,capture:true,passive:true});}); }catch(e){}
@@ -150,6 +150,14 @@ input{width:100%;font:inherit;font-size:22px;font-weight:900;padding:12px;border
 .review{margin:12px 0;padding:12px;background:#fff;border:3px solid var(--border);border-radius:20px}
 .review ul{margin:6px 0 0;padding-left:20px;line-height:1.8;font-weight:800}
 .bossEmoji{font-size:56px;line-height:1}
+
+/* social-map-f1-v228: 地理・歴史に小さな地図（日本=日本地図／世界=世界地図）。答える前は広い丸だけ、答えた後に正確な点とF1開催地名 */
+#questMapBox{margin:6px 0 2px}
+.mapHint{display:flex;gap:8px;align-items:center;background:#fff;border:3px solid var(--border);border-radius:16px;padding:6px 8px}
+.mapHint svg{flex:0 0 58%;max-width:300px;height:104px;display:block}
+.mapHintText{flex:1;font-size:13px;font-weight:800;line-height:1.45}
+.mapHintText .mapTitle{font-size:12px;color:var(--muted)}
+@media (max-width:480px){.mapHint svg{height:88px}.mapHintText{font-size:12px}.question{font-size:22px}}
 #nextButton{position:sticky;bottom:10px;width:100%;font-size:20px;padding:14px;margin-top:12px;background:#20b486}
 </style></head><body><main>
 <section id="startScreen" class="card">
@@ -157,7 +165,7 @@ input{width:100%;font:inherit;font-size:22px;font-weight:900;padding:12px;border
 <span class="badge">中1・中2 社会クエスト</span>
 <h1>毎日社会クエスト</h1><p id="todayLabel" class="muted" style="margin:2px 0"></p></div></div>
 <div class="mission"><b>今日のミッション　20問クリアしよう</b>
-<p class="muted" style="margin:4px 0">歴史・地理・公民を合わせて毎日20問（地理のテスト対策を厚く、歴史・公民も入るよ）。 前半10問は4択、後半10問は記述。難易度は記録に合わせて自動調整（約7割正解が目標）だよ。</p></div>
+<p class="muted" style="margin:4px 0">歴史・地理・公民を合わせて毎日20問（地理のテスト対策を厚く、歴史・公民も入るよ）。 前半10問は4択、後半10問は記述。地理・歴史では小さな地図（日本は日本地図、世界は世界地図）とF1ヒントが出るよ。難易度は記録に合わせて自動調整（約7割正解が目標）だよ。</p></div>
 <button id="startButton" type="button">今日の問題を始める</button>
 <p id="lastResult" class="muted small"></p>
 <p class="small"><a href="index.html">← トップ画面へ戻る</a></p>
@@ -167,6 +175,7 @@ input{width:100%;font:inherit;font-size:22px;font-weight:900;padding:12px;border
 <div class="progressWrap"><div id="progress" class="progress"></div></div>
 <div id="questionText" class="question"></div>
 <div id="questionFigure"></div>
+<div id="questMapBox" aria-hidden="true"></div>
 <p class="muted small" id="questionSub" style="margin:2px 0"></p>
 <div id="choices" class="choices"></div>
 <div id="typingArea" class="hidden"><label for="answerInput"><b>答えを入力</b></label>
@@ -420,6 +429,142 @@ function makeQuestions(dateKey){
   const test=socMakeTestQuestions(rng,dateKey,shuffle);
   return [...shuffle(bc),...test.choice,...shuffle(bt),...test.typed];
 }
+
+/* social-map-f1-v228: 地図＋F1ヒント。答える前は広い範囲の丸だけ（正確な点・地名は出さない＝答え漏れ防止）。
+   答えた後に正確な点・地名・一番近いF1開催地名を表示。読み上げ対象は問題文だけなので地図ヒントは読まれない。 */
+const SOC_F1=[
+ ["日本GP（鈴鹿）",34.84,136.54,"日本"],["モナコGP（モンテカルロ）",43.73,7.42,"モナコ"],
+ ["イギリスGP（シルバーストン）",52.07,-1.02,"イギリス"],["ベルギーGP（スパ）",50.44,5.97,"ベルギー"],
+ ["イタリアGP（モンツァ）",45.62,9.28,"イタリア"],["エミリア・ロマーニャGP（イモラ）",44.34,11.71,"イタリア"],
+ ["スペインGP（バルセロナ）",41.57,2.26,"スペイン"],["オーストリアGP（シュピールベルク）",47.22,14.76,"オーストリア"],
+ ["ハンガリーGP（ブダペスト近郊）",47.58,19.25,"ハンガリー"],["オランダGP（ザントフォールト）",52.39,4.54,"オランダ"],
+ ["アゼルバイジャンGP（バクー）",40.37,49.85,"アゼルバイジャン"],["シンガポールGP",1.29,103.86,"シンガポール"],
+ ["中国GP（上海）",31.34,121.22,"中国"],["バーレーンGP",26.03,50.51,"バーレーン"],
+ ["サウジアラビアGP（ジェッダ）",21.63,39.10,"サウジアラビア"],["カタールGP（ルサイル）",25.49,51.45,"カタール"],
+ ["アブダビGP（ヤス島）",24.47,54.60,"アラブ首長国連邦"],["オーストラリアGP（メルボルン）",-37.85,144.97,"オーストラリア"],
+ ["カナダGP（モントリオール）",45.50,-73.52,"カナダ"],["アメリカGP（オースティン）",30.13,-97.64,"アメリカ"],
+ ["マイアミGP",25.96,-80.24,"アメリカ"],["ラスベガスGP",36.11,-115.17,"アメリカ"],
+ ["メキシコGP（メキシコシティ）",19.40,-99.09,"メキシコ"],["ブラジルGP（サンパウロ）",-23.70,-46.70,"ブラジル"]];
+/* [キーワード, 緯度, 経度, 表示名, jp/world, 国] 上にあるものほど優先（具体的な地名を先に） */
+const SOC_PLACES=[
+ [["桶狭間"],35.06,136.98,"桶狭間（愛知県）","jp","日本"],[["関ヶ原"],35.37,136.47,"関ヶ原（岐阜県）","jp","日本"],
+ [["金閣","北山"],35.04,135.73,"京都・北山","jp","日本"],[["平安京","京都"],35.01,135.77,"京都","jp","日本"],
+ [["平城京","東大寺","奈良"],34.68,135.83,"奈良","jp","日本"],[["鎌倉"],35.32,139.55,"鎌倉（神奈川県）","jp","日本"],
+ [["江戸","東京"],35.68,139.69,"東京","jp","日本"],[["大阪"],34.69,135.50,"大阪","jp","日本"],
+ [["名古屋","愛知県","中京"],35.18,136.91,"名古屋（愛知県）","jp","日本"],
+ [["札幌","北海道","石狩平野"],43.06,141.35,"札幌（北海道）","jp","日本"],
+ [["那覇","沖縄"],26.21,127.68,"那覇（沖縄県）","jp","日本"],
+ [["明石","兵庫県","神戸"],34.69,135.20,"兵庫県","jp","日本"],
+ [["三陸"],39.60,141.95,"三陸海岸","jp","日本"],[["京浜","横浜"],35.44,139.64,"横浜（京浜工業地帯）","jp","日本"],
+ [["筑紫平野","福岡","佐賀"],33.30,130.40,"筑紫平野（福岡・佐賀）","jp","日本"],
+ [["宮崎"],31.91,131.42,"宮崎県","jp","日本"],[["阿蘇","熊本","水俣"],32.88,130.80,"熊本県","jp","日本"],
+ [["鹿児島","シラス","屋久島"],31.56,130.56,"鹿児島県","jp","日本"],
+ [["長崎"],32.75,129.87,"長崎県","jp","日本"],[["北九州","八幡"],33.88,130.88,"北九州市","jp","日本"],
+ [["瀬戸内","高松","香川"],34.34,134.04,"瀬戸内海・香川県","jp","日本"],
+ [["愛媛"],33.84,132.77,"愛媛県","jp","日本"],[["徳島"],34.07,134.56,"徳島県","jp","日本"],
+ [["高知"],33.56,133.53,"高知県","jp","日本"],[["四国山地","四国"],33.75,133.50,"四国","jp","日本"],
+ [["鳥取"],35.50,134.24,"鳥取県","jp","日本"],[["島根"],35.47,133.05,"島根県","jp","日本"],
+ [["岡山"],34.66,133.92,"岡山県","jp","日本"],[["広島"],34.39,132.46,"広島県","jp","日本"],
+ [["山口"],34.19,131.47,"山口県","jp","日本"],[["中国山地","中国地方"],34.80,132.80,"中国地方","jp","日本"],
+ [["九州"],32.80,130.70,"九州","jp","日本"],[["富士山"],35.36,138.73,"富士山","jp","日本"],
+ [["信濃川"],37.90,139.05,"信濃川（新潟県）","jp","日本"],[["利根川"],35.90,140.60,"利根川","jp","日本"],
+ [["四日市"],34.97,136.62,"四日市（三重県）","jp","日本"],[["新潟"],37.90,139.06,"新潟県","jp","日本"],
+ [["本州"],37.50,138.00,"本州","jp","日本"],[["日本海側","日本海"],38.50,137.50,"日本海側","jp","日本"],
+ [["太平洋側"],35.00,141.00,"太平洋側","jp","日本"],
+ [["モナコ"],43.73,7.42,"モナコ","world","モナコ"],[["フランス"],46.60,2.50,"フランス","world","フランス"],
+ [["イギリス","英国"],54.00,-2.50,"イギリス","world","イギリス"],[["ドイツ"],51.10,10.40,"ドイツ","world","ドイツ"],
+ [["イタリア"],42.80,12.80,"イタリア","world","イタリア"],[["スペイン"],40.20,-3.60,"スペイン","world","スペイン"],
+ [["ブラジル"],-10.80,-52.90,"ブラジル","world","ブラジル"],[["オーストラリア"],-25.30,133.80,"オーストラリア","world","オーストラリア"],
+ [["サウジアラビア"],24.60,45.10,"サウジアラビア","world","サウジアラビア"],
+ [["アラブ首長国","UAE"],24.20,54.30,"アラブ首長国連邦","world","アラブ首長国連邦"],
+ [["クウェート"],29.30,47.50,"クウェート","world","クウェート"],
+ [["中東"],27.00,48.00,"中東","world","中東"],[["インドネシア"],-2.20,118.00,"インドネシア","world","インドネシア"],
+ [["カナダ"],56.10,-106.30,"カナダ","world","カナダ"],[["アメリカ合衆国","アメリカ"],39.80,-98.60,"アメリカ","world","アメリカ"],
+ [["メキシコ"],23.60,-102.60,"メキシコ","world","メキシコ"],[["中国"],35.00,105.00,"中国","world","中国"],
+ [["韓国","朝鮮"],36.50,127.90,"朝鮮半島","world","韓国"],[["インド"],21.10,78.70,"インド","world","インド"],
+ [["ロシア","ソ連"],60.00,90.00,"ロシア","world","ロシア"],[["エジプト"],26.80,30.80,"エジプト","world","エジプト"],
+ [["シンガポール"],1.35,103.82,"シンガポール","world","シンガポール"],
+ [["ユーラシア"],50.00,80.00,"ユーラシア大陸","world","ユーラシア"],
+ [["アフリカ"],2.00,20.00,"アフリカ大陸","world","アフリカ"],
+ [["ヨーロッパ","欧州"],50.00,15.00,"ヨーロッパ","world","ヨーロッパ"],
+ [["太平洋"],0.00,-160.00,"太平洋","world","太平洋"],[["大西洋"],0.00,-30.00,"大西洋","world","大西洋"],
+ [["インド洋"],-20.00,80.00,"インド洋","world","インド洋"],[["北極海"],85.00,0.00,"北極海","world","北極海"],
+ [["南極"],-82.00,0.00,"南極大陸","world","南極"],
+ [["日本"],37.50,138.00,"日本","jp","日本"]];
+const SOC_WORLD_LAND=[
+ [[-168,66],[-140,70],[-125,71],[-110,68],[-95,69],[-85,66],[-80,62],[-65,50],[-55,47],[-70,42],[-74,35],[-80,26],[-81,25],[-90,20],[-97,16],[-83,9],[-78,7],[-83,15],[-92,15],[-105,20],[-114,30],[-122,37],[-124,46],[-132,56],[-152,60],[-165,60]],
+ [[-78,7],[-70,11],[-60,8],[-50,0],[-35,-8],[-39,-15],[-48,-26],[-58,-35],[-65,-41],[-68,-50],[-71,-54],[-74,-50],[-73,-37],[-70,-20],[-75,-15],[-80,-5]],
+ [[-17,15],[-10,31],[0,36],[10,37],[20,32],[32,31],[35,24],[43,12],[51,12],[48,0],[40,-15],[35,-25],[20,-35],[12,-18],[9,-1],[-8,4],[-13,8]],
+ [[-10,36],[0,44],[-5,48],[5,50],[10,57],[18,56],[21,60],[30,70],[50,68],[80,73],[110,74],[140,72],[170,66],[178,65],[162,60],[156,51],[142,50],[140,40],[129,33],[122,31],[110,20],[108,12],[100,6],[98,15],[92,16],[88,22],[80,8],[72,20],[66,25],[57,26],[48,30],[43,12],[38,20],[34,28],[36,36],[27,37],[19,40],[12,44],[3,43],[-2,37]],
+ [[113,-22],[114,-34],[118,-35],[129,-32],[137,-35],[140,-38],[147,-38],[150,-37],[153,-27],[153,-22],[146,-19],[142,-11],[136,-12],[132,-11],[126,-14],[122,-17],[117,-20]],
+ [[130,31],[131,34],[133,34],[135,35],[137,35],[139,36],[141,38],[141,41],[140,42],[142,44],[145,44],[143,42],[141,42],[140,38],[138,37],[136,35],[133,35],[131,34]]];
+const SOC_JAPAN_LAND=[
+ [[140.4,42.6],[140.0,43.3],[141.0,43.8],[141.7,44.7],[142.0,45.4],[143.0,44.8],[144.0,44.0],[145.8,44.1],[145.0,43.3],[143.5,42.6],[142.0,42.0],[140.8,42.4]],
+ [[130.9,34.0],[132.0,34.3],[133.0,34.4],[134.2,34.6],[135.0,34.6],[135.8,34.5],[136.8,34.6],[137.4,35.0],[138.9,34.9],[139.8,35.2],[140.4,35.6],[140.3,36.8],[141.0,37.8],[141.5,39.0],[141.4,40.2],[141.0,41.3],[140.2,41.0],[140.0,39.8],[139.9,38.5],[139.5,37.8],[138.2,37.3],[137.0,37.4],[136.2,36.0],[135.8,35.6],[134.5,35.6],[133.3,35.5],[132.0,34.7],[131.0,34.2]],
+ [[132.8,33.4],[134.0,33.9],[134.7,34.2],[133.5,34.0],[132.5,33.5]],
+ [[130.0,31.0],[130.2,32.5],[131.0,33.5],[132.0,33.9],[131.8,32.8],[131.0,31.5],[130.5,31.0]]];
+function socDistKm(lat1,lon1,lat2,lon2){const r=Math.PI/180,dLa=(lat2-lat1)*r,dLo=(lon2-lon1)*r;
+  const a=Math.sin(dLa/2)**2+Math.cos(lat1*r)*Math.cos(lat2*r)*Math.sin(dLo/2)**2;
+  return 6371*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));}
+function socFindPlace(q){
+  if(q.topic!=="地理"&&q.topic!=="歴史")return null;
+  const fields=[String(q.answer||""),String(q.prompt||""),String(q.exp||"")];
+  for(const f of fields){for(const pl of SOC_PLACES){if(pl[0].some(k=>f.includes(k)))return pl;}}
+  return null;
+}
+function socNearestF1(pl){let best=null;for(const v of SOC_F1){const d=socDistKm(pl[1],pl[2],v[1],v[2]);
+  if(!best||d<best.d)best={v:v,d:d};}return best;}
+let socMapInfo=null;
+function socMapSvg(scope,pl,revealed){
+  const W=scope==="jp"?220:300,H=170;
+  const proj=scope==="jp"
+    ? (lon,lat)=>[((lon-128.5)/18.5)*W,((46.2-lat)/16.2)*H]
+    : (lon,lat)=>[((lon+180)/360)*W,((90-lat)/180)*H];
+  const land=(scope==="jp"?SOC_JAPAN_LAND:SOC_WORLD_LAND).map(poly=>
+    '<polygon points="'+poly.map(pt=>proj(pt[0],pt[1]).map(n=>n.toFixed(1)).join(",")).join(" ")+
+    '" fill="#b8e6c9" stroke="#172033" stroke-width="1.4" stroke-linejoin="round"/>').join("");
+  let mark="";
+  if(pl){
+    const xy=proj(pl[2],pl[1]),x=Math.max(8,Math.min(W-8,xy[0])),y=Math.max(8,Math.min(H-8,xy[1]));
+    if(revealed){
+      mark='<circle cx="'+x+'" cy="'+y+'" r="17" fill="rgba(232,89,12,.18)"/>'+
+           '<circle cx="'+x+'" cy="'+y+'" r="5.5" fill="#e8590c" stroke="#fff" stroke-width="2"/>'+
+           '<text x="'+Math.min(W-4,x+9)+'" y="'+Math.max(12,y-8)+'" font-size="13" font-weight="900" fill="#172033" text-anchor="'+(x>W-90?"end":"start")+'">'+pl[3]+'</text>';
+    }else{
+      const r=scope==="jp"?34:30;
+      mark='<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="rgba(232,89,12,.20)" stroke="#e8590c" stroke-width="2" stroke-dasharray="5 4"/>'+
+           '<text x="'+x+'" y="'+(y+5)+'" font-size="16" font-weight="900" fill="#e8590c" text-anchor="middle">?</text>';
+    }
+  }
+  const eq=scope==="world"?'<line x1="0" y1="'+(H/2)+'" x2="'+W+'" y2="'+(H/2)+'" stroke="#7fb3d5" stroke-dasharray="4 4"/>':"";
+  return '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-hidden="true"><rect width="'+W+'" height="'+H+'" fill="#cfe8f7"/>'+eq+land+mark+'</svg>';
+}
+function socRenderMap(q,revealed){
+  const box=$("questMapBox");if(!box)return;
+  if(q.topic!=="地理"&&q.topic!=="歴史"){box.innerHTML="";socMapInfo=null;return;}
+  const pl=socFindPlace(q);
+  const scope=pl?pl[4]:"jp";
+  const near=pl?socNearestF1(pl):null;
+  socMapInfo={pl:pl,scope:scope,near:near};
+  let hint="";
+  if(!pl){
+    hint="地図をチラ見して、場所をイメージしながら考えよう。";
+  }else if(revealed){
+    hint="📍 "+pl[3]+" はここだよ。";
+    if(near&&near.d<=2500)hint+="<br>🏎 一番近いF1開催地は"+near.v[0]+"（約"+Math.round(near.d/10)*10+"km）。";
+    else if(near)hint+="<br>🏎 一番近いF1開催地は"+near.v[0]+"で、かなり遠いよ。";
+  }else{
+    hint="丸のあたりが関係する場所だよ。正確な点は答えたら見せるね。";
+    if(near&&near.d<=1800){
+      const leaks=near.v[3]===pl[5]||String(q.answer||"").includes(near.v[3]);
+      hint+=leaks?"<br>🏎 F1ヒント：F1開催地があるあたりだよ。"
+                  :"<br>🏎 F1ヒント："+near.v[0]+"の近くあたりだよ。";
+    }
+  }
+  box.innerHTML='<div class="mapHint">'+socMapSvg(scope,pl,revealed)+
+    '<div class="mapHintText"><span class="mapTitle">'+(scope==="jp"?"🗾 日本地図":"🌍 世界地図")+'</span><br>'+hint+'</div></div>';
+}
+
 const dateKey=todayInJapan();
 const questions=makeQuestions(dateKey);
 let current=0,score=0,answered=false,missed=[];
@@ -450,6 +595,7 @@ function renderQuestion(){
   $("progress").style.width=(current/questions.length*100)+"%";
   $("questionText").textContent=q.prompt;
   $("questionFigure").innerHTML=q.html||"";
+  socRenderMap(q,false);
   $("questionSub").textContent=q.choice?"正しいものを選ぼう（4択）":"答えを書こう（記述）";
   $("choices").classList.toggle("hidden",!q.choice);
   $("typingArea").classList.toggle("hidden",q.choice);
@@ -476,9 +622,16 @@ function recordStats(topic,correct){
   }catch(e){}
 }
 function showFeedback(q,correct){
+  socRenderMap(q,true);
+  let mapAdvice="";
+  if(socMapInfo&&socMapInfo.pl){
+    mapAdvice=" 地図の点が"+socMapInfo.pl[3]+"だよ。";
+    if(socMapInfo.near&&socMapInfo.near.d<=2500)
+      mapAdvice+="一番近いF1開催地は"+socMapInfo.near.v[0]+"だよ。";
+  }
   const fb=$("feedback");fb.className="feedback "+(correct?"ok":"ng");
-  fb.textContent=(correct?"正解です。":"惜しいです。")+" 答え："+q.answer+"　"+q.exp;
-  voiceText="答えは"+q.answer+"。"+q.exp;
+  fb.textContent=(correct?"正解です。":"惜しいです。")+" 答え："+q.answer+"　"+q.exp+mapAdvice;
+  voiceText="答えは"+q.answer+"。"+q.exp+mapAdvice;
   $("explainVoiceButton").textContent="🔊 解説を聞く";
   $("explainVoiceButton").classList.toggle("hidden",!("speechSynthesis" in window));
   $("progress").style.width=((current+1)/questions.length*100)+"%";
