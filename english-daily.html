@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>毎日英単語クエスト</title>
-<script>/* auto-update-v2 (ver.231): 開いた時・戻ってきた時・スタート/一覧ボタンを押した時に最新版か確認し、古ければ自動で最新版へ。キャッシュクリアや?v=付きリンクを毎回使わなくてよい。成績・ゴールド等のlocalStorageは消さない */
+<script>/* auto-update-v2 (ver.232): 開いた時・戻ってきた時・スタート/一覧ボタンを押した時に最新版か確認し、古ければ自動で最新版へ。キャッシュクリアや?v=付きリンクを毎回使わなくてよい。成績・ゴールド等のlocalStorageは消さない */
 (function(){
-  var APP_VERSION=231; /* 全ページ共通。OPENING_VERSION と version.json と同じ数字に保つこと（修正のたびに全HTMLのこの数字も上げる） */
+  var APP_VERSION=232; /* 全ページ共通。OPENING_VERSION と version.json と同じ数字に保つこと（修正のたびに全HTMLのこの数字も上げる） */
   var checking=false, interacted=false, pendingLatest=0, hiddenAt=0, lastCheck=0;
   var isIndex=/(\/|^)(index\.html)?$/.test(location.pathname)||location.pathname.endsWith("/");
   try{ ["pointerdown","keydown"].forEach(function(ev){document.addEventListener(ev,function(){interacted=true;},{once:true,capture:true,passive:true});}); }catch(e){}
@@ -691,9 +691,21 @@ const questions = makeQuestions(dateKey);
   const kw={"どのくらい":["程度","強め","どのくらい","どれくらい"],"いつ":["時","いつ","時間"],"どこで":["場所","どこ"],"どのように":["様子","どのように","やり方","方法"]}[a[4]]||[a[4]];
   const idx=questions.map((q,i)=>i).filter(i=>!questions[i].englishToJapanese&&!questions[i].probe).pop();
   if(idx===undefined) return;
-  questions[idx]={word:a[0],meaning:a[1],category:"副詞・説明",englishToJapanese:false,speakWord:false,explain:true,
-    typeLabel:"言語化・説明",prompt:a[2],sub:"「"+a[0]+"」は文の中でどういう働きをしている？自分の言葉で書いてね（例：〜の様子を表す）",
-    answer:a[4]+"を表す副詞（意味："+a[1]+"）",choices:[],explainKeywords:kw.concat([a[1].split("・")[0]])};
+  /* explain-v232: 最初は四択で説明を選ぶ。説明問題で5回正解したら記述（自分の言葉）に上がる */
+  let explainCorrect=0;
+  try{ const st=JSON.parse(localStorage.getItem("questTopicStats")||"{}"); explainCorrect=(st["英単語"]&&st["英単語"]["副詞・説明"]&&st["英単語"]["副詞・説明"].correct)||0; }catch(e){}
+  if(explainCorrect>=5){
+    questions[idx]={word:a[0],meaning:a[1],category:"副詞・説明",englishToJapanese:false,speakWord:false,explain:true,
+      typeLabel:"言語化・説明（記述）",prompt:a[2],sub:"友達に教えるつもりで、「"+a[0]+"」は文の中でどういう働きをしているか自分の言葉で書いてね",
+      answer:a[4]+"を表す副詞（意味："+a[1]+"）",choices:[],explainKeywords:kw.concat([a[1].split("・")[0]])};
+  }else{
+    const roles=["いつを表す","どこでを表す","どのようにを表す","どのくらいを表す"];
+    const opts=roles.slice(); let seed=dayNo+7; const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+    for(let i=opts.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[opts[i],opts[j]]=[opts[j],opts[i]];}
+    questions[idx]={word:a[0],meaning:a[1],category:"副詞・説明",englishToJapanese:true,speakWord:false,explain:true,
+      typeLabel:"言語化・説明（四択）",prompt:a[2],sub:"友達に教えるつもりで、「"+a[0]+"」の働きの説明を選んでね（四択）",
+      answer:a[4]+"を表す",choices:opts,explainKeywords:kw};
+  }
 })();
 
 /* six-choices-v230: 6択を6択へ。増やす2つは同じ教科の他の問題の選択肢から、答え・既存選択肢と重ならないものを選ぶ。True/Falseと並べ替え(formula)はそのまま。 */
@@ -705,7 +717,7 @@ function expandChoices6(qs){
   const cls=s=>/^[A-Za-z][A-Za-z '\-]*$/.test(s)?"en":(/^[0-9+\-−×÷=().,%\/: ]+$/.test(s)?"num":"ja");
   const hash=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;};
   qs.forEach(q=>{
-    if(!q.choices||q.formula||q.choices.length<3||q.choices.length>=6) return;
+    if(!q.choices||q.formula||q.explain||q.choices.length<3||q.choices.length>=6) return;
     if(q.choices.every(c=>/^(True|False)$/i.test(String(c)))) return;
     const correctText=typeof q.answer==="number"?q.choices[q.answer-1]:q.answer;
     const counts={}; q.choices.forEach(c=>{const k=cls(String(c));counts[k]=(counts[k]||0)+1;});
