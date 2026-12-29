@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>毎日国語クエスト</title>
-<script>/* auto-update-v2 (ver.228): 開いた時・戻ってきた時・スタート/一覧ボタンを押した時に最新版か確認し、古ければ自動で最新版へ。キャッシュクリアや?v=付きリンクを毎回使わなくてよい。成績・ゴールド等のlocalStorageは消さない */
+<script>/* auto-update-v2 (ver.229): 開いた時・戻ってきた時・スタート/一覧ボタンを押した時に最新版か確認し、古ければ自動で最新版へ。キャッシュクリアや?v=付きリンクを毎回使わなくてよい。成績・ゴールド等のlocalStorageは消さない */
 (function(){
-  var APP_VERSION=228; /* 全ページ共通。OPENING_VERSION と version.json と同じ数字に保つこと（修正のたびに全HTMLのこの数字も上げる） */
+  var APP_VERSION=229; /* 全ページ共通。OPENING_VERSION と version.json と同じ数字に保つこと（修正のたびに全HTMLのこの数字も上げる） */
   var checking=false, interacted=false, pendingLatest=0, hiddenAt=0, lastCheck=0;
   var isIndex=/(\/|^)(index\.html)?$/.test(location.pathname)||location.pathname.endsWith("/");
   try{ ["pointerdown","keydown"].forEach(function(ev){document.addEventListener(ev,function(){interacted=true;},{once:true,capture:true,passive:true});}); }catch(e){}
@@ -611,11 +611,12 @@ function makeQuestions(dateKey) {
   const QA = (typeof window !== "undefined" && window.QuestAdaptive) ? window.QuestAdaptive : null;
   // jpn-test-step-v215: 20問中12問をテスト対策型（選択6＋記述6）、8問は既存の基礎で成功体験を残す
   const dayNum = Math.floor(Date.parse(dateKey + "T00:00:00Z") / 86400000);
+  const probeOn = dateKey >= "2026-12-30" && dateKey <= "2027-01-03"; /* probe-v229 */
   const stage = ((dayNum % 3) + 3) % 3;
-  const testPick = (pool, n) => {
+  const testPick = (pool, n, tagN) => {
     const same = shuffle(pool.filter((q) => q[0] === stage));
     const rest = shuffle(pool.filter((q) => q[0] !== stage));
-    return same.concat(rest).slice(0, n).map((q) => q.slice(1));
+    return same.concat(rest).slice(0, n).map((q) => { const r = q.slice(1); r.push(""); return r; });
   };
   const testChoiceN = isDaily20 ? 6 : 3;
   const testTypedN = isDaily20 ? 6 : 3;
@@ -627,9 +628,43 @@ function makeQuestions(dateKey) {
     : pickSet(TYPED, weakOrder.slice(1, 4), half - testTypedN);
   const choiceRaw = shuffle(choiceBase.concat(testPick(TEST_CHOICE, testChoiceN)));
   const typedRaw = shuffle(typedBase.concat(testPick(TEST_TYPED, testTypedN)));
-  const choiceQs = choiceRaw.map(([topic,prompt,answer,choices,jp,exp]) => ({topic,prompt,answer,choices:shuffle(choices),jp,exp,choice:true,sentence:prompt.replace("___",answer)}));
-  const typedQs = typedRaw.map(([topic,prompt,answer,variants,jp,exp]) => ({topic,prompt,answer,variants,jp,exp,choice:false,sentence:prompt.replace("___",answer)}));
-  return [...choiceQs, ...typedQs];
+  const choiceQs = choiceRaw.map(([topic,prompt,answer,choices,jp,exp,probe]) => ({topic,prompt,answer,choices:shuffle(choices),jp,exp,choice:true,probe:probe||undefined,sentence:prompt.replace("___",answer)}));
+  const typedQs = typedRaw.map(([topic,prompt,answer,variants,jp,exp,probe]) => ({topic,prompt,answer,variants,jp,exp,choice:false,probe:probe||undefined,sentence:prompt.replace("___",answer)}));
+
+  const PROBE_CHOICE = [
+    ["敬語","「先生がおっしゃった」の「おっしゃる」は何語？","尊敬語",["尊敬語","謙譲語","丁寧語","命令語"],"尊敬語","相手の動作を高める言い方だよ。"],
+    ["敬語","自分が先生の家へ行くときの言い方は？","先生のお宅へ伺います",["先生のお宅へ伺います","先生のお宅へいらっしゃいます","先生のお宅へおっしゃいます","先生のお宅へご覧になります"],"伺う","自分の動作は謙譲語「伺う」を使うよ。"],
+    ["同音異義語","「機械」と「機会」、チャンスという意味はどちら？","機会",["機会","機械","器械","帰会"],"機会","「機会」はちょうどよい時、「機械」は装置だよ。"],
+    ["同音異義語","「異常」と「以上」、普通と違うという意味は？","異常",["異常","以上","移譲","意匠"],"異常","「以上」はそれより上・その範囲だよ。"],
+    ["熟語の構成","「登山」はどんな組み立て？","動作＋対象（山に登る）",["動作＋対象（山に登る）","反対の意味の組み合わせ","同じ意味の組み合わせ","主語＋述語"],"登山","下の漢字が上の動作の対象になっているよ。"],
+    ["熟語の構成","「強弱」はどんな組み立て？","反対の意味の組み合わせ",["反対の意味の組み合わせ","動作＋対象","修飾＋被修飾","主語＋述語"],"強弱","強い・弱いと反対の意味を組み合わせているよ。"],
+    ["漢字の読み","「複雑」の読み方は？","ふくざつ",["ふくざつ","ふくさつ","ぶくざつ","ふくざち"],"複雑","「複」はフク、「雑」はザツだよ。"],
+    ["漢字の読み","「責任」の読み方は？","せきにん",["せきにん","せきじん","しゃくにん","せいにん"],"責任","「責」はセキ、「任」はニンだよ。"],
+    ["読み取り","「彼は走って駅へ向かった。しかし、電車はすでに出ていた。」彼の気持ちに近いのは？","がっかりした",["がっかりした","安心した","怒った","うれしかった"],"気持ち","「しかし」のあとで期待が外れているよ。"],
+    ["読み取り","「この店は値段は高いが、味は確かだ。」筆者が評価している点は？","味の良さ",["味の良さ","値段の安さ","店の広さ","客の多さ"],"評価","「〜が」のあとに言いたいことが来るよ。"],
+    ["語句","「一石二鳥」の意味は？","一つのことで二つの得をする",["一つのことで二つの得をする","石を二つ投げる","鳥を二羽捕まえる","一度に二つ失敗する"],"一石二鳥","一つの石で二羽の鳥、というたとえだよ。"],
+    ["活用","「静かだ」の「静か」は何詞？","形容動詞",["形容動詞","形容詞","副詞","名詞"],"形容動詞","「静かな・静かに」と活用するよ。"]
+  ];
+  const PROBE_TYPED = [
+    ["漢字の書き","「ふくざつ」を漢字で書こう","複雑",["ふくざつ"],"複雑","複＝重なる、雑＝入り混じる。"],
+    ["漢字の書き","「せきにん」を漢字で書こう","責任",["せきにん"],"責任","責める・任せる、と分けて覚えよう。"],
+    ["漢字の書き","「かんきょう」を漢字で書こう","環境",["かんきょう"],"環境","周りのようすのことだよ。"],
+    ["敬語","「見る」の謙譲語を書こう","拝見する",["拝見"],"拝見する","自分が見るときは「拝見する」。相手は「ご覧になる」。"],
+    ["敬語","「言う」の謙譲語を書こう（へりくだって言う）","申す",["もうす","申し上げる"],"申す","自分の言うことは「申す」、相手は「おっしゃる」。"],
+    ["同音異義語","チャンスという意味の「きかい」を漢字で書こう","機会",["きかい"],"機会","装置は「機械」、チャンスは「機会」。"],
+    ["語句","一つのことで二つの得をすることを四字熟語で書こう","一石二鳥",["いっせきにちょう"],"一石二鳥","一つの石で二羽の鳥というたとえだよ。"],
+    ["活用","「美しい」の基本形を書こう","美しい",["うつくしい"],"美しい","形容詞の言い切りの形は「〜い」で終わるよ。"]
+  ];
+  if (!probeOn) return [...choiceQs, ...typedQs];
+  /* probe-v229: 増えた5問（選択3＋記述2）を前半・後半に散らす。表示は通常問題と同じ */
+  const usedP = new Set([...choiceQs, ...typedQs].map((q) => q.prompt));
+  const extraC = shuffle(PROBE_CHOICE.filter((q) => !usedP.has(q[1]))).slice(0, 3)
+    .map(([topic,prompt,answer,choices,jp,exp]) => ({topic,prompt,answer,choices:shuffle(choices),jp,exp,choice:true,probe:"term2-2026",sentence:prompt.replace("___",answer)}));
+  const extraT = shuffle(PROBE_TYPED.filter((q) => !usedP.has(q[1]))).slice(0, 2)
+    .map(([topic,prompt,answer,variants,jp,exp]) => ({topic,prompt,answer,variants,jp,exp,choice:false,probe:"term2-2026",sentence:prompt.replace("___",answer)}));
+  const front = shuffle([...choiceQs, ...extraC]);
+  const back = shuffle([...typedQs, ...extraT]);
+  return [...front, ...back];
 }
 // DATA_END
 
@@ -647,7 +682,7 @@ const questions = makeQuestions(dateKey);
  if(t)t.textContent="今日のミッション　"+questions.length+"問クリアしよう";
  const m=document.querySelector(".card .muted");
  if(m)m.textContent=m.textContent.replace("10問です",questions.length+"問です")
-   .replace("前半5問は4択、後半5問は記述","前半"+(questions.length/2)+"問は4択、後半"+(questions.length/2)+"問は記述");})();
+   .replace("前半5問は4択、後半5問は記述","前半は4択、後半は記述");})();
 let current = 0;
 let score = 0;
 let answered = false;
@@ -871,7 +906,7 @@ function answer(choice, button) {
   answered = true;
   const q = questions[current];
   const correct = choice === q.answer;
-  if (correct) score++; recordTopicStats("国語", q.topic, correct); try{QuestQuestionRecord.add("国語",q.topic,q.prompt,q.answer,choice,correct);}catch(e){}
+  if (correct) score++; recordTopicStats("国語", q.topic, correct); try{QuestQuestionRecord.add("国語",q.topic,q.prompt,q.answer,choice,correct,{probe:q.probe});}catch(e){}
   if (!correct) missed.push(q);
 
   [...$("choices").children].forEach((b) => {
@@ -907,7 +942,7 @@ function answerTyped() {
   }
   answered = true;
   const correct = value === q.answer.toLowerCase() || (q.variants || []).some(v => value === v.toLowerCase());
-  if (correct) score++; recordTopicStats("国語", q.topic, correct); try{QuestQuestionRecord.add("国語",q.topic,q.prompt,q.answer,$("answerInput").value,correct);}catch(e){}
+  if (correct) score++; recordTopicStats("国語", q.topic, correct); try{QuestQuestionRecord.add("国語",q.topic,q.prompt,q.answer,$("answerInput").value,correct,{probe:q.probe});}catch(e){}
   if (!correct) missed.push(q);
   feedback.className = `feedback ${correct ? "ok" : "ng"}`;
   feedback.textContent = `${correct ? "正解です。" : "惜しいです。"} 答え：${q.answer}　${q.exp}`;
@@ -1377,6 +1412,7 @@ window.QuestGradeQueue=(function(){
         if(list.length){topics._questions=list;topics._missed=list.filter(function(r){return !r.correct;});}
       }catch(e){}
     }
+    try{var _pq=(topics._questions||[]).filter(function(r){return r&&r.probe;});if(_pq.length){var _pc=_pq.filter(function(r){return r.correct;}).length;topics._probe={id:_pq[0].probe,correct:_pc,total:_pq.length,rate:Math.round(_pc/_pq.length*1000)/10};}}catch(e){}
     return topics;
   }
   function enqueue(subject,score,total,code,topicsOverride,dateOverride,recovered){

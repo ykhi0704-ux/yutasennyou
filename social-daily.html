@@ -2,9 +2,9 @@
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>毎日社会クエスト</title>
-<script>/* auto-update-v2 (ver.228): 開いた時・戻ってきた時・スタート/一覧ボタンを押した時に最新版か確認し、古ければ自動で最新版へ。キャッシュクリアや?v=付きリンクを毎回使わなくてよい。成績・ゴールド等のlocalStorageは消さない */
+<script>/* auto-update-v2 (ver.229): 開いた時・戻ってきた時・スタート/一覧ボタンを押した時に最新版か確認し、古ければ自動で最新版へ。キャッシュクリアや?v=付きリンクを毎回使わなくてよい。成績・ゴールド等のlocalStorageは消さない */
 (function(){
-  var APP_VERSION=228; /* 全ページ共通。OPENING_VERSION と version.json と同じ数字に保つこと（修正のたびに全HTMLのこの数字も上げる） */
+  var APP_VERSION=229; /* 全ページ共通。OPENING_VERSION と version.json と同じ数字に保つこと（修正のたびに全HTMLのこの数字も上げる） */
   var checking=false, interacted=false, pendingLatest=0, hiddenAt=0, lastCheck=0;
   var isIndex=/(\/|^)(index\.html)?$/.test(location.pathname)||location.pathname.endsWith("/");
   try{ ["pointerdown","keydown"].forEach(function(ev){document.addEventListener(ev,function(){interacted=true;},{once:true,capture:true,passive:true});}); }catch(e){}
@@ -427,7 +427,29 @@ function makeQuestions(dateKey){
   const bc=pick(CHOICE,4,rng,{"歴史":2,"公民":1,"地理":1}).map(([topic,lv,prompt,answer,choices,exp])=>({topic,lv,prompt,answer,choices:shuffle(choices),exp,choice:true,html:""}));
   const bt=pick(TYPED,4,rng,{"歴史":2,"公民":2}).map(([topic,lv,prompt,answer,variants,display,exp])=>({topic,lv,prompt,answer,variants,exp,choice:false,html:""}));
   const test=socMakeTestQuestions(rng,dateKey,shuffle);
-  return [...shuffle(bc),...test.choice,...shuffle(bt),...test.typed];
+  const base=[...shuffle(bc),...test.choice,...shuffle(bt),...test.typed];
+  if(!(dateKey>="2026-12-30"&&dateKey<="2027-01-03"))return base;
+  /* probe-v229: 増えた5問（選択3＋記述2）。表示は通常問題と同じ */
+
+  const PROBE_TYPED_SOC=[
+    ["地理","瀬戸内海に面し、雨が少ない気候の地域を書こう（○○海に面した地域）","瀬戸内",["せとうち","瀬戸内海"],"瀬戸内","中国山地と四国山地にはさまれ雨が少ないよ。"],
+    ["地理","九州南部の水はけの良い台地を書こう（○○台地）","シラス",["しらす"],"シラス台地","火山の噴出物が積もった台地だよ。"],
+    ["地理","出荷時期を遅らせる栽培を漢字で書こう","抑制栽培",["よくせいさいばい"],"抑制栽培","早めるのが促成、遅らせるのが抑制だよ。"],
+    ["地理","鉄鉱石の輸入先1位の国を書こう","オーストラリア",["おーすとらりあ"],"オーストラリア","石炭もオーストラリアが1位だよ。"],
+    ["地理","日本標準時の基準になる経度を数字で書こう（東経○度）","135",["135度","東経135度"],"東経135度","兵庫県明石市を通る経線だよ。"],
+    ["地理","阿蘇山にある大きな窪地を書こう","カルデラ",["かるでら"],"カルデラ","火山の噴火でできた窪地だよ。"],
+    ["地理","温暖な気候を生かし野菜の出荷を早める栽培を漢字で書こう","促成栽培",["そくせいさいばい"],"促成栽培","黒潮の影響を受ける太平洋側でさかんだよ。"],
+    ["地理","子どもの割合が減り高齢者の割合が増える現象を書こう","少子高齢化",["しょうしこうれいか"],"少子高齢化","少子化と高齢化が同時に進むことだよ。"]
+  ];
+  const usedP=new Set(base.map(q=>q.prompt));
+  const gens=shuffle([socGenClimate,socGenLand,socGenAgri,socGenEnergy,socGenPop,socGenMap]);
+  const extraC=[];
+  for(const g of gens){ if(extraC.length>=3)break; for(let i=0;i<20;i++){ const q=g(rng,2); if(!usedP.has(q.prompt)){ q.choices=shuffle(q.choices); q.probe="term2-2026"; usedP.add(q.prompt); extraC.push(q); break; } } }
+  const extraT=shuffle(PROBE_TYPED_SOC.filter(q=>!usedP.has(q[1]))).slice(0,2)
+    .map(([topic,prompt,answer,variants,display,exp])=>({topic,lv:3,prompt,answer,variants,exp,choice:false,html:"",probe:"term2-2026"}));
+  const front=shuffle([...bc,...test.choice,...extraC]);
+  const back=shuffle([...bt,...test.typed,...extraT]);
+  return [...front,...back];
 }
 
 /* social-map-f1-v228: 地図＋F1ヒント。答える前は広い範囲の丸だけ（正確な点・地名は出さない＝答え漏れ防止）。
@@ -568,7 +590,8 @@ function socRenderMap(q,revealed){
 const dateKey=todayInJapan();
 const questions=makeQuestions(dateKey);
 let current=0,score=0,answered=false,missed=[];
-$("todayLabel").textContent=dateKey+" の問題です。基礎と地理のテスト対策を合わせて20問出ます。";
+$("todayLabel").textContent=dateKey+" の問題です。基礎と地理のテスト対策を合わせて"+questions.length+"問出ます。";
+(function(){var m=document.querySelector(".mission b");if(m)m.textContent="今日のミッション　"+questions.length+"問クリアしよう";var pp=document.querySelector(".mission .muted");if(pp)pp.textContent=pp.textContent.replace("毎日20問","毎日"+questions.length+"問").replace("前半10問は4択、後半10問は記述","前半は4択、後半は記述");})();
 function showLastResult(){const s=readJSON(LAST_KEY,null);if(s)$("lastResult").textContent="前回の記録："+s.date+" に "+s.score+"/"+s.total+" 問正解";}
 showLastResult();
 let voiceText="";
@@ -639,7 +662,7 @@ function showFeedback(q,correct){
 }
 function answerChoice(choice,button){
   if(answered)return;answered=true;const q=questions[current];
-  const correct=choice===q.answer;if(correct)score++;recordStats(q.topic,correct);try{QuestQuestionRecord.add(SUBJECT,q.topic,q.prompt,q.answer,choice,correct);}catch(e){}
+  const correct=choice===q.answer;if(correct)score++;recordStats(q.topic,correct);try{QuestQuestionRecord.add(SUBJECT,q.topic,q.prompt,q.answer,choice,correct,{probe:q.probe});}catch(e){}
   if(!correct)missed.push(q);
   [...$("choices").children].forEach(b=>{b.disabled=true;
     if(b.textContent===q.answer)b.classList.add("correct");
@@ -653,7 +676,7 @@ function answerTyped(){
   if(!value){const fb=$("feedback");fb.className="feedback ng";fb.textContent="答えを入力してください。";return;}
   answered=true;
   const correct=value===normalize(q.answer)||(q.variants||[]).some(v=>value===normalize(v));
-  if(correct)score++;recordStats(q.topic,correct);try{QuestQuestionRecord.add(SUBJECT,q.topic,q.prompt,q.answer,$("answerInput").value,correct);}catch(e){}
+  if(correct)score++;recordStats(q.topic,correct);try{QuestQuestionRecord.add(SUBJECT,q.topic,q.prompt,q.answer,$("answerInput").value,correct,{probe:q.probe});}catch(e){}
   if(!correct)missed.push(q);
   $("answerInput").disabled=true;$("checkButton").classList.add("hidden");
   showFeedback(q,correct);
@@ -1046,6 +1069,7 @@ window.QuestGradeQueue=(function(){
         if(list.length){topics._questions=list;topics._missed=list.filter(function(r){return !r.correct;});}
       }catch(e){}
     }
+    try{var _pq=(topics._questions||[]).filter(function(r){return r&&r.probe;});if(_pq.length){var _pc=_pq.filter(function(r){return r.correct;}).length;topics._probe={id:_pq[0].probe,correct:_pc,total:_pq.length,rate:Math.round(_pc/_pq.length*1000)/10};}}catch(e){}
     return topics;
   }
   function enqueue(subject,score,total,code,topicsOverride,dateOverride,recovered){

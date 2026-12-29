@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>毎日英単語クエスト</title>
-<script>/* auto-update-v2 (ver.228): 開いた時・戻ってきた時・スタート/一覧ボタンを押した時に最新版か確認し、古ければ自動で最新版へ。キャッシュクリアや?v=付きリンクを毎回使わなくてよい。成績・ゴールド等のlocalStorageは消さない */
+<script>/* auto-update-v2 (ver.229): 開いた時・戻ってきた時・スタート/一覧ボタンを押した時に最新版か確認し、古ければ自動で最新版へ。キャッシュクリアや?v=付きリンクを毎回使わなくてよい。成績・ゴールド等のlocalStorageは消さない */
 (function(){
-  var APP_VERSION=228; /* 全ページ共通。OPENING_VERSION と version.json と同じ数字に保つこと（修正のたびに全HTMLのこの数字も上げる） */
+  var APP_VERSION=229; /* 全ページ共通。OPENING_VERSION と version.json と同じ数字に保つこと（修正のたびに全HTMLのこの数字も上げる） */
   var checking=false, interacted=false, pendingLatest=0, hiddenAt=0, lastCheck=0;
   var isIndex=/(\/|^)(index\.html)?$/.test(location.pathname)||location.pathname.endsWith("/");
   try{ ["pointerdown","keydown"].forEach(function(ev){document.addEventListener(ev,function(){interacted=true;},{once:true,capture:true,passive:true});}); }catch(e){}
@@ -563,6 +563,7 @@ function makeQuestions(dateKey) {
   const QA = (typeof window !== "undefined" && window.QuestAdaptive) ? window.QuestAdaptive : null;
   /* adverb-focus-v227: 2026-12-29〜2027-01-11は副詞9問＋他品詞11問。期間外は従来どおり */
   const advFocus = dateKey >= "2026-12-29" && dateKey <= "2027-01-11";
+  const probeOn = dateKey >= "2026-12-30" && dateKey <= "2027-01-03"; /* probe-v229 */
   const catCounts = advFocus
     ? { "動詞": 4, "名詞": 3, "形容詞": 1, "副詞": 9 }
     : { "動詞": 8, "名詞": 6, "形容詞": 4, "副詞": 2 }; /* daily-20q: 合計20問・各品詞最低1問 */
@@ -595,6 +596,8 @@ function makeQuestions(dateKey) {
     .filter(e => !advFocus || e[2] !== "副詞");
   const focusPicked = shuffle(focusWords.filter((e,i) => i % 3 === stageE).concat(focusWords.filter((e,i) => i % 3 !== stageE))).slice(0, advFocus ? 3 : 6);
   const focusSet = new Set(focusPicked.map(e => e[0]));
+  const extraFocus = probeOn ? shuffle(focusWords.filter(e => !focusSet.has(e[0]))).slice(0, 5) : []; /* probe-v229 */
+  const extraFocusSet = new Set(extraFocus.map(e => e[0]));
   const basePicked = shuffle(pickedRaw.filter(e => !focusSet.has(e[0]))).slice(0, advFocus ? 8 : 14);
   const picked = shuffle([...basePicked, ...focusPicked]).slice(0, advFocus ? 11 : 20);
   if (advFocus) {
@@ -641,6 +644,10 @@ function makeQuestions(dateKey) {
       if (advSlots.indexOf(pos) >= 0) all.push(advQuestions[ai++]);
       else all.push(otherQuestions[oi++]);
     }
+    if (probeOn) { /* probe-v229: 増えた5問を全体に散らす */
+      const extraQs = extraFocus.map((entry, i) => makeWordQuestion(entry, i < 3 ? i : 5 + (i - 3), 10));
+      const off = Math.floor(Date.parse(dateKey + "T00:00:00Z") / 86400000) % 3; [2 + off, 7 + off, 12 + off, 17 + off, 21 + off].forEach((pos, i) => { if (extraQs[i]) all.splice(Math.min(pos, all.length), 0, extraQs[i]); });
+    }
     return all;
   }
   function makeWordQuestion(entry, index, total) {
@@ -655,12 +662,15 @@ function makeQuestions(dateKey) {
     const choices = englishToJapanese ? shuffle([entry, ...distractors]).map(w => w[1]) : [];
     return {
       word, meaning, category, englishToJapanese, speakWord: englishToJapanese,
+      probe: (probeOn && extraFocusSet.has(word)) ? "term2-2026" : undefined,
       prompt: englishToJapanese ? word : meaning,
       answer: englishToJapanese ? meaning : word,
       choices
     };
   }
-  return picked.map((entry, index) => makeWordQuestion(entry, index, picked.length));
+  const baseQs = picked.map((entry, index) => makeWordQuestion(entry, index, picked.length));
+  if (probeOn) { const extraQs = extraFocus.map((entry, i) => makeWordQuestion(entry, i < 3 ? i : 5 + (i - 3), 10)); const off2 = Math.floor(Date.parse(dateKey + "T00:00:00Z") / 86400000) % 3; [2 + off2, 7 + off2, 12 + off2, 17 + off2, 21 + off2].forEach((pos, i) => { if (extraQs[i]) baseQs.splice(Math.min(pos, baseQs.length), 0, extraQs[i]); }); }
+  return baseQs;
 }
 // DATA_END
 
@@ -933,7 +943,7 @@ function answer(choice, button) {
   answered = true;
   const q = questions[current];
   const correct = choice === q.answer;
-  if (correct) score++; recordTopicStats("英単語", q.category, correct); try{QuestQuestionRecord.add("英単語",q.category,q.prompt,q.englishToJapanese?q.answer:q.word,choice,correct);}catch(e){}
+  if (correct) score++; recordTopicStats("英単語", q.category, correct); try{QuestQuestionRecord.add("英単語",q.category,q.prompt,q.englishToJapanese?q.answer:q.word,choice,correct,{probe:q.probe});}catch(e){}
   if (!correct) missed.push(q);
 
   [...$("choices").children].forEach((b) => {
@@ -969,7 +979,7 @@ function answerTyped() {
   }
   answered = true;
   const correct = value === q.word.toLowerCase();
-  if (correct) score++; recordTopicStats("英単語", q.category, correct); try{QuestQuestionRecord.add("英単語",q.category,q.prompt,q.word,$("answerInput").value,correct);}catch(e){}
+  if (correct) score++; recordTopicStats("英単語", q.category, correct); try{QuestQuestionRecord.add("英単語",q.category,q.prompt,q.word,$("answerInput").value,correct,{probe:q.probe});}catch(e){}
   if (!correct) missed.push(q);
   feedback.className = `feedback ${correct ? "ok" : "ng"}`;
   feedback.innerHTML = `${correct ? "正解です。" : "惜しいです。"} ${q.word} ＝ ${q.meaning}<span class="explainLine">${explainLine(q)}</span>`;
@@ -1457,6 +1467,7 @@ window.QuestGradeQueue=(function(){
         if(list.length){topics._questions=list;topics._missed=list.filter(function(r){return !r.correct;});}
       }catch(e){}
     }
+    try{var _pq=(topics._questions||[]).filter(function(r){return r&&r.probe;});if(_pq.length){var _pc=_pq.filter(function(r){return r.correct;}).length;topics._probe={id:_pq[0].probe,correct:_pc,total:_pq.length,rate:Math.round(_pc/_pq.length*1000)/10};}}catch(e){}
     return topics;
   }
   function enqueue(subject,score,total,code,topicsOverride,dateOverride,recovered){

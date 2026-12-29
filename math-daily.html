@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>毎日数学クエスト</title>
-<script>/* auto-update-v2 (ver.228): 開いた時・戻ってきた時・スタート/一覧ボタンを押した時に最新版か確認し、古ければ自動で最新版へ。キャッシュクリアや?v=付きリンクを毎回使わなくてよい。成績・ゴールド等のlocalStorageは消さない */
+<script>/* auto-update-v2 (ver.229): 開いた時・戻ってきた時・スタート/一覧ボタンを押した時に最新版か確認し、古ければ自動で最新版へ。キャッシュクリアや?v=付きリンクを毎回使わなくてよい。成績・ゴールド等のlocalStorageは消さない */
 (function(){
-  var APP_VERSION=228; /* 全ページ共通。OPENING_VERSION と version.json と同じ数字に保つこと（修正のたびに全HTMLのこの数字も上げる） */
+  var APP_VERSION=229; /* 全ページ共通。OPENING_VERSION と version.json と同じ数字に保つこと（修正のたびに全HTMLのこの数字も上げる） */
   var checking=false, interacted=false, pendingLatest=0, hiddenAt=0, lastCheck=0;
   var isIndex=/(\/|^)(index\.html)?$/.test(location.pathname)||location.pathname.endsWith("/");
   try{ ["pointerdown","keydown"].forEach(function(ev){document.addEventListener(ev,function(){interacted=true;},{once:true,capture:true,passive:true});}); }catch(e){}
@@ -851,7 +851,9 @@ function makeQuestions(dateKey) {
   /* math-test-step-v213: 2学期期末テストで間違えた型を、基礎1手→2手→テストに近い形で日替わり循環させる。
      段階は画面に出さない。約7割を狙い、できている基礎6問＋テスト対策14問にする。 */
   const dayNo = Math.floor(Date.parse(dateKey.slice(0,10) + "T00:00:00Z") / 86400000);
-  const stageFor = (off) => ((dayNo + off) % 3) + 1;
+  const probeOn = dateKey.slice(0,10) >= "2026-12-30" && dateKey.slice(0,10) <= "2027-01-03"; /* probe-v229 */
+  let probeForce = false;
+  const stageFor = (off) => probeForce ? 3 : ((dayNo + off) % 3) + 1;
   const signed = (n) => n >= 0 ? `+ ${n}` : `- ${Math.abs(n)}`;
   const slopeText = (a) => a === 1 ? "" : a === -1 ? "-" : String(a);
   const choiceQ = (topic, prompt, options, correctText, explanation, figure) => {
@@ -1134,6 +1136,12 @@ function makeQuestions(dateKey) {
     add(linearSecondQ);
     /* 成功体験を残す基礎をもう1問（日替わり） */
     add(pick([pick(wariai), pick(kakuritsu), coverQ(pick(["比","速さ","単位","面積"]))]));
+    if (probeOn) { /* probe-v229: 増えた5問だけテストに近い段階で出す（表示は通常問題と同じ） */
+      probeForce = true;
+      takeMakers([linearFormulaQ, linearRangeQ, graphStoryQ, movingPointQ, angleAdvancedQ, polygonQ, congruenceConditionQ, foldRotationQ], 5)
+        .forEach((make) => { add(make); questions[questions.length - 1].probe = "term2-2026"; });
+      probeForce = false;
+    }
   } else {
     const counts = { "割合": 2, "確率": 2, "分数": 1, "小数": 1, "平均": 1 };
     takeMakers(topicLevel("割合") >= 2 ? wariaiHard : wariai, counts["割合"]).forEach((make) => add(make));
@@ -1145,7 +1153,8 @@ function makeQuestions(dateKey) {
     const start = hashSeed(dateKey) % coverTopics.length;
     for (let i = 0; i < 8; i++) { const t = coverTopics[(start + i) % coverTopics.length]; add(coverQ(t), t); }
   }
-  return shuffle(questions).map((q) => ({ ...q, grade: q.grade === "レベルアップ" ? "算数レベルアップ" : (q.grade === "中学の基礎" || q.grade === "テスト対策" ? q.grade : "算数の基礎") }));
+  const finalQs = shuffle(questions).map((q) => ({ ...q, grade: q.grade === "レベルアップ" ? "算数レベルアップ" : (q.grade === "中学の基礎" || q.grade === "テスト対策" ? q.grade : "算数の基礎") }));
+  return finalQs;
 }
 
 function recordTopicStats(subject, topic, correct) {
@@ -1184,7 +1193,7 @@ let questions = makeQuestions(dateKey);
  if(t)t.textContent="今日のミッション　"+n+"問クリアしよう";
  const rb=document.getElementById("retryButton");if(rb)rb.textContent="もう一度挑戦する（新しい"+n+"問）";
  const m=document.querySelector(".missionCard .muted, .card .muted");
- if(m)m.textContent=m.textContent.replace("15問です",n+"問です").replace("割合4問・確率4問","割合"+(n===20?3:4)+"問・確率"+(n===20?3:4)+"問");})();
+ if(m)m.textContent=m.textContent.replace("20問です",n+"問です").replace("15問です",n+"問です").replace("割合4問・確率4問","割合"+(n===20?3:4)+"問・確率"+(n===20?3:4)+"問");})();
 let attemptNo = 1;
 let current = 0;
 let score = 0;
@@ -1491,7 +1500,7 @@ $("checkButton").addEventListener("click", () => {
   }
   answered = true;
   const correct = Math.abs(value - q.answer) < 1e-9;
-  if (correct) score++; recordTopicStats("数学", q.topic, correct); try{QuestQuestionRecord.add("数学",q.topic,q.choices?q.prompt+" 選択肢:"+q.choices.join(" / "):q.prompt,q.answerText||q.answer,q.choices?(q.choices[Number($("answerInput").value)-1]||$("answerInput").value):$("answerInput").value,correct,{grade:q.grade});}catch(e){}
+  if (correct) score++; recordTopicStats("数学", q.topic, correct); try{QuestQuestionRecord.add("数学",q.topic,q.choices?q.prompt+" 選択肢:"+q.choices.join(" / "):q.prompt,q.answerText||q.answer,q.choices?(q.choices[Number($("answerInput").value)-1]||$("answerInput").value):$("answerInput").value,correct,{grade:q.grade,probe:q.probe});}catch(e){}
   feedback.className = `feedback ${correct ? "ok" : "ng"}`;
   feedback.textContent = `${correct ? "正解です。" : "惜しいです。"} ${q.explanation}`;
   showExplainVoice([{ text: q.explanation, lang: "ja-JP" }]);
@@ -1939,6 +1948,7 @@ window.QuestGradeQueue=(function(){
         if(list.length){topics._questions=list;topics._missed=list.filter(function(r){return !r.correct;});}
       }catch(e){}
     }
+    try{var _pq=(topics._questions||[]).filter(function(r){return r&&r.probe;});if(_pq.length){var _pc=_pq.filter(function(r){return r.correct;}).length;topics._probe={id:_pq[0].probe,correct:_pc,total:_pq.length,rate:Math.round(_pc/_pq.length*1000)/10};}}catch(e){}
     return topics;
   }
   function enqueue(subject,score,total,code,topicsOverride,dateOverride,recovered){

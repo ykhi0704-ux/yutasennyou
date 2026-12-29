@@ -2,9 +2,9 @@
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>毎日理科クエスト</title>
-<script>/* auto-update-v2 (ver.228): 開いた時・戻ってきた時・スタート/一覧ボタンを押した時に最新版か確認し、古ければ自動で最新版へ。キャッシュクリアや?v=付きリンクを毎回使わなくてよい。成績・ゴールド等のlocalStorageは消さない */
+<script>/* auto-update-v2 (ver.229): 開いた時・戻ってきた時・スタート/一覧ボタンを押した時に最新版か確認し、古ければ自動で最新版へ。キャッシュクリアや?v=付きリンクを毎回使わなくてよい。成績・ゴールド等のlocalStorageは消さない */
 (function(){
-  var APP_VERSION=228; /* 全ページ共通。OPENING_VERSION と version.json と同じ数字に保つこと（修正のたびに全HTMLのこの数字も上げる） */
+  var APP_VERSION=229; /* 全ページ共通。OPENING_VERSION と version.json と同じ数字に保つこと（修正のたびに全HTMLのこの数字も上げる） */
   var checking=false, interacted=false, pendingLatest=0, hiddenAt=0, lastCheck=0;
   var isIndex=/(\/|^)(index\.html)?$/.test(location.pathname)||location.pathname.endsWith("/");
   try{ ["pointerdown","keydown"].forEach(function(ev){document.addEventListener(ev,function(){interacted=true;},{once:true,capture:true,passive:true});}); }catch(e){}
@@ -401,12 +401,35 @@ function makeQuestions(dateKey){
   const bc=pick(CHOICE,4,rng).map(([topic,lv,prompt,answer,choices,exp])=>({topic,lv,prompt,answer,choices:shuffle(choices),exp,choice:true,html:""}));
   const bt=pick(TYPED,4,rng).map(([topic,lv,prompt,answer,variants,display,exp])=>({topic,lv,prompt,answer,variants,exp,choice:false,html:""}));
   const test=sciMakeTestQuestions(rng,dateKey,shuffle);
-  return [...bc,...test.choice,...bt,...test.typed];
+  const base=[...bc,...test.choice,...bt,...test.typed];
+  if(!(dateKey>="2026-12-30"&&dateKey<="2027-01-03"))return base;
+  /* probe-v229: 増えた5問（選択3＋記述2）。表示は通常問題と同じ */
+
+  const PROBE_TYPED_SCI=[
+    ["生物","唾液のアミラーゼがデンプンを分解してできる糖を書こう","麦芽糖",["ばくがとう"],"麦芽糖","デンプン→麦芽糖→ブドウ糖の順だよ。"],
+    ["生物","胆汁をためておく器官を書こう","胆のう",["たんのう","胆嚢"],"胆のう","つくるのは肝臓、ためるのは胆のうだよ。"],
+    ["生物","全身から心臓へ戻る血液が入る部屋を書こう","右心房",["うしんぼう"],"右心房","全身→右心房→右心室→肺の順だよ。"],
+    ["生物","酸素と結びつく赤血球の物質を書こう","ヘモグロビン",["へもぐろびん"],"ヘモグロビン","肺で受け取り、細胞で渡すよ。"],
+    ["生物","反射の信号が折り返す中枢を書こう","脊髄",["せきずい"],"脊髄","反射は脳を通らず脊髄で折り返すよ。"],
+    ["生物","肺胞で交換される、体に取り入れる気体を書こう","酸素",["さんそ"],"酸素","二酸化炭素を出し、酸素を取り入れるよ。"],
+    ["生物","アンモニアを尿素に変える器官を書こう","肝臓",["かんぞう"],"肝臓","変えるのは肝臓、取り除くのは腎臓だよ。"],
+    ["生物","小腸で吸収された脂肪酸が入る管を書こう","リンパ管",["りんぱかん"],"リンパ管","ブドウ糖・アミノ酸は毛細血管へ入るよ。"]
+  ];
+  const usedP=new Set(base.map(q=>q.prompt));
+  const gens=shuffle([sciGenExperiment,sciGenDigestion,sciGenCirculation,sciGenBloodHeart,sciGenSenses,sciGenBreathing]);
+  const extraC=[];
+  for(const g of gens){ if(extraC.length>=3)break; for(let i=0;i<20;i++){ const q=g(rng,2); if(!usedP.has(q.prompt)){ q.choices=shuffle(q.choices); q.probe="term2-2026"; usedP.add(q.prompt); extraC.push(q); break; } } }
+  const extraT=shuffle(PROBE_TYPED_SCI.filter(q=>!usedP.has(q[1]))).slice(0,2)
+    .map(([topic,prompt,answer,variants,display,exp])=>({topic,lv:3,prompt,answer,variants,exp,choice:false,html:"",probe:"term2-2026"}));
+  const front=shuffle([...bc,...test.choice,...extraC]);
+  const back=shuffle([...bt,...test.typed,...extraT]);
+  return [...front,...back];
 }
 const dateKey=todayInJapan();
 const questions=makeQuestions(dateKey);
 let current=0,score=0,answered=false,missed=[];
-$("todayLabel").textContent=dateKey+" の問題です。基礎とテスト対策を合わせて20問出ます。";
+$("todayLabel").textContent=dateKey+" の問題です。基礎とテスト対策を合わせて"+questions.length+"問出ます。";
+(function(){var m=document.querySelector(".mission b");if(m)m.textContent="今日のミッション　"+questions.length+"問クリアしよう";var p=document.querySelector(".mission .muted");if(p)p.textContent=p.textContent.replace("毎日20問","毎日"+questions.length+"問").replace("前半10問は4択、後半10問は記述","前半は4択、後半は記述");})();
 function showLastResult(){const s=readJSON(LAST_KEY,null);if(s)$("lastResult").textContent="前回の記録："+s.date+" に "+s.score+"/"+s.total+" 問正解";}
 showLastResult();
 let voiceText="";
@@ -469,7 +492,7 @@ function showFeedback(q,correct){
 }
 function answerChoice(choice,button){
   if(answered)return;answered=true;const q=questions[current];
-  const correct=choice===q.answer;if(correct)score++;recordStats(q.topic,correct);try{QuestQuestionRecord.add(SUBJECT,q.topic,q.prompt,q.answer,choice,correct);}catch(e){}
+  const correct=choice===q.answer;if(correct)score++;recordStats(q.topic,correct);try{QuestQuestionRecord.add(SUBJECT,q.topic,q.prompt,q.answer,choice,correct,{probe:q.probe});}catch(e){}
   if(!correct)missed.push(q);
   [...$("choices").children].forEach(b=>{b.disabled=true;
     if(b.textContent===q.answer)b.classList.add("correct");
@@ -483,7 +506,7 @@ function answerTyped(){
   if(!value){const fb=$("feedback");fb.className="feedback ng";fb.textContent="答えを入力してください。";return;}
   answered=true;
   const correct=value===normalize(q.answer)||(q.variants||[]).some(v=>value===normalize(v));
-  if(correct)score++;recordStats(q.topic,correct);try{QuestQuestionRecord.add(SUBJECT,q.topic,q.prompt,q.answer,$("answerInput").value,correct);}catch(e){}
+  if(correct)score++;recordStats(q.topic,correct);try{QuestQuestionRecord.add(SUBJECT,q.topic,q.prompt,q.answer,$("answerInput").value,correct,{probe:q.probe});}catch(e){}
   if(!correct)missed.push(q);
   $("answerInput").disabled=true;$("checkButton").classList.add("hidden");
   showFeedback(q,correct);
@@ -876,6 +899,7 @@ window.QuestGradeQueue=(function(){
         if(list.length){topics._questions=list;topics._missed=list.filter(function(r){return !r.correct;});}
       }catch(e){}
     }
+    try{var _pq=(topics._questions||[]).filter(function(r){return r&&r.probe;});if(_pq.length){var _pc=_pq.filter(function(r){return r.correct;}).length;topics._probe={id:_pq[0].probe,correct:_pc,total:_pq.length,rate:Math.round(_pc/_pq.length*1000)/10};}}catch(e){}
     return topics;
   }
   function enqueue(subject,score,total,code,topicsOverride,dateOverride,recovered){
