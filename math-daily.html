@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>毎日数学クエスト</title>
-<script>/* auto-update-v2 (ver.237): 開いた時・戻ってきた時・スタート/一覧ボタンを押した時に最新版か確認し、古ければ自動で最新版へ。キャッシュクリアや?v=付きリンクを毎回使わなくてよい。成績・ゴールド等のlocalStorageは消さない */
+<script>/* auto-update-v2 (ver.238): 開いた時・戻ってきた時・スタート/一覧ボタンを押した時に最新版か確認し、古ければ自動で最新版へ。キャッシュクリアや?v=付きリンクを毎回使わなくてよい。成績・ゴールド等のlocalStorageは消さない */
 (function(){
-  var APP_VERSION=237; /* 全ページ共通。OPENING_VERSION と version.json と同じ数字に保つこと（修正のたびに全HTMLのこの数字も上げる） */
+  var APP_VERSION=238; /* 全ページ共通。OPENING_VERSION と version.json と同じ数字に保つこと（修正のたびに全HTMLのこの数字も上げる） */
   var checking=false, interacted=false, pendingLatest=0, hiddenAt=0, lastCheck=0;
   var isIndex=/(\/|^)(index\.html)?$/.test(location.pathname)||location.pathname.endsWith("/");
   try{ ["pointerdown","keydown"].forEach(function(ev){document.addEventListener(ev,function(){interacted=true;},{once:true,capture:true,passive:true});}); }catch(e){}
@@ -157,7 +157,7 @@
     .score { font-size:56px; font-weight:900; margin:10px 0; }
     .hidden { display:none !important; }
     .small { font-size:14px; }
-    code { background:#fff3bf; border:2px solid var(--border); padding:1px 6px; border-radius:8px; font-weight:900; }
+    code { background:#fff3bf; color:#000!important; border:2px solid var(--border); padding:1px 6px; border-radius:8px; font-weight:900; }
     .hero { display:flex; gap:18px; align-items:center; }
     .heroText { flex:1; min-width:0; }
     .boss { width:150px; height:150px; flex:0 0 auto; filter:drop-shadow(0 8px 0 rgba(23,32,51,.18)); animation:floaty 2.4s ease-in-out infinite; }
@@ -1671,7 +1671,7 @@ $("retryButton").addEventListener("click", () => {
   setInterval(jam,18000);
 })();
 </script>
-<script>(function(){try{var st=JSON.parse(localStorage.getItem("questTopicStats")||"{}");var weak=[];Object.keys(st).forEach(function(s){Object.keys(st[s]).forEach(function(t){var e=st[s][t];if(e.total>=3&&e.correct/e.total<0.6)weak.push(s+"「"+t+"」")})});var d=document.createElement("div");d.style.cssText="background:#fff3bf;border:3px solid #172033;border-radius:12px;padding:8px;margin:8px;font-weight:900;text-align:center";d.textContent=weak.length?("今日は苦手な "+weak.slice(0,3).join("・")+" をやさしめに練習しよう！"):"今日の問題は分析をもとに難易度を調整しています";document.body.prepend(d)}catch(e){}})();</script><script>
+<script>(function(){try{var st=JSON.parse(localStorage.getItem("questTopicStats")||"{}");var weak=[];Object.keys(st).forEach(function(s){Object.keys(st[s]).forEach(function(t){var e=st[s][t];if(e.total>=3&&e.correct/e.total<0.6)weak.push(s+"「"+t+"」")})});var d=document.createElement("div");d.style.cssText="background:#fff3bf;color:#172033;border:3px solid #172033;border-radius:12px;padding:8px;margin:8px;font-weight:900;text-align:center";d.textContent=weak.length?("今日は苦手な "+weak.slice(0,3).join("・")+" をやさしめに練習しよう！"):"今日の問題は分析をもとに難易度を調整しています";document.body.prepend(d)}catch(e){}})();</script><script>
 // grade-record-v1: 成績記録フォームへ自動送信（モコが成績を見られるように）
 window.sendGradeRecord=function(subject,score,total,code){
   /* grade-consent-v1: 同意した場合のみ成績を送信 */try{if(localStorage.getItem("questGradeConsent")!=="yes")return;}catch(_){return;}
@@ -2193,7 +2193,7 @@ window.sendGradeRecord=function(subject,score,total,code,topicsOverride,dateOver
     if(startBtn&&!document.getElementById("workedExampleBox")){
       var box=document.createElement("div");
       box.id="workedExampleBox";
-      box.style.cssText="text-align:left;background:#fff8e1;border:2px solid #f2c94c;border-radius:12px;padding:8px 10px;margin:8px 0;font-size:14px;line-height:1.55";
+      box.style.cssText="text-align:left;background:#fff8e1;color:#172033;border:2px solid #f2c94c;border-radius:12px;padding:8px 10px;margin:8px 0;font-size:14px;line-height:1.55";
       box.innerHTML="<b>📘 解き方つき例題</b>（先に見てから、似た問題に挑戦しよう）<br>"+EX_TITLE+"<br>"+EX_BODY+
         "<br><span style='opacity:.85'>🧠 選択問題は、選択肢を見る前にまず答えを思い浮かべてね。"+
         (dueCount?"<br>🔁 今日は間隔復習が"+dueCount+"問入っているよ（間違えた問題の1日後・3日後・7日後の復習）。":"<br>🔁 間違えた問題は、1日後・3日後・7日後にまた出るよ。")+"</span>";

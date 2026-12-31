@@ -2,9 +2,9 @@
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>毎日理科クエスト</title>
-<script>/* auto-update-v2 (ver.237): 開いた時・戻ってきた時・スタート/一覧ボタンを押した時に最新版か確認し、古ければ自動で最新版へ。キャッシュクリアや?v=付きリンクを毎回使わなくてよい。成績・ゴールド等のlocalStorageは消さない */
+<script>/* auto-update-v2 (ver.238): 開いた時・戻ってきた時・スタート/一覧ボタンを押した時に最新版か確認し、古ければ自動で最新版へ。キャッシュクリアや?v=付きリンクを毎回使わなくてよい。成績・ゴールド等のlocalStorageは消さない */
 (function(){
-  var APP_VERSION=237; /* 全ページ共通。OPENING_VERSION と version.json と同じ数字に保つこと（修正のたびに全HTMLのこの数字も上げる） */
+  var APP_VERSION=238; /* 全ページ共通。OPENING_VERSION と version.json と同じ数字に保つこと（修正のたびに全HTMLのこの数字も上げる） */
   var checking=false, interacted=false, pendingLatest=0, hiddenAt=0, lastCheck=0;
   var isIndex=/(\/|^)(index\.html)?$/.test(location.pathname)||location.pathname.endsWith("/");
   try{ ["pointerdown","keydown"].forEach(function(ev){document.addEventListener(ev,function(){interacted=true;},{once:true,capture:true,passive:true});}); }catch(e){}
@@ -330,8 +330,8 @@ function sciStepOf(dateKey){const p=dateKey.split("-").map(Number);return Math.f
 function sciPick(rng,arr){return arr[Math.floor(rng()*arr.length)];}
 function sciChoiceQ(step,prompt,answer,choices,exp,html){return{topic:"生物",lv:step+1,prompt,answer,choices,exp,choice:true,html:html||""};}
 function sciTypedQ(step,prompt,answer,variants,exp){return{topic:"生物",lv:step+1,prompt,answer,variants,exp,choice:false,html:""};}
-const SCI_TABLE_STYLE='style="border-collapse:collapse;margin:8px 0;font-size:15px;background:#fff"';
-function sciTd(s){return '<td style="border:2px solid #172033;padding:4px 8px;font-weight:800">'+s+'</td>';}
+const SCI_TABLE_STYLE='style="border-collapse:collapse;margin:8px 0;font-size:15px;background:#fff;color:#000"';
+function sciTd(s){return '<td style="border:2px solid #172033;padding:4px 8px;font-weight:800;color:#000">'+s+'</td>';}
 function sciGenExperiment(rng,step){
   if(step===0){const c=sciPick(rng,[
     ["デンプンがあるかどうかを調べる液は？","ヨウ素液",["ヨウ素液","ベネジクト液","石灰水","BTB溶液"],"デンプンがあるとヨウ素液は青紫色になるよ。手順：調べたいもの＝デンプン→ヨウ素液。"],
@@ -1143,7 +1143,7 @@ window.sendGradeRecord=function(subject,score,total,code,topicsOverride,dateOver
     if(startBtn&&!document.getElementById("workedExampleBox")){
       var box=document.createElement("div");
       box.id="workedExampleBox";
-      box.style.cssText="text-align:left;background:#fff8e1;border:2px solid #f2c94c;border-radius:12px;padding:8px 10px;margin:8px 0;font-size:14px;line-height:1.55";
+      box.style.cssText="text-align:left;background:#fff8e1;color:#172033;border:2px solid #f2c94c;border-radius:12px;padding:8px 10px;margin:8px 0;font-size:14px;line-height:1.55";
       box.innerHTML="<b>📘 解き方つき例題</b>（先に見てから、似た問題に挑戦しよう）<br>"+EX_TITLE+"<br>"+EX_BODY+
         "<br><span style='opacity:.85'>🧠 選択問題は、選択肢を見る前にまず答えを思い浮かべてね。"+
         (dueCount?"<br>🔁 今日は間隔復習が"+dueCount+"問入っているよ（間違えた問題の1日後・3日後・7日後の復習）。":"<br>🔁 間違えた問題は、1日後・3日後・7日後にまた出るよ。")+"</span>";

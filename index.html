@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>毎日勉強クエスト</title>
-  <script>/* auto-update-v2 (ver.237): 開いた時・戻ってきた時・スタート/一覧ボタンを押した時に最新版か確認し、古ければ自動で最新版へ。キャッシュクリアや?v=付きリンクを毎回使わなくてよい。成績・ゴールド等のlocalStorageは消さない */
+  <script>/* auto-update-v2 (ver.238): 開いた時・戻ってきた時・スタート/一覧ボタンを押した時に最新版か確認し、古ければ自動で最新版へ。キャッシュクリアや?v=付きリンクを毎回使わなくてよい。成績・ゴールド等のlocalStorageは消さない */
 (function(){
-  var APP_VERSION=237; /* 全ページ共通。OPENING_VERSION と version.json と同じ数字に保つこと（修正のたびに全HTMLのこの数字も上げる） */
+  var APP_VERSION=238; /* 全ページ共通。OPENING_VERSION と version.json と同じ数字に保つこと（修正のたびに全HTMLのこの数字も上げる） */
   var checking=false, interacted=false, pendingLatest=0, hiddenAt=0, lastCheck=0;
   var isIndex=/(\/|^)(index\.html)?$/.test(location.pathname)||location.pathname.endsWith("/");
   try{ ["pointerdown","keydown"].forEach(function(ev){document.addEventListener(ev,function(){interacted=true;},{once:true,capture:true,passive:true});}); }catch(e){}
@@ -185,7 +185,7 @@
     .legend .lSpanish::before { background:#9775fa; }
     .lGrammar::before { background:#20b486; }
     table { width:100%; border-collapse:collapse; font-weight:800; }
-    th, td { border:3px solid var(--border); padding:10px 8px; text-align:center; background:#fff; }
+    th, td { border:3px solid var(--border); padding:10px 8px; text-align:center; background:#fff; color:#000!important; }
     th { background:#fff3bf; }
 
     .pet { margin-top:22px; background:#fff; border:4px solid var(--border); border-radius:26px; padding:22px; box-shadow:0 8px 0 var(--border); }
@@ -211,11 +211,11 @@
     .nameRow input { flex:1; min-width:160px; font:inherit; font-weight:800; padding:12px 14px; border:3px solid var(--border); border-radius:16px; outline:none; }
     .nameRow button { border:3px solid var(--border); border-radius:16px; padding:12px 16px; font:inherit; font-weight:900; cursor:pointer; background:#fff; color:var(--text); box-shadow:0 4px 0 var(--border); }
     .items { margin-top:14px; font-weight:900; }
-    .chatBox { margin-top:18px; background:#fffaf0; border:3px solid var(--border); border-radius:20px; padding:14px; }
+     .chatBox { margin-top:18px; background:#fffaf0; color:#172033; border:3px solid var(--border); border-radius:20px; padding:14px; }
     .chatLog { display:flex; flex-direction:column; gap:8px; max-height:220px; overflow-y:auto; margin-bottom:12px; }
     .chatMsg { max-width:85%; padding:9px 13px; border:3px solid var(--border); border-radius:16px; font-weight:800; line-height:1.55; }
-    .chatMsg.me { align-self:flex-end; background:#d0ebff; border-bottom-right-radius:4px; }
-    .chatMsg.pet { align-self:flex-start; background:#fff3bf; border-bottom-left-radius:4px; }
+    .chatMsg.me { align-self:flex-end; background:#d0ebff; color:#172033!important; border-bottom-right-radius:4px; }
+    .chatMsg.pet { align-self:flex-start; background:#fff3bf; color:#172033!important; border-bottom-left-radius:4px; }
     .chatChips { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px; }
     .chatChips button { border:3px solid var(--border); border-radius:999px; padding:7px 13px; font:inherit; font-size:14px; font-weight:900; cursor:pointer; background:#fff; color:var(--text); }
     .chatRow { display:flex; gap:10px; flex-wrap:wrap; }
@@ -228,7 +228,7 @@
 .petFloatLabel{font-size:10px;font-weight:900;line-height:1.15;white-space:nowrap;overflow:hidden}
 .analysis{margin-top:22px}.topicRow{display:grid;grid-template-columns:1fr auto;gap:6px 12px;align-items:center;padding:10px 0;border-bottom:2px dashed rgba(23,32,51,.2)}
 .topicBar{grid-column:1/-1;height:16px;border:3px solid var(--border);border-radius:999px;background:#fff;overflow:hidden}.topicFill{height:100%}
-.tag{font-size:12px;font-weight:900;border:2px solid var(--border);border-radius:999px;padding:2px 8px;background:#fff}
+.tag{font-size:12px;font-weight:900;border:2px solid var(--border);border-radius:999px;padding:2px 8px;background:#fff;color:#000!important}
 .tag.weak{background:#ffe1e0}.tag.strong{background:#d9fbe9}.tag.mid{background:#fff3bf}
 /*compact-top*/.apps{grid-template-columns:1fr 1fr!important;gap:10px!important}.app{padding:10px!important}.app b{font-size:15px}.app small{font-size:11px}.hero{padding:14px!important}.grades table{display:none}.grades{padding:14px!important}.pet{padding:14px!important}section{margin-top:14px!important}/*fit-one-screen*/body{overflow-x:hidden}main{padding:8px!important}.hero{padding:8px!important}.hero h1{font-size:22px!important;margin:0}.hero p{display:none}.apps{gap:6px!important}.app{padding:6px!important;border-width:3px!important}.app .boss{width:34px!important;height:34px!important;font-size:18px!important}.app b{font-size:13px}.app small{font-size:10px}.grades,.pet{padding:8px!important;border-width:3px!important}.grades h2,.pet h2{font-size:16px;margin:0 0 4px}.chart{height:70px!important}.chat{display:none}.petStage{min-height:90px!important}.petStage svg,.petStage img{max-height:90px!important;width:auto!important}section{margin-top:8px!important}/*fit2*/.wrap,.container,main{padding:6px!important}.hero{padding:8px!important}.heroText h1{font-size:20px!important}.apps{display:grid!important;grid-template-columns:1fr 1fr!important;gap:6px!important}.app{padding:6px!important;min-height:0!important}.appTitle{font-size:13px!important}.appDesc{font-size:10px!important}.go{display:none!important}.grades.analysis{display:none!important}.chatBox{display:none!important}.card{padding:8px!important}.chart{height:60px!important}h2{font-size:15px!important;margin:2px 0!important}.meter{height:8px!important}button{padding:6px 10px!important;font-size:13px!important}/*fit3*/.hero .boss{display:none!important}.legend,.items,.nameRow,.studentRow{display:none!important}.grades p,.pet p{font-size:11px!important;margin:2px 0!important}.appDesc{display:none!important}.chart{height:44px!important}/*hide-grades*/.grades{display:none!important}/*pet-simple*/.petInfo .badge{display:none!important}.meterLabel{font-size:10px!important}.speech{font-size:12px!important;padding:6px!important}.petStage{min-height:70px!important}.petSvg{width:70px!important;height:70px!important}.petButtons button{font-size:12px!important;padding:5px 8px!important}/*pet-side*/.petMain{display:flex!important;flex-direction:row!important;align-items:center;gap:10px}.petStage{flex:0 0 auto}.petInfo{flex:1;min-width:0}/*pet-fix*/.pet .muted{display:none!important}.petStage{width:110px!important;height:110px!important;min-height:0!important;flex:0 0 110px!important}.petSvg,.petStage img,.petStage svg{width:90px!important;height:90px!important;max-width:90px!important;max-height:90px!important;object-fit:contain!important}#petNameLabel{font-size:16px!important;line-height:1.2!important}.speech{font-size:12px!important}.petMain{align-items:flex-start!important}.petLeft{display:flex;flex-direction:column;align-items:center;gap:6px}.petButtons{flex-direction:column!important;margin-top:0!important}/*hero-fix*/.hero{display:none!important}.card>.row{margin-top:0!important;align-items:center}.card>p{margin:4px 0!important}
 /*opening-screen-v1*/
@@ -236,7 +236,7 @@
 #openingScreen.hide{opacity:0;pointer-events:none}
 #openingScreen .openDeco{position:absolute;font-size:34px;animation:openFloat 3s ease-in-out infinite;pointer-events:none}
 #openingScreen .openTop{align-self:end;display:flex;flex-direction:column;align-items:center;gap:12px;padding-bottom:20px}
-#openingScreen .openBadge{display:inline-block;padding:6px 14px;border:3px solid var(--border);border-radius:999px;background:#fff;font-weight:900;font-size:13px;box-shadow:0 3px 0 var(--border);animation:openFloat 3.4s ease-in-out infinite}
+#openingScreen .openBadge{display:inline-block;padding:6px 14px;border:3px solid var(--border);border-radius:999px;background:#fff;color:#000!important;font-weight:900;font-size:13px;box-shadow:0 3px 0 var(--border);animation:openFloat 3.4s ease-in-out infinite}
 #openingScreen .openIcon{width:min(42vw,175px,25dvh);height:auto;border:4px solid var(--border);border-radius:38px;box-shadow:0 10px 0 rgba(23,32,51,.85);animation:openFloat 2.8s ease-in-out infinite;background:#fff}
 #openingScreen h1{margin:0;font-size:clamp(34px,9vw,54px);line-height:1.15;font-weight:900;text-shadow:3px 3px 0 #fff;animation:openFloat 3.2s ease-in-out .4s infinite}
 #openingScreen .openSub{align-self:start;margin:0;padding-top:20px;font-weight:900;font-size:16px;color:#5b4a1f;animation:openFloat 3.6s ease-in-out .8s infinite}
@@ -367,6 +367,10 @@ input::placeholder{color:#7fa8c9!important}
 .openTop,.opening,.openButtons{background:transparent!important}
 .petFloat{background:rgba(0,10,26,.85)!important;border:1px solid rgba(103,232,249,.6)!important;color:#cffafe!important}
 @media(max-width:560px){.qnav234 button{font-size:15px;padding:12px 4px}}
+/* contrast-fix-v238: 明るい背景の要素は黒文字に（表・説明書・案内） */
+#manualOverlay,#manualOverlay p,#manualOverlay li,#manualOverlay h3{color:#172033!important}
+#homeAddGuide,#homeAddGuide p{color:#172033!important}
+#externalVillageNotice{color:#172033!important}
 </style>
 </head>
 <body>
@@ -705,7 +709,7 @@ input::placeholder{color:#7fa8c9!important}
 <noscript><style>#openingScreen{display:none}</style></noscript>
 <script>
 (function(){
-  var OPENING_VERSION=237; /* night-test-v226: 夜の追加テスト（6教科×10問=全60問） */ /* auto-update-v2: 開いた時・復帰時・スタート/一覧ボタンで最新版チェック、キャッシュクリア不要に */ /* sudoku-pink-v223: 数独ボタンはスタート／クエスト一覧と同じ横長丸ボタン形でピンク */ /* opening-balance-v221: スタート画面を中央揃えに配置し直し */ /* code-hide-v220: 統合済み端末ではコード入力欄と統合済み表示を出さない */ /* auto-voice-v219: 正解で「正解！」・不正解で解説を自動読み上げ＋切り替え */ /* question-voice-v218: 全教科に問題の読み上げボタン */ /* soc-test-step-v217: 社会期末テスト対策を社会クエストへ段階導入 */ /* sci-test-step-v216: 理科期末テスト対策を理科クエストへ段階導入 */ /* jpn-test-step-v215: 国語期末テスト対策を国語クエストへ段階導入 */ /* eng-test-step-v214: 英語期末テスト対策を英単語・英文法へ段階導入 */ /* auto-update-v1 */ /* cache-clear-v1: キャッシュクリアボタン */ /* math-test-step-v213: 期末テスト対策を数学クエストへ段階導入 /* code-label-v212: コード入力表示（個人名なし） */ /* merge-v7: 統合ボタンを表示中のバッジ横へ（hero非表示で見えなかった不具合修正） */ /* question-record-v1: 問題・間違えた問題・難易度Lvの記録 */ /* バージョン表記: 修正のたびにこの数字を1増やす（GitHubのコミット数に合わせる） */
+  var OPENING_VERSION=238; /* night-test-v226: 夜の追加テスト（6教科×10問=全60問） */ /* auto-update-v2: 開いた時・復帰時・スタート/一覧ボタンで最新版チェック、キャッシュクリア不要に */ /* sudoku-pink-v223: 数独ボタンはスタート／クエスト一覧と同じ横長丸ボタン形でピンク */ /* opening-balance-v221: スタート画面を中央揃えに配置し直し */ /* code-hide-v220: 統合済み端末ではコード入力欄と統合済み表示を出さない */ /* auto-voice-v219: 正解で「正解！」・不正解で解説を自動読み上げ＋切り替え */ /* question-voice-v218: 全教科に問題の読み上げボタン */ /* soc-test-step-v217: 社会期末テスト対策を社会クエストへ段階導入 */ /* sci-test-step-v216: 理科期末テスト対策を理科クエストへ段階導入 */ /* jpn-test-step-v215: 国語期末テスト対策を国語クエストへ段階導入 */ /* eng-test-step-v214: 英語期末テスト対策を英単語・英文法へ段階導入 */ /* auto-update-v1 */ /* cache-clear-v1: キャッシュクリアボタン */ /* math-test-step-v213: 期末テスト対策を数学クエストへ段階導入 /* code-label-v212: コード入力表示（個人名なし） */ /* merge-v7: 統合ボタンを表示中のバッジ横へ（hero非表示で見えなかった不具合修正） */ /* question-record-v1: 問題・間違えた問題・難易度Lvの記録 */ /* バージョン表記: 修正のたびにこの数字を1増やす（GitHubのコミット数に合わせる） */
   var versionEl=document.getElementById("openingVersion");
   if(versionEl)versionEl.textContent="ver."+OPENING_VERSION;
   /* 季節感: 12月・1月だけ雪がちらつく（Asia/Tokyoの月で自動切替） */
