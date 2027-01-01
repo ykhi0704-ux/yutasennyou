@@ -1323,6 +1323,8 @@ function showStartInfo(){
   try{ last = JSON.parse(localStorage.getItem("reviewQuestLastResult") || "null"); }catch(_){}
   if (last && last.date === dateKey){
     $("lastLabel").textContent = "今日は合格済み：" + last.score + "/" + last.total + "問。もう一度やっても大丈夫。";
+  } else if (dateKey === "2027-01-02"){
+    $("lastLabel").textContent = "今日は特別にもう一度、復習テストの日だよ！" + (last ? "（前回の合格：" + last.date + " " + last.score + "/" + last.total + "問）" : "");
   } else if (isFriday()){
     $("lastLabel").textContent = "今日は金曜日、復習テストの日だよ！" + (last ? "（前回の合格：" + last.date + " " + last.score + "/" + last.total + "問）" : "");
   } else {

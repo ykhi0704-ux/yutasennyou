@@ -1568,13 +1568,15 @@ renderPet();
    （復習・数独・英文法・分析は出す）。金曜日以外は通常表示で復習なし。 */
 (function(){
   var weekday=new Intl.DateTimeFormat("en-US",{timeZone:"Asia/Tokyo",weekday:"short"}).format(new Date());
+  var todayKey=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Tokyo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
   var isFriday = weekday === "Fri";
+  var isExtraReviewDay = todayKey === "2027-01-02"; /* 2027-01-01分を今日もう一度出す */
   function hide(href){
     document.querySelectorAll('a.app[href="'+href+'"]').forEach(function(a){ a.style.display="none"; });
   }
   if (isFriday){
     hide("math-daily.html"); hide("english-daily.html"); hide("japanese-daily.html");
-  } else {
+  } else if (!isExtraReviewDay) {
     hide("review-quest.html");
   }
   var el=document.getElementById("reviewStatus"); if(!el) return;
