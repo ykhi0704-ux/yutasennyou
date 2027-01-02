@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>毎日英単語クエスト</title>
-<script>/* auto-update-v2 (ver.239): 開いた時・戻ってきた時・スタート/一覧ボタンを押した時に最新版か確認し、古ければ自動で最新版へ。キャッシュクリアや?v=付きリンクを毎回使わなくてよい。成績・ゴールド等のlocalStorageは消さない */
+<script>/* auto-update-v2 (ver.241): 開いた時・戻ってきた時・スタート/一覧ボタンを押した時に最新版か確認し、古ければ自動で最新版へ。キャッシュクリアや?v=付きリンクを毎回使わなくてよい。成績・ゴールド等のlocalStorageは消さない */
 (function(){
-  var APP_VERSION=239; /* 全ページ共通。OPENING_VERSION と version.json と同じ数字に保つこと（修正のたびに全HTMLのこの数字も上げる） */
+  var APP_VERSION=241; /* 全ページ共通。OPENING_VERSION と version.json と同じ数字に保つこと（修正のたびに全HTMLのこの数字も上げる） */
   var checking=false, interacted=false, pendingLatest=0, hiddenAt=0, lastCheck=0;
   var isIndex=/(\/|^)(index\.html)?$/.test(location.pathname)||location.pathname.endsWith("/");
   try{ ["pointerdown","keydown"].forEach(function(ev){document.addEventListener(ev,function(){interacted=true;},{once:true,capture:true,passive:true});}); }catch(e){}
@@ -610,7 +610,7 @@ function makeQuestions(dateKey) {
   const QA = (typeof window !== "undefined" && window.QuestAdaptive) ? window.QuestAdaptive : null;
   /* adverb-focus-v227: 2026-12-29〜2027-01-11は副詞9問＋他品詞11問。期間外は従来どおり */
   const advFocus = dateKey >= "2026-12-29" && dateKey <= "2027-01-11";
-  const probeOn = dateKey >= "2026-12-30" && dateKey <= "2027-01-03"; /* probe-v229 */
+  const probeOn = dateKey >= "2026-12-30"; /* probe-v229/v241: 25問・内緒問題は2027-01-03で終わらず継続 */
   const catCounts = advFocus
     ? { "動詞": 4, "名詞": 3, "形容詞": 1, "副詞": 9 }
     : { "動詞": 8, "名詞": 6, "形容詞": 4, "副詞": 2 }; /* daily-20q: 合計20問・各品詞最低1問 */
