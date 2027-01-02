@@ -6,7 +6,7 @@
   <title>毎日数学クエスト</title>
 <script>/* auto-update-v2 (ver.242): 開いた時・戻ってきた時・スタート/一覧ボタンを押した時に最新版か確認し、古ければ自動で最新版へ。キャッシュクリアや?v=付きリンクを毎回使わなくてよい。成績・ゴールド等のlocalStorageは消さない */
 (function(){
-  var APP_VERSION=242; /* 全ページ共通。OPENING_VERSION と version.json と同じ数字に保つこと（修正のたびに全HTMLのこの数字も上げる） */
+  var APP_VERSION=243; /* 全ページ共通。OPENING_VERSION と version.json と同じ数字に保つこと（修正のたびに全HTMLのこの数字も上げる） */
   var checking=false, interacted=false, pendingLatest=0, hiddenAt=0, lastCheck=0;
   var isIndex=/(\/|^)(index\.html)?$/.test(location.pathname)||location.pathname.endsWith("/");
   try{ ["pointerdown","keydown"].forEach(function(ev){document.addEventListener(ev,function(){interacted=true;},{once:true,capture:true,passive:true});}); }catch(e){}
@@ -417,15 +417,14 @@ input::placeholder{color:#7fa8c9!important}
     <p class="muted small">名前は入れなくて大丈夫です。家族で決めたコードを入れてください。</p>
     <div id="linearLessonBox" style="margin:12px 0;padding:12px;border:2px solid rgba(103,232,249,.7);border-radius:16px;background:rgba(0,20,40,.55)">
       <div style="font-weight:700;font-size:18px;color:#eaf6ff">🎬 まず一次関数の動画を見よう（2分48秒）</div>
-      <p class="muted small" style="margin:6px 0">問題の前に見ると、一次関数が分かりやすくなるよ。見なくても下のボタンから問題を始められるよ。</p>
+      <p class="muted small" style="margin:6px 0">動画を最後まで見たら、下の問題開始ボタンが押せるようになるよ。</p>
       <video id="linearLessonVideo" controls playsinline preload="none" style="display:none;width:100%;max-width:640px;aspect-ratio:16/9;background:#000;border-radius:12px"></video>
       <div class="row" style="margin-top:8px">
         <button id="linearLessonPlay" type="button">▶ 動画を見る</button>
-        <button id="linearLessonSkip" type="button" class="secondary">動画を飛ばして問題へ</button>
       </div>
       <p id="linearLessonStatus" class="muted small" style="margin:6px 0 0"></p>
     </div>
-    <button id="startButton" type="button">今日の問題を始める</button>
+    <button id="startButton" type="button" disabled aria-disabled="true" style="opacity:.45;cursor:not-allowed">動画を見終わったら始められるよ</button>
     <p id="lastResult" class="muted small"></p>
     <p class="small"><a href="index.html">← トップ画面へ戻る</a></p>
   </section>
@@ -2444,26 +2443,55 @@ window.sendGradeRecord=function(subject,score,total,code,topicsOverride,dateOver
 })();
 </script>
 <script>
-/* linear-lesson-v242: 数学の問題の前に一次関数動画。自動再生せず、飛ばせる。動画はGitHubコネクタがUTF-8のみのためbase64テキストで置き、再生時にmp4へ戻す */
+/* linear-lesson-v243: 数学の問題の前に一次関数動画を必ず最後まで見る。飛ばしボタンなし、開始ボタンは終了まで無効、シークで先へ飛ばせない、再生で全画面。動画はbase64テキストで置き、再生時にmp4へ戻す */
 (function(){
-  var btn=document.getElementById("linearLessonPlay"), skip=document.getElementById("linearLessonSkip"),
+  var btn=document.getElementById("linearLessonPlay"),
       video=document.getElementById("linearLessonVideo"), status=document.getElementById("linearLessonStatus"),
-      start=document.getElementById("startButton"), loaded=false, loading=false;
+      start=document.getElementById("startButton"), loaded=false, loading=false, finished=false, maxWatched=0;
   if(!btn||!video||!start) return;
-  function goStart(){ try{video.pause();}catch(e){} start.scrollIntoView({behavior:"smooth",block:"center"}); start.focus({preventScroll:true}); }
-  if(skip) skip.addEventListener("click",goStart);
-  video.addEventListener("ended",function(){ status.textContent="見終わったね！下のボタンから問題を始めよう。"; goStart(); });
+  function lockStart(){ if(finished) return; start.disabled=true; start.setAttribute("aria-disabled","true"); start.style.opacity=".45"; start.style.cursor="not-allowed"; start.textContent="動画を見終わったら始められるよ"; }
+  function unlockStart(){ finished=true; start.disabled=false; start.removeAttribute("aria-disabled"); start.style.opacity=""; start.style.cursor=""; start.textContent="今日の問題を始める"; }
+  lockStart();
+  // 開始ボタンが他スクリプトで有効化されても、見終わるまでは戻す
+  start.addEventListener("click",function(e){ if(!finished){ e.preventDefault(); e.stopImmediatePropagation(); status.textContent="まず動画を最後まで見てね。"; } },true);
+  function enterFullscreen(){
+    try{
+      if(video.requestFullscreen){ var pr=video.requestFullscreen(); if(pr&&pr.catch) pr.catch(function(){}); }
+      else if(video.webkitEnterFullscreen){ video.webkitEnterFullscreen(); }
+      else if(video.webkitRequestFullscreen){ video.webkitRequestFullscreen(); }
+      else if(video.msRequestFullscreen){ video.msRequestFullscreen(); }
+    }catch(e){}
+  }
+  video.addEventListener("timeupdate",function(){
+    if(video.currentTime>maxWatched) maxWatched=video.currentTime;
+  });
+  video.addEventListener("seeking",function(){
+    if(!finished && video.currentTime>maxWatched+1.5){
+      try{ video.currentTime=maxWatched; }catch(e){}
+      status.textContent="先へ飛ばせないよ。続きから見てね。";
+    }
+  });
+  video.addEventListener("ended",function(){
+    maxWatched=video.duration||maxWatched;
+    status.textContent="見終わったね！下のボタンから問題を始めよう。";
+    unlockStart();
+    try{ if(document.fullscreenElement&&document.exitFullscreen) document.exitFullscreen(); }catch(e){}
+    try{ if(video.webkitDisplayingFullscreen&&video.webkitExitFullscreen) video.webkitExitFullscreen(); }catch(e){}
+    start.scrollIntoView({behavior:"smooth",block:"center"});
+    try{ start.focus({preventScroll:true}); }catch(e){}
+  });
   btn.addEventListener("click",function(){
-    if(loaded){ video.play(); return; }
+    if(loaded){ var p=video.play(); if(p&&p.catch)p.catch(function(){}); enterFullscreen(); return; }
     if(loading) return; loading=true; btn.disabled=true; status.textContent="動画を読み込んでるよ…";
-    fetch("linear-function-lesson.b64.txt?v=242").then(function(r){ if(!r.ok) throw new Error(r.status); return r.text(); }).then(function(t){
+    fetch("linear-function-lesson.b64.txt?v=243").then(function(r){ if(!r.ok) throw new Error(r.status); return r.text(); }).then(function(t){
       var bin=atob(t.trim()), bytes=new Uint8Array(bin.length);
       for(var i=0;i<bin.length;i++) bytes[i]=bin.charCodeAt(i);
       video.src=URL.createObjectURL(new Blob([bytes],{type:"video/mp4"}));
-      video.style.display="block"; loaded=true; loading=false; btn.disabled=false; btn.textContent="▶ もう一度再生";
-      status.textContent="再生中だよ。終わったら問題へ進もう。";
-      return video.play();
-    }).catch(function(){ loading=false; btn.disabled=false; status.textContent="動画を読み込めなかったよ。問題はそのまま始められるよ。"; });
+      video.style.display="block"; loaded=true; loading=false; btn.disabled=false; btn.textContent="▶ 動画を見る（全画面）";
+      status.textContent="再生中だよ。最後まで見たら問題へ進めるよ。";
+      var p=video.play(); if(p&&p.catch)p.catch(function(){});
+      enterFullscreen();
+    }).catch(function(){ loading=false; btn.disabled=false; status.textContent="動画を読み込めなかったよ。もう一度「動画を見る」を押してね。"; lockStart(); });
   });
 })();
 </script>
