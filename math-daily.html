@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>毎日数学クエスト</title>
-<script>/* auto-update-v2 (ver.241): 開いた時・戻ってきた時・スタート/一覧ボタンを押した時に最新版か確認し、古ければ自動で最新版へ。キャッシュクリアや?v=付きリンクを毎回使わなくてよい。成績・ゴールド等のlocalStorageは消さない */
+<script>/* auto-update-v2 (ver.242): 開いた時・戻ってきた時・スタート/一覧ボタンを押した時に最新版か確認し、古ければ自動で最新版へ。キャッシュクリアや?v=付きリンクを毎回使わなくてよい。成績・ゴールド等のlocalStorageは消さない */
 (function(){
-  var APP_VERSION=241; /* 全ページ共通。OPENING_VERSION と version.json と同じ数字に保つこと（修正のたびに全HTMLのこの数字も上げる） */
+  var APP_VERSION=242; /* 全ページ共通。OPENING_VERSION と version.json と同じ数字に保つこと（修正のたびに全HTMLのこの数字も上げる） */
   var checking=false, interacted=false, pendingLatest=0, hiddenAt=0, lastCheck=0;
   var isIndex=/(\/|^)(index\.html)?$/.test(location.pathname)||location.pathname.endsWith("/");
   try{ ["pointerdown","keydown"].forEach(function(ev){document.addEventListener(ev,function(){interacted=true;},{once:true,capture:true,passive:true});}); }catch(e){}
@@ -415,6 +415,16 @@ input::placeholder{color:#7fa8c9!important}
     <label for="learnerCode">学習者コード</label>
     <input id="learnerCode" autocomplete="off" placeholder="例：student1">
     <p class="muted small">名前は入れなくて大丈夫です。家族で決めたコードを入れてください。</p>
+    <div id="linearLessonBox" style="margin:12px 0;padding:12px;border:2px solid rgba(103,232,249,.7);border-radius:16px;background:rgba(0,20,40,.55)">
+      <div style="font-weight:700;font-size:18px;color:#eaf6ff">🎬 まず一次関数の動画を見よう（2分48秒）</div>
+      <p class="muted small" style="margin:6px 0">問題の前に見ると、一次関数が分かりやすくなるよ。見なくても下のボタンから問題を始められるよ。</p>
+      <video id="linearLessonVideo" controls playsinline preload="none" style="display:none;width:100%;max-width:640px;aspect-ratio:16/9;background:#000;border-radius:12px"></video>
+      <div class="row" style="margin-top:8px">
+        <button id="linearLessonPlay" type="button">▶ 動画を見る</button>
+        <button id="linearLessonSkip" type="button" class="secondary">動画を飛ばして問題へ</button>
+      </div>
+      <p id="linearLessonStatus" class="muted small" style="margin:6px 0 0"></p>
+    </div>
     <button id="startButton" type="button">今日の問題を始める</button>
     <p id="lastResult" class="muted small"></p>
     <p class="small"><a href="index.html">← トップ画面へ戻る</a></p>
@@ -2431,6 +2441,30 @@ window.sendGradeRecord=function(subject,score,total,code,topicsOverride,dateOver
     }
   }catch(e){}
   updateCounter();
+})();
+</script>
+<script>
+/* linear-lesson-v242: 数学の問題の前に一次関数動画。自動再生せず、飛ばせる。動画はGitHubコネクタがUTF-8のみのためbase64テキストで置き、再生時にmp4へ戻す */
+(function(){
+  var btn=document.getElementById("linearLessonPlay"), skip=document.getElementById("linearLessonSkip"),
+      video=document.getElementById("linearLessonVideo"), status=document.getElementById("linearLessonStatus"),
+      start=document.getElementById("startButton"), loaded=false, loading=false;
+  if(!btn||!video||!start) return;
+  function goStart(){ try{video.pause();}catch(e){} start.scrollIntoView({behavior:"smooth",block:"center"}); start.focus({preventScroll:true}); }
+  if(skip) skip.addEventListener("click",goStart);
+  video.addEventListener("ended",function(){ status.textContent="見終わったね！下のボタンから問題を始めよう。"; goStart(); });
+  btn.addEventListener("click",function(){
+    if(loaded){ video.play(); return; }
+    if(loading) return; loading=true; btn.disabled=true; status.textContent="動画を読み込んでるよ…";
+    fetch("linear-function-lesson.b64.txt?v=242").then(function(r){ if(!r.ok) throw new Error(r.status); return r.text(); }).then(function(t){
+      var bin=atob(t.trim()), bytes=new Uint8Array(bin.length);
+      for(var i=0;i<bin.length;i++) bytes[i]=bin.charCodeAt(i);
+      video.src=URL.createObjectURL(new Blob([bytes],{type:"video/mp4"}));
+      video.style.display="block"; loaded=true; loading=false; btn.disabled=false; btn.textContent="▶ もう一度再生";
+      status.textContent="再生中だよ。終わったら問題へ進もう。";
+      return video.play();
+    }).catch(function(){ loading=false; btn.disabled=false; status.textContent="動画を読み込めなかったよ。問題はそのまま始められるよ。"; });
+  });
 })();
 </script>
 </body>
